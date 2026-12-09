@@ -1,0 +1,47 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/ppc-uhr",
+    "crates/ppc-journal",
+    "crates/ppc-verify",
+    "crates/ppc-db",
+    "crates/ppc-core",
+    "crates/ppc-ledger",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/WPreier/PPCShop"
+rust-version = "1.85"
+authors = ["Wolfgang Preier (PPC)"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+hex = "0.4"
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+postgres = { version = "0.19", features = ["with-uuid-1", "with-chrono-0_4", "with-serde_json-1"] }
+ppc-uhr = { path = "crates/ppc-uhr" }
+ppc-journal = { path = "crates/ppc-journal" }
+ppc-verify = { path = "crates/ppc-verify" }
+ppc-db = { path = "crates/ppc-db" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+float_arithmetic = "deny"
+dbg_macro = "deny"
+todo = "warn"
+unwrap_used = "warn"
+
+# Reproduzierbarer Build: keine Pfade des Bau-Rechners im Programm.
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = "debuginfo"

@@ -1,0 +1,12 @@
+# Änderungen
+
+## 0.1.0 (9.12.2026)
+
+Wer: Claude im Auftrag von Wolfgang Preier. Was: Stufe 0, Modulwoche 1, erster Teil (ShopPlan 1.0.20).
+
+* Rust-Workspace mit `ppc-uhr`, `ppc-journal`, `ppc-verify`, `ppc-db`, `ppc-core`, `ppc-ledger`.
+* Hash-Vertrag v1 in Rust, SQL und (getrennt geschrieben) in `ppc-verify`; 20 feste Testvektoren `journal/vektoren-v1.json`.
+* Migration 0001: Rollen, Journal, Typenverzeichnis, `journal.buchen()`, Schutz-Trigger, DDL- und DROP-Sperre; Rückwärtsskript.
+* Datenbanktests JOU-01, JOU-02, JOU-04, Idempotenz, gemeinsame Transaktion.
+* CI-Skripte unabhängig von GitHub und GitHub-Workflow: Format, Clippy, Tests, Datenbanktests, Geheimnissuche, cargo-deny, SBOM, reproduzierbarer Build.
+* Grundgerüst der Transparenzseite mit `security.txt`.

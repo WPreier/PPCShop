@@ -1,0 +1,7 @@
+# Schwachstellen melden (RFC 9116) – ShopPlan Kap. 29
+# GRUNDGERÜST Stufe 0: Kontakt, Ablaufdatum und Schlüssel vor Start 1 festlegen.
+Contact: mailto:security@ppcshop.online
+Expires: 2027-06-30T23:59:59Z
+Preferred-Languages: de, en
+Canonical: https://www.ppcshop.online/.well-known/security.txt
+Policy: https://www.ppcshop.online/offen/schwachstellen.html
