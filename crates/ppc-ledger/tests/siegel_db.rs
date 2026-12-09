@@ -230,12 +230,12 @@ fn nummernkreise_lueckenlos() {
         }
         n
     };
-    assert_eq!(nummer(true, "RE", 2027), "RE-2027-00001");
+    assert_eq!(nummer(true, "RE", 2027), "RE-2027-000001");
     // Abgebrochener Vorgang gibt die Nummer zurück: keine Lücke.
-    assert_eq!(nummer(false, "RE", 2027), "RE-2027-00002");
-    assert_eq!(nummer(true, "RE", 2027), "RE-2027-00002");
-    assert_eq!(nummer(true, "GU", 2027), "GU-2027-00001");
-    assert_eq!(nummer(true, "RE", 2028), "RE-2028-00001");
+    assert_eq!(nummer(false, "RE", 2027), "RE-2027-000002");
+    assert_eq!(nummer(true, "RE", 2027), "RE-2027-000002");
+    assert_eq!(nummer(true, "GU", 2027), "GU-2027-000001");
+    assert_eq!(nummer(true, "RE", 2028), "RE-2028-000001");
 
     // Unbekannter Kreis, direkte Änderung und Löschen gehen nicht.
     let mut tx = d.client.transaction().unwrap();
@@ -390,4 +390,50 @@ fn siegel_veroeffentlicht_buchen() {
 
     let _ = std::fs::remove_dir_all(zustand);
     let _ = std::fs::remove_dir_all(aus);
+}
+
+#[test]
+fn zahlungsreferenz_sql_gleich_rust() {
+    let mut d = db!();
+    d.client.batch_execute("SET ROLE ppc_core").unwrap();
+    for (k, j, n) in [
+        ("RE", 2027, 1),
+        ("AN", 2026, 999_999),
+        ("MA", 2999, 4711),
+        ("GU", 2030, 100_000),
+    ] {
+        let b = ppc_beleg::Belegnummer::neu(k, j, n).unwrap();
+        let r: String = d
+            .client
+            .query_one("SELECT beleg.zahlungsreferenz($1)", &[&b.to_string()])
+            .unwrap()
+            .get(0);
+        assert_eq!(r, b.zahlungsreferenz());
+        let zurueck: Option<String> = d
+            .client
+            .query_one(
+                "SELECT beleg.aus_zahlungsreferenz($1)",
+                &[&b.zahlungsreferenz_gruppiert()],
+            )
+            .unwrap()
+            .get(0);
+        assert_eq!(zurueck.as_deref(), Some(b.to_string().as_str()));
+    }
+    let r: String = d
+        .client
+        .query_one("SELECT beleg.zahlungsreferenz('RE-2027-000001')", &[])
+        .unwrap()
+        .get(0);
+    assert_eq!(r, "9382692027000001");
+    let falsch: Option<String> = d
+        .client
+        .query_one("SELECT beleg.aus_zahlungsreferenz('9382692027000002')", &[])
+        .unwrap()
+        .get(0);
+    assert_eq!(falsch, None);
+    assert!(
+        d.client
+            .query_one("SELECT beleg.zahlungsreferenz('RE-2027-00001')", &[])
+            .is_err()
+    );
 }

@@ -807,6 +807,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "ppc-beleg"
+version = "0.2.1"
+
+[[package]]
 name = "ppc-core"
 version = "0.2.1"
 dependencies = [
@@ -849,6 +853,7 @@ version = "0.2.1"
 dependencies = [
  "hex",
  "jiff",
+ "ppc-beleg",
  "ppc-db",
  "ppc-journal",
  "ppc-siegel",

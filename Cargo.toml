@@ -9,6 +9,7 @@ members = [
     "crates/ppc-ledger",
     "crates/ppc-siegel",
     "crates/ppc-signer",
+    "crates/ppc-beleg",
 ]
 
 [workspace.package]
@@ -38,6 +39,7 @@ ppc-uhr = { path = "crates/ppc-uhr" }
 ppc-journal = { path = "crates/ppc-journal" }
 ppc-verify = { path = "crates/ppc-verify" }
 ppc-db = { path = "crates/ppc-db" }
+ppc-beleg = { path = "crates/ppc-beleg" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

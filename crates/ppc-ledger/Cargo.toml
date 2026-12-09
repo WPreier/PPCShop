@@ -23,4 +23,5 @@ uuid.workspace = true
 workspace = true
 
 [dev-dependencies]
+ppc-beleg.workspace = true
 ppc-verify.workspace = true
