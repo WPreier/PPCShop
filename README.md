@@ -7,21 +7,23 @@ Simulatoren für Bank und Paketdienst: Repository [ShopTest](https://github.com/
 
 ## Stand
 
-**Version 0.1.2. Stufe 0 „Fundament und interne Auftragsabwicklung“, Modulwoche 1 (Fundament) ohne Staging und Let's Encrypt.**
+**Version 0.2.0. Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise; ohne WORM und eIDAS).**
 Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). Befund zu `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md).
 
 | Crate | Pfad | Zweck |
 |---|---|---|
 | `ppc-uhr` | `crates/ppc-uhr` | Systemuhr und Testuhr, die nur vorwärts läuft (ADR-16) |
 | `ppc-journal` | `crates/ppc-journal` | Hash-Vertrag v1, kanonisches JSON (RFC 8785), Kettenprüfung, Merkle-Baum (RFC 9162) |
-| `ppc-verify` | `crates/ppc-verify` | unabhängiges Prüfprogramm für das Journal, **getrennt geschrieben**, ohne Abhängigkeit zu `ppc-journal` |
+| `ppc-verify` | `crates/ppc-verify` | unabhängiges Prüfprogramm für Journal und Siegel, **getrennt geschrieben**, ohne Abhängigkeit zu `ppc-journal`, Signaturprüfung mit RustCrypto |
 | `ppc-db` | `crates/ppc-db` | Migrationslauf mit Protokoll, Prüfsumme und Rückwärtsskript; Buchen über `journal.buchen()`; Journal-Export; TLS 1.3 mit X25519MLKEM768 zur Datenbank, gezählter Rückfall |
 | `ppc-core` | `crates/ppc-core` | Kerndienst; derzeit `migrieren`, `zuruecknehmen`, `journal-export` |
-| `ppc-ledger` | `crates/ppc-ledger` | Gerüst; Siegel, WORM und Merkle-Bäume folgen in Modulwoche 2 |
+| `ppc-siegel` | `crates/ppc-siegel` | Siegelformat v1, Schlüsselpaare je Zweck, Signatur Ed25519 + ML-DSA-65 (AWS-LC) |
+| `ppc-signer` | `crates/ppc-signer` | Signierdienst: signiert nur lückenlos anschließende Siegel, Protokoll; CLI für Schlüssel und Siegel |
+| `ppc-ledger` | `crates/ppc-ledger` | siegelt das Journal (Merkle-Wurzel der Belege), legt Siegel ab, schreibt `siegel-NNNNNN.json` |
 
 | Ordner | Inhalt |
 |---|---|
-| `migrationen/` | SQL-Migrationen `NNNN_name.sql` mit Rückwärtsskript `NNNN_name.zurueck.sql` |
+| `migrationen/` | SQL-Migrationen `NNNN_name.sql` mit Rückwärtsskript `NNNN_name.zurueck.sql` (0001 Journal, 0002 Siegel und Nummernkreise) |
 | `journal/vektoren-v1.json` | 20 feste Testvektoren des Hash-Vertrags (Kap. 40); alle Umsetzungen müssen sie bestehen |
 | `ci/` | alle Prüfungen als Skripte, unabhängig von GitHub (ADR-26) |
 | `oeffentlich/` | Transparenz- und CRA-Seite, Grundgerüst (`security.txt`) |
@@ -41,6 +43,10 @@ cargo run -p ppc-verify -- vektoren journal/vektoren-v1.json
 PPC_DATABASE_URL=… PPC_DATABASE_CA=ca.pem cargo run -p ppc-core -- migrieren
 PPC_DATABASE_URL=… PPC_DATABASE_CA=ca.pem cargo run -p ppc-core -- journal-export > journal.jsonl
 cargo run -p ppc-verify -- kette journal.jsonl
+cargo run -p ppc-signer -- schluessel-erzeugen journal-2027-1 journal schluessel/
+PPC_SIGNER_SCHLUESSEL=schluessel/journal-2027-1.geheim.json PPC_SIGNER_ZUSTAND=signer/ \
+  PPC_DATABASE_URL=… cargo run -p ppc-ledger -- siegeln siegel/
+cargo run -p ppc-verify -- siegel siegel/ journal.jsonl schluessel/journal-2027-1.oeffentlich.json
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) ruft nur diese Skripte auf.

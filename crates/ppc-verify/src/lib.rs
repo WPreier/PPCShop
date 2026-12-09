@@ -11,6 +11,8 @@ use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
+pub mod siegel;
+
 /// Ein Ereignis, wie es ein Export oder die Vektordatei liefert.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Zeile {
@@ -25,6 +27,9 @@ pub struct Zeile {
     /// Kanonischer Inhalt als Text.
     pub payload_kanon: String,
     pub hash: String,
+    /// Beleg-Hashes (Hex) für den Merkle-Baum der Siegel; fehlt in der Vektordatei.
+    #[serde(default)]
+    pub doc_sha256: Vec<String>,
 }
 
 /// Ergebnis einer erfolgreichen Prüfung.
@@ -164,7 +169,7 @@ pub fn kanonisch_pruefen(text: &str) -> bool {
     neu == text
 }
 
-fn ausgeben(w: &Value, s: &mut String) -> bool {
+pub(crate) fn ausgeben(w: &Value, s: &mut String) -> bool {
     match w {
         Value::Null => s.push_str("null"),
         Value::Bool(b) => s.push_str(if *b { "true" } else { "false" }),

@@ -126,6 +126,49 @@ fn client_config(
         .with_no_client_auth())
 }
 
+/// Verbindet nach den Umgebungsvariablen der Dienste:
+/// `PPC_DATABASE_CA` (Wurzelzertifikate, PEM) schaltet TLS ein,
+/// `PPC_DATABASE_TLS_RUECKFALL=1` erlaubt den gezählten klassischen Rückfall.
+/// Ohne TLS nur über lokale Unix-Sockets.
+pub fn verbinden_aus_umgebung(url: &str) -> Result<Client, String> {
+    if let Ok(pfad) = std::env::var("PPC_DATABASE_CA") {
+        let wurzeln_pem = std::fs::read(&pfad).map_err(|e| format!("{pfad}: {e}"))?;
+        let rueckfall_erlaubt = std::env::var("PPC_DATABASE_TLS_RUECKFALL").as_deref() == Ok("1");
+        let (c, art) = verbinden(
+            url,
+            &TlsEinstellung {
+                wurzeln_pem,
+                rueckfall_erlaubt,
+            },
+        )
+        .map_err(|e| e.to_string())?;
+        if art == Schluesselaustausch::Klassisch {
+            eprintln!(
+                "WARNUNG: Datenbank nur klassisch verbunden (Rückfall Nr. {})",
+                rueckfaelle()
+            );
+        }
+        return Ok(c);
+    }
+    let cfg: Config = url.parse().map_err(|e| format!("Datenbankadresse: {e}"))?;
+    let nur_socket = !cfg.get_hosts().is_empty() && cfg.get_hosts().iter().all(ist_socket);
+    if !nur_socket {
+        return Err("Netzverbindung zur Datenbank nur mit TLS: PPC_DATABASE_CA setzen".into());
+    }
+    cfg.connect(postgres::NoTls)
+        .map_err(|e| format!("Datenbank: {e}"))
+}
+
+#[cfg(unix)]
+fn ist_socket(h: &postgres::config::Host) -> bool {
+    matches!(h, postgres::config::Host::Unix(_))
+}
+
+#[cfg(not(unix))]
+fn ist_socket(_h: &postgres::config::Host) -> bool {
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

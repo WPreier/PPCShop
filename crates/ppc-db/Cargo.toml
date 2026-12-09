@@ -15,6 +15,7 @@ hex.workspace = true
 uuid.workspace = true
 jiff.workspace = true
 ppc-journal.workspace = true
+ppc-siegel.workspace = true
 tokio-postgres-rustls.workspace = true
 rustls.workspace = true
 
