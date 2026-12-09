@@ -1,0 +1,40 @@
+# Täglicher Siegellauf (ShopPlan Kap. 06). Auslöser: ppc-siegel.timer.
+[Unit]
+Description=PPCShop: Journal siegeln und Siegel veröffentlichen
+Documentation=https://github.com/WPreier/PPCShop/blob/main/docs/betrieb-siegel.md
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ppc-ledger
+Group=ppc-ledger
+Environment=PPC_LEDGER=/opt/ppcshop/aktuell/bin/ppc-ledger
+EnvironmentFile=/etc/ppcshop/siegel.env
+ExecStart=/opt/ppcshop/aktuell/bin/siegel-taeglich.sh
+TimeoutStartSec=15min
+
+# Härtung: nur der Siegel-Klon und der Zustand des Signierdienstes sind beschreibbar.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+UMask=0077
+ReadWritePaths=/var/lib/ppcshop/siegel /var/lib/ppcshop/signer

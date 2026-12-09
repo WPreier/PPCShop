@@ -9,7 +9,7 @@
 
 use postgres::{Client, NoTls};
 use ppc_db::journal::{self, Antrag};
-use ppc_db::migration;
+use ppc_db::{migration, protokoll};
 use ppc_journal::kanon;
 use ppc_journal::kette;
 use serde_json::json;
@@ -103,7 +103,7 @@ fn migration_ist_wiederholbar_und_protokolliert() {
     let mut d = db!();
     let lauf = migration::migrieren(&mut d.client).unwrap();
     assert!(lauf.angewendet.is_empty());
-    assert_eq!(lauf.schon_da, vec![1, 2]);
+    assert_eq!(lauf.schon_da, vec![1, 2, 3]);
     let n: i64 = d
         .client
         .query_one("SELECT count(*) FROM journal.typ", &[])
@@ -352,13 +352,15 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     let mut d = db!();
     let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde": "K-1"}));
     als_core_buchen(&mut d.client, &a).unwrap();
-    // 0002 ist leer und geht zurück, 0001 nicht, weil das Journal Ereignisse hat.
+    // 0003 und 0002 sind leer und gehen zurück, 0001 nicht, weil das Journal Ereignisse hat.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 3);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 2);
     let e = migration::zuruecknehmen(&mut d.client).unwrap_err();
     assert!(e.to_string().contains("Rückbau von 0001 verweigert"), "{e}");
 
     // Leere Datenbank: Rückbau und erneutes Anwenden gelingen (REL-Regel Kap. 36).
     let mut leer = db!();
+    assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 3);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 2);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 1);
     let n: i64 = leer
@@ -372,7 +374,7 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     assert_eq!(n, 0);
     assert_eq!(
         migration::migrieren(&mut leer.client).unwrap().angewendet,
-        vec![1, 2]
+        vec![1, 2, 3]
     );
 }
 
@@ -390,4 +392,90 @@ fn zeile(g: &kette::Gespeichert) -> ppc_verify::Zeile {
         hash: hex::encode(g.hash),
         doc_sha256: Vec::new(),
     }
+}
+
+fn admin(stufe: i16, b: protokoll::Bestaetigung) -> protokoll::AdminAktion {
+    protokoll::AdminAktion {
+        admin: "wolfgang".into(),
+        stufe,
+        aktion: "preis.freigeben".into(),
+        grund: "Distributor-Preis +3 %".into(),
+        bestaetigung: b,
+        it_ticket_id: Some("IT-2027-0042".into()),
+        business_date: jiff::civil::date(2027, 1, 4),
+        geschaefts_ref: "ART-100".into(),
+        details: json!({"artikel": "ART-100"}),
+    }
+}
+
+fn admin_buchen(c: &mut Client, a: &protokoll::AdminAktion) -> Result<journal::Gebucht, String> {
+    let mut tx = c.transaction().unwrap();
+    tx.batch_execute("SET LOCAL ROLE ppc_core").unwrap();
+    let g = protokoll::admin_aktion_buchen(&mut tx, a)?;
+    tx.commit().unwrap();
+    Ok(g)
+}
+
+#[test]
+fn admin_aktion_mit_stufe_und_ticket() {
+    use protokoll::Bestaetigung::*;
+    let mut d = db!();
+    let g = admin_buchen(&mut d.client, &admin(3, Passkey)).unwrap();
+    assert_eq!((g.seq, g.neu), (1, true));
+    let r = d
+        .client
+        .query_one(
+            "SELECT a.stufe, a.bestaetigung, a.it_ticket_id, e.event_type, e.payload->>'ticket_id'
+               FROM journal.admin_aktion a JOIN journal.ereignis e USING (event_id)",
+            &[],
+        )
+        .unwrap();
+    assert_eq!(r.get::<_, i16>(0), 3);
+    assert_eq!(r.get::<_, String>(1), "passkey");
+    assert_eq!(r.get::<_, String>(2), "IT-2027-0042");
+    assert_eq!(r.get::<_, String>(3), "ADMIN_AKTION");
+    assert_eq!(r.get::<_, String>(4), "IT-2027-0042");
+
+    // Stufe 3 ohne Bestätigung und Stufe 4 ohne Transaktionsbestätigung scheitern,
+    // und mit ihnen das Ereignis (gleiche Transaktion).
+    assert!(admin_buchen(&mut d.client, &admin(3, Keine)).is_err());
+    assert!(admin_buchen(&mut d.client, &admin(4, Passkey)).is_err());
+    assert!(admin_buchen(&mut d.client, &admin(1, Keine)).is_err());
+    let mut ungueltig = admin(2, Keine);
+    ungueltig.aktion = "Preis freigeben".into();
+    assert!(admin_buchen(&mut d.client, &ungueltig).is_err());
+    let n: i64 = d
+        .client
+        .query_one("SELECT count(*) FROM journal.ereignis", &[])
+        .unwrap()
+        .get(0);
+    assert_eq!(n, 1);
+    admin_buchen(&mut d.client, &admin(4, Transaktionsbestaetigung)).unwrap();
+
+    // Zu einem Ereignis anderen Typs gibt es keine Admin-Zeile.
+    let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde": "K-1"}));
+    als_core_buchen(&mut d.client, &a).unwrap();
+    let mut tx = d.client.transaction().unwrap();
+    tx.batch_execute("SET LOCAL ROLE ppc_core").unwrap();
+    let e = tx
+        .execute(
+            "SELECT journal.admin_aktion_ablegen($1, 'x', 2::smallint, 'a.b', 'g', 'keine', NULL)",
+            &[&a.event_id],
+        )
+        .unwrap_err();
+    assert!(fehlertext(&e).contains("kein Ereignis ADMIN_AKTION"), "{e}");
+    drop(tx);
+
+    // Unveränderlich, auch für den Superuser; ppc_core schreibt nicht direkt.
+    let e = d
+        .client
+        .batch_execute("DELETE FROM journal.admin_aktion")
+        .unwrap_err();
+    assert!(format!("{e:?}").contains("unveränderlich"));
+    let mut tx = d.client.transaction().unwrap();
+    tx.batch_execute("SET LOCAL ROLE ppc_core").unwrap();
+    assert!(
+        tx.batch_execute("INSERT INTO journal.admin_aktion (event_id, admin, stufe, aktion, grund, bestaetigung) VALUES (gen_random_uuid(), 'x', 2, 'a.b', 'g', 'keine')")
+            .is_err()
+    );
 }

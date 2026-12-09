@@ -7,25 +7,26 @@ Simulatoren für Bank und Paketdienst: Repository [ShopTest](https://github.com/
 
 ## Stand
 
-**Version 0.2.0. Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise; ohne WORM und eIDAS).**
-Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). Befund zu `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md).
+**Version 0.2.1. Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise, Exporte, Admin-Aktionen, täglicher Lauf, Seite `/siegel/`; ohne WORM, eIDAS und eigene Signier-VM).**
+Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). Befund zu `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Täglicher Siegellauf: [docs/betrieb-siegel.md](docs/betrieb-siegel.md).
 
 | Crate | Pfad | Zweck |
 |---|---|---|
 | `ppc-uhr` | `crates/ppc-uhr` | Systemuhr und Testuhr, die nur vorwärts läuft (ADR-16) |
 | `ppc-journal` | `crates/ppc-journal` | Hash-Vertrag v1, kanonisches JSON (RFC 8785), Kettenprüfung, Merkle-Baum (RFC 9162) |
 | `ppc-verify` | `crates/ppc-verify` | unabhängiges Prüfprogramm für Journal und Siegel, **getrennt geschrieben**, ohne Abhängigkeit zu `ppc-journal`, Signaturprüfung mit RustCrypto |
-| `ppc-db` | `crates/ppc-db` | Migrationslauf mit Protokoll, Prüfsumme und Rückwärtsskript; Buchen über `journal.buchen()`; Journal-Export; TLS 1.3 mit X25519MLKEM768 zur Datenbank, gezählter Rückfall |
+| `ppc-db` | `crates/ppc-db` | Migrationslauf mit Protokoll, Prüfsumme und Rückwärtsskript; Buchen über `journal.buchen()`; Journal-Export; Exporte und Admin-Aktionen (Stufen, IT-Ticket); TLS 1.3 mit X25519MLKEM768 zur Datenbank, gezählter Rückfall |
 | `ppc-core` | `crates/ppc-core` | Kerndienst; derzeit `migrieren`, `zuruecknehmen`, `journal-export` |
 | `ppc-siegel` | `crates/ppc-siegel` | Siegelformat v1, Schlüsselpaare je Zweck, Signatur Ed25519 + ML-DSA-65 (AWS-LC) |
 | `ppc-signer` | `crates/ppc-signer` | Signierdienst: signiert nur lückenlos anschließende Siegel, Protokoll; CLI für Schlüssel und Siegel |
-| `ppc-ledger` | `crates/ppc-ledger` | siegelt das Journal (Merkle-Wurzel der Belege), legt Siegel ab, schreibt `siegel-NNNNNN.json` |
+| `ppc-ledger` | `crates/ppc-ledger` | siegelt das Journal (Merkle-Wurzel der Belege), legt Siegel ab, schreibt `siegel-NNNNNN.json` und die Seite `/siegel/`, bucht SIEGEL_VEROEFFENTLICHT |
 
 | Ordner | Inhalt |
 |---|---|
-| `migrationen/` | SQL-Migrationen `NNNN_name.sql` mit Rückwärtsskript `NNNN_name.zurueck.sql` (0001 Journal, 0002 Siegel und Nummernkreise) |
+| `migrationen/` | SQL-Migrationen `NNNN_name.sql` mit Rückwärtsskript `NNNN_name.zurueck.sql` (0001 Journal, 0002 Siegel und Nummernkreise, 0003 Exporte und Admin-Aktionen) |
 | `journal/vektoren-v1.json` | 20 feste Testvektoren des Hash-Vertrags (Kap. 40); alle Umsetzungen müssen sie bestehen |
 | `ci/` | alle Prüfungen als Skripte, unabhängig von GitHub (ADR-26) |
+| `betrieb/` | täglicher Siegellauf (`siegel-taeglich.sh`) mit systemd-Dienst und -Timer |
 | `oeffentlich/` | Transparenz- und CRA-Seite, Grundgerüst (`security.txt`) |
 
 ## Bauen und prüfen
@@ -47,6 +48,8 @@ cargo run -p ppc-signer -- schluessel-erzeugen journal-2027-1 journal schluessel
 PPC_SIGNER_SCHLUESSEL=schluessel/journal-2027-1.geheim.json PPC_SIGNER_ZUSTAND=signer/ \
   PPC_DATABASE_URL=… cargo run -p ppc-ledger -- siegeln siegel/
 cargo run -p ppc-verify -- siegel siegel/ journal.jsonl schluessel/journal-2027-1.oeffentlich.json
+cargo run -p ppc-ledger -- siegel-seite siegel/ index.html
+PPC_DATABASE_URL=… cargo run -p ppc-ledger -- veroeffentlicht siegel/siegel-000001.json siegel_repo ppcshop-siegel@<commit>
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) ruft nur diese Skripte auf.

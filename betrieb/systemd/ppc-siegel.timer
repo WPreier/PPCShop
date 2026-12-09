@@ -1,0 +1,12 @@
+# Tagessiegel um 02:15 Wiener Zeit; das fachliche Datum (UTC) ist dann derselbe Tag.
+# Persistent=true holt einen verpassten Lauf nach dem Start nach.
+[Unit]
+Description=PPCShop: tägliches Journal-Siegel
+
+[Timer]
+OnCalendar=*-*-* 02:15:00 Europe/Vienna
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

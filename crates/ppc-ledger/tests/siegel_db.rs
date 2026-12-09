@@ -255,3 +255,139 @@ fn nummernkreise_lueckenlos() {
             .is_err()
     );
 }
+
+#[test]
+fn siegel_veroeffentlicht_buchen() {
+    use ppc_db::protokoll::ExportArt;
+    let mut d = db!();
+    let paar = Schluesselpaar::erzeugen("journal-test-2", Zweck::Journal).unwrap();
+    let zustand = ordner("signer");
+    let aus = ordner("siegel");
+    let signierer = Signierer::neu(paar, &zustand).unwrap();
+    buchen(&mut d.client, "RECHNUNG_ERSTELLT", 1);
+    buchen(&mut d.client, "KUNDE_ANGELEGT", 0);
+    d.client.batch_execute("SET ROLE ppc_ledger").unwrap();
+    let s1 = ppc_ledger::siegeln(
+        &mut d.client,
+        &signierer,
+        "journal-test-2",
+        jiff::Timestamp::now(),
+        Some(&aus),
+    )
+    .unwrap()
+    .unwrap();
+    let datei = std::fs::read(aus.join("siegel-000001.json")).unwrap();
+    let heute = jiff::civil::date(2027, 1, 5);
+    let ziel = "ppcshop-siegel@0123456789abcdef";
+
+    let v =
+        ppc_ledger::veroeffentlicht(&mut d.client, 1, &datei, ExportArt::SiegelRepo, ziel, heute)
+            .unwrap();
+    assert!(v.neu);
+    assert_eq!(v.seq, 3);
+    // Zweiter Lauf (z. B. Timer wiederholt): nichts doppelt.
+    let w =
+        ppc_ledger::veroeffentlicht(&mut d.client, 1, &datei, ExportArt::SiegelRepo, ziel, heute)
+            .unwrap();
+    assert_eq!((w.neu, w.seq, w.event_id), (false, 3, v.event_id));
+    // WORM-Ablage ist eine eigene Veröffentlichung.
+    let x = ppc_ledger::veroeffentlicht(
+        &mut d.client,
+        1,
+        &datei,
+        ExportArt::Worm,
+        "worm://siegel/000001",
+        heute,
+    )
+    .unwrap();
+    assert_eq!((x.neu, x.seq), (true, 4));
+
+    // Falsche Datei, unbekanntes Siegel und BuErf werden abgelehnt.
+    let mut zweites = s1.clone();
+    zweites.siegel.anzahl_belege = 9;
+    let zweites = serde_json::to_vec(&zweites).unwrap();
+    assert!(
+        ppc_ledger::veroeffentlicht(
+            &mut d.client,
+            1,
+            &zweites,
+            ExportArt::SiegelRepo,
+            "x",
+            heute
+        )
+        .is_err()
+    );
+    assert!(
+        ppc_ledger::veroeffentlicht(&mut d.client, 2, &datei, ExportArt::SiegelRepo, "x", heute)
+            .is_err()
+    );
+    assert!(
+        ppc_ledger::veroeffentlicht(&mut d.client, 1, &datei, ExportArt::Buerf, "x", heute)
+            .is_err()
+    );
+
+    d.client.batch_execute("RESET ROLE").unwrap();
+    let r = d
+        .client
+        .query(
+            "SELECT x.art, x.von_seq, x.bis_seq, x.siegel_nr, x.ziel, e.event_type, e.geschaefts_ref
+               FROM journal.export x JOIN journal.ereignis e USING (event_id) ORDER BY e.seq",
+            &[],
+        )
+        .unwrap();
+    assert_eq!(r.len(), 2);
+    assert_eq!(r[0].get::<_, String>(0), "siegel_repo");
+    assert_eq!((r[0].get::<_, i64>(1), r[0].get::<_, i64>(2)), (1, 2));
+    assert_eq!(r[0].get::<_, Option<i64>>(3), Some(1));
+    assert_eq!(r[0].get::<_, String>(4), ziel);
+    assert_eq!(r[0].get::<_, String>(5), "SIEGEL_VEROEFFENTLICHT");
+    assert_eq!(r[0].get::<_, String>(6), "SIEGEL-000001");
+    assert_eq!(r[1].get::<_, String>(0), "worm");
+
+    // Das nächste Siegel umfasst die Veröffentlichungen; die Kette bleibt prüfbar.
+    d.client.batch_execute("SET ROLE ppc_ledger").unwrap();
+    let s2 = ppc_ledger::siegeln(
+        &mut d.client,
+        &signierer,
+        "journal-test-2",
+        jiff::Timestamp::now(),
+        Some(&aus),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(
+        (
+            s2.siegel.von_seq,
+            s2.siegel.bis_seq,
+            s2.siegel.anzahl_belege
+        ),
+        (3, 4, 2)
+    );
+    d.client.batch_execute("RESET ROLE").unwrap();
+
+    // Export ohne passendes Ereignis und Export über ein Siegel hinaus scheitern.
+    let mut tx = d.client.transaction().unwrap();
+    tx.batch_execute("SET LOCAL ROLE ppc_ledger").unwrap();
+    let e = ppc_db::protokoll::export_ablegen(
+        &mut tx,
+        Uuid::new_v4(),
+        &ppc_db::protokoll::Export {
+            art: ExportArt::SiegelRepo,
+            von_seq: 1,
+            bis_seq: 2,
+            siegel_nr: Some(1),
+            datei_sha256: [0; 32],
+            ziel: "x".into(),
+        },
+    );
+    assert!(e.is_err());
+    drop(tx);
+    let e = d
+        .client
+        .batch_execute("TRUNCATE journal.export")
+        .unwrap_err();
+    assert!(format!("{e:?}").contains("unveränderlich"));
+
+    let _ = std::fs::remove_dir_all(zustand);
+    let _ = std::fs::remove_dir_all(aus);
+}

@@ -1,6 +1,6 @@
 # Stufe 0: Stand der Umsetzung
 
-Aktuelle Version: 0.2.0 (Modulwoche 1 ohne Staging und Let's Encrypt, Modulwoche 2 Siegel und Nummernkreise).
+Aktuelle Version: 0.2.1 (Modulwoche 1 ohne Staging und Let's Encrypt; Modulwoche 2 Siegel, Nummernkreise, Exporte, Admin-Aktionen, täglicher Lauf und Seite /siegel/, ohne WORM, eIDAS und Signier-VM).
 
 Bezug: ShopPlan 1.0.20, Kap. 17 (Stufe 0 „Fundament und interne Auftragsabwicklung“, Modulwochen 1 bis 6), Kap. 06 (Journal), Kap. 36 (Release und Rückfall), Kap. 40 (Hash-Vertrag), Kap. 46 (Lieferkette).
 
@@ -41,7 +41,24 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 | Nummernkreise (Woche 2) | Schema `beleg`: Kreise AN, AU, RE, GU, LS, MA; `beleg.naechste_nummer(kreis, jahr)` vergibt in der Transaktion des Belegs, Format `RE-2027-00001` | Test: Rollback gibt die Nummer zurück, keine Lücke; neues Jahr beginnt bei 1; direkte Änderung und Löschen verboten |
 | Journal-Export mit Beleg-Hashes | `ppc-core journal-export` enthält jetzt `doc_sha256` | Test |
 
-**Offen in Woche 2:** WORM-Ablage der Siegel (Zwischenlösung O-09, braucht den Objektspeicher auf den externen Servern), öffentliches Repository `ppcshop-siegel` und Seite `/siegel/` (die Dateien entstehen schon), qualifizierter eIDAS-Zeitstempel (V-39, Vertrag), Signierdienst auf eigener VM mit HMAC-Anfragen und Clevis/Tang (O-32), täglicher Lauf als systemd-Timer, Tabellen `journal.export` und `journal.admin_aktion`, Ereignis SIEGEL_VEROEFFENTLICHT. **Vorschlag zur Bestätigung:** Belegnummern im Format `<Kreis>-<Jahr>-<5 Stellen>`, Kreise AN, AU, RE, GU, LS, MA (endgültig mit der Steuerberatung, O-40).
+### Ergänzung 0.2.1 (9.12.2026)
+
+| Plan | Umsetzung | Nachweis |
+|---|---|---|
+| `journal.export` und `journal.admin_aktion`, unveränderlich wie das Journal (Kap. 06) | Migration 0003; Ablage nur über `journal.export_ablegen()` bzw. `journal.admin_aktion_ablegen()` in der Transaktion des Ereignisses; beide prüfen, dass das Ereignis mit passendem Typ existiert | Tests: ohne Ereignis, mit falschem Typ, direktes INSERT durch `ppc_core`, DELETE und TRUNCATE als Superuser scheitern |
+| Admin-Stufen 2 bis 4 mit Bestätigung (Kap. 13, Kap. 41 Abschnitt 4, O-82) und IT-Ticket je Admin-Aktion (Kap. 48) | `ppc_db::protokoll::admin_aktion_buchen()`: ADMIN_AKTION mit `ticket_id` im Journal und Zeile mit Stufe, Bestätigung, Grund, IT-Ticket; die Datenbank verlangt bei Stufe 3 Passkey oder Freigabesitzung, bei Stufe 4 die Transaktionsbestätigung | Test: Stufe 3 ohne Bestätigung, Stufe 4 mit Passkey, Stufe 1 und ungültiger Aktionsname scheitern samt Ereignis |
+| SIEGEL_VEROEFFENTLICHT hält den Commit fest (Kap. 06 „Öffentliche Siegel“) | `ppc-ledger veroeffentlicht <siegeldatei> <art> <ziel>` (Art `siegel_repo` oder `worm`): prüft, dass die Datei genau das abgelegte Siegel enthält, bucht das Ereignis mit SHA-256 der Datei und legt `journal.export` ab; die Antrags-UUID (v5) hängt nur von Siegel, Art und Ziel ab, ein zweiter Lauf bucht nichts doppelt | Test und Rauchtest |
+| Täglicher Lauf (Kap. 06 Ebene 3) | `betrieb/siegel-taeglich.sh` mit `betrieb/systemd/ppc-siegel.{service,timer}` (02:15 Wiener Zeit, `Persistent=true`, gehärtet): siegeln, Commit und Push nach `ppcshop-siegel`, erst danach SIEGEL_VEROEFFENTLICHT; holt abgebrochene Läufe nach. Einrichtung: [betrieb-siegel.md](betrieb-siegel.md) | Rauchtest in `ci/db-test.sh` mit lokalem Git-Server, zwei Läufe, danach `ppc-verify siegel` auf den Dateien im Repository |
+| Seite `/siegel/` (Kap. 06) | `ppc-ledger siegel-seite`: statisches HTML ohne Skripte und fremde Quellen (Liste mit Datum, Bereich, letztem Hash, Siegel-Hash, Link auf die Datei mit beiden Signaturen) | Test (Reihenfolge, Maskierung), Rauchtest |
+
+**Offen in Woche 2:**
+* Repository `ppcshop-siegel` auf GitHub anlegen (öffentlich, Wolfgang; diese Sitzung darf nur private Repositories anlegen) und die Seite unter `www.ppcshop.online/siegel/` ausliefern (mit dem ersten sedat-Dienst, Woche 5).
+* WORM-Ablage der Siegel (Zwischenlösung O-09, braucht den Objektspeicher auf den externen Servern); `ppc-ledger veroeffentlicht … worm …` ist dafür schon vorbereitet.
+* Qualifizierter eIDAS-Zeitstempel (V-39, braucht den Vertrag mit einem Vertrauensdiensteanbieter).
+* Signierdienst auf eigener VM mit HMAC-Anfragen und Clevis/Tang (O-32); bis dahin läuft `ppc-signer` als Bibliothek im Prozess von `ppc-ledger`.
+* Migrationen selbst als ADMIN_AKTION buchen (Kap. 05, Kap. 16).
+
+**Vorschlag zur Bestätigung:** Belegnummern im Format `<Kreis>-<Jahr>-<5 Stellen>`, Kreise AN, AU, RE, GU, LS, MA (endgültig mit der Steuerberatung, O-40).
 
 ## Abweichungen und Ergänzungen zum Plan
 
@@ -51,7 +68,8 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 * `payload` (jsonb) wird in `journal.buchen()` aus `payload_kanon` abgeleitet, damit beide nie auseinanderlaufen. Ob `payload_kanon` genau kanonisch ist, kann SQL nicht vollständig prüfen; das prüft `ppc-verify`.
 * `recorded_at` setzt die Datenbank (`clock_timestamp()`), nicht der Dienst. Für Fristentests mit der Testuhr zählt das fachliche Datum `business_date`.
 * Zeit und Datum mit `jiff` statt `chrono`: `chrono` ist laut RustSec seit 2026 nicht mehr gepflegt (RUSTSEC-2026-0543), cargo-deny würde die CI anhalten. Mindestversion Rust 1.88 wegen einer Sicherheitskorrektur in `ctutils` (RUSTSEC-2026-0385).
-* Die Tabellen `journal.siegel`, `journal.export` und `journal.admin_aktion` kommen mit Modulwoche 2.
+* Die Tabellen `journal.siegel` (0.2.0), `journal.export` und `journal.admin_aktion` (0.2.1) sind mit Modulwoche 2 gekommen. `journal.admin_aktion` hält die Stufe, die Bestätigung und das IT-Ticket fest; Kap. 48 nennt zusätzlich `aufgabe.admin_aktion` für den Bezug zu offenen Punkten, die kommt mit dem Aufgabenmodul.
+* Das fachliche Datum von SIEGEL_VEROEFFENTLICHT ist das UTC-Datum; der Timer läuft um 02:15 Wiener Zeit, damit ist es derselbe Tag.
 
 ## Offen in Stufe 0
 

@@ -808,14 +808,14 @@ dependencies = [
 
 [[package]]
 name = "ppc-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "ppc-db",
 ]
 
 [[package]]
 name = "ppc-db"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "hex",
  "jiff",
@@ -833,7 +833,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-journal"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "hex",
  "jiff",
@@ -845,7 +845,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-ledger"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "hex",
  "jiff",
@@ -855,12 +855,13 @@ dependencies = [
  "ppc-signer",
  "ppc-verify",
  "serde_json",
+ "sha2 0.10.9",
  "uuid",
 ]
 
 [[package]]
 name = "ppc-siegel"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aws-lc-rs",
  "hex",
@@ -872,7 +873,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-signer"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "hex",
  "jiff",
@@ -883,14 +884,14 @@ dependencies = [
 
 [[package]]
 name = "ppc-uhr"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "jiff",
 ]
 
 [[package]]
 name = "ppc-verify"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "ed25519-dalek",
  "hex",
@@ -1071,6 +1072,12 @@ dependencies = [
  "serde_core",
  "zmij",
 ]
+
+[[package]]
+name = "sha1_smol"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbfa15b3dddfee50a0fff136974b3e1bde555604ba463834a7eb7deb6417705d"
 
 [[package]]
 name = "sha2"
@@ -1373,6 +1380,7 @@ dependencies = [
  "getrandom 0.4.4",
  "js-sys",
  "serde_core",
+ "sha1_smol",
  "wasm-bindgen",
 ]
 

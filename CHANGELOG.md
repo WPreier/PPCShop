@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.2.1 (9.12.2026)
+
+Wer: Claude im Auftrag von Wolfgang Preier. Was: Stufe 0, Rest von Modulwoche 2.
+
+* Migration 0003: `journal.export` und `journal.admin_aktion`, unveränderlich, Ablage nur zusammen mit dem passenden Ereignis.
+* `ppc_db::protokoll`: Admin-Aktionen der Stufen 2 bis 4 mit Bestätigung und IT-Ticket (Kap. 41, Kap. 48); Exporte.
+* `ppc-ledger veroeffentlicht`: SIEGEL_VEROEFFENTLICHT mit Commit bzw. WORM-Ziel, wiederholbar ohne Doppelbuchung.
+* `ppc-ledger siegel-seite`: statische Seite `/siegel/`.
+* `betrieb/siegel-taeglich.sh` mit systemd-Dienst und -Timer (02:15 Wiener Zeit); Einrichtung in `docs/betrieb-siegel.md`.
+* Rauchtest um den täglichen Lauf gegen ein lokales Git-Repository erweitert.
+
 ## 0.2.0 (9.12.2026)
 
 Wer: Claude im Auftrag von Wolfgang Preier. Was: Stufe 0, Modulwoche 2 (Siegel, Nummernkreise).
