@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.1.1 (9.12.2026)
+
+Wer: Claude im Auftrag von Wolfgang Preier. Was: Stufe 0, Woche 1, TLS zur Datenbank.
+
+* `ppc_db::verbindung`: TLS 1.3 mit X25519MLKEM768 zuerst, klassischer Rückfall nur mit Schalter und gezählt (ADR-30).
+* `ppc-core migrieren` über das Netz nur mit TLS (`PPC_DATABASE_CA`).
+* `ci/tls-zertifikate.sh`, TLS-Tests in `ci/db-test.sh`, CI-Job gegen PostgreSQL 18 mit OpenSSL 3.5.
+
 ## 0.1.0 (9.12.2026)
 
 Wer: Claude im Auftrag von Wolfgang Preier. Was: Stufe 0, Modulwoche 1, erster Teil (ShopPlan 1.0.20).
