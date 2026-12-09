@@ -4,7 +4,7 @@ Bezug: ShopPlan 1.0.20, Kap. 17 (Stufe 0 „Fundament und interne Auftragsabwick
 
 Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport bei der Steuerberatung fehlerfrei; Wechsel auf D2 und Wiederherstellung aus D3 je einmal geübt; Löschregister nachgespielt (DSG-05).
 
-## Umgesetzt (Version 0.1.0, 9.12.2026)
+## Umgesetzt (Versionen 0.1.0 bis 0.1.2, 9.12.2026)
 
 | Plan | Umsetzung | Nachweis |
 |---|---|---|
@@ -24,11 +24,12 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 | cargo-deny, Geheimnissuche, eingebettete SBOM, CycloneDX (Kap. 46) | `deny.toml`, gitleaks in der CI, `cargo auditable`, `cargo cyclonedx` | Job `lieferkette` |
 | Reproduzierbarer Build | zwei Builds in getrennten Verzeichnissen mit `--remap-path-prefix`, Prüfsummen gleich | Job `reproduzierbar` |
 | Transparenzseite Grundgerüst, `security.txt` | `oeffentlich/` | Entwurf |
+| Journal-Export für die nächtliche Prüfung (Kap. 06 Ebene 4) (0.1.2) | `ppc-core journal-export` schreibt JSON Lines, `ppc-verify kette` prüft sie | Test und Rauchtest in `ci/db-test.sh`: migrieren, buchen, exportieren, prüfen |
 | TLS zur Datenbank mit X25519MLKEM768, klassischer Rückfall nur erlaubt und gezählt (ADR-30, Woche 1) (0.1.1) | `ppc_db::verbindung`: TLS 1.3, zuerst nur X25519MLKEM768, Rückfall auf X25519/P-256 nur mit Schalter, Zähler `rueckfaelle()`; `ppc-core` verbindet über das Netz nur mit TLS | CI-Job `datenbank-pqc` gegen PostgreSQL 18 mit OpenSSL 3.5: Handshake hybrid; lokal gegen PostgreSQL 16: Rückfall gezählt, ohne Schalter abgelehnt; fremde CA abgelehnt |
 
 ## Abweichungen und Ergänzungen zum Plan
 
-* Die Datenbank braucht für den hybriden Handshake **PostgreSQL 18** (Einstellung `ssl_groups`) mit **OpenSSL 3.5**. PostgreSQL 16 kann nur eine klassische Kurve (`ssl_ecdh_curve`). Für D1 und D2 heißt das: PostgreSQL 18 auf einem System mit OpenSSL 3.5 (z. B. Debian 13). Kap. 05 nennt bisher keine Version.
+* Der hybride Handshake braucht **PostgreSQL 18** (`ssl_groups`) mit **OpenSSL 3.5**, wie Kap. 05 es vorsieht. PostgreSQL 16 kann nur eine klassische Kurve (`ssl_ecdh_curve`). Die Journal-Tests laufen in der CI auf 16 und 18; die Rechte- und Schutzblöcke aus Kap. 06 sind damit auf beiden Versionen geprüft.
 
 * `journal.ereignis` hat zusätzlich `schema_version` und `geschaefts_ref`, weil beide im Hash-Vertrag (Kap. 40) stehen, im Tabellenentwurf in Kap. 06 aber fehlten.
 * `payload` (jsonb) wird in `journal.buchen()` aus `payload_kanon` abgeleitet, damit beide nie auseinanderlaufen. Ob `payload_kanon` genau kanonisch ist, kann SQL nicht vollständig prüfen; das prüft `ppc-verify`.
@@ -40,7 +41,7 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 
 | Modulwoche | Inhalt |
 |---|---|
-| 1 (Rest) | `sedat-kern` übernehmen, Let's Encrypt DNS-01, Bereitschaftsknoten D2, Staging, Auslieferung mit Versionsverzeichnissen, `ppc-probe`, Rauchtest mit Simulatoren aus ShopTest, SLSA-Herkunft und signiertes Release-Manifest, Test Windows-TLS (O-13) |
+| 1 (Rest) | `sedat-kern` einbinden mit dem ersten Dienst (Befund und Lücken: [sedat-kern.md](sedat-kern.md)); **später laut Wolfgang 9.12.2026:** Let's Encrypt DNS-01, Staging; außerdem Bereitschaftsknoten D2, Auslieferung mit Versionsverzeichnissen, `ppc-probe`, Rauchtest mit Simulatoren aus ShopTest, SLSA-Herkunft und signiertes Release-Manifest, Test Windows-TLS (O-13) |
 | 2 | Siegel (Ed25519 und ML-DSA-65) über `ppc-signer`, WORM-Ablage (Zwischenlösung O-09), öffentliche Siegel, Nummernkreise, eIDAS-Zeitstempel (V-39) |
 | 3 | `ppc-docgen` (Typst, PDF/A-3, ebInterface 6.1, UBL) |
 | 4 | Katalog, Import, Preis |

@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.1.2 (9.12.2026)
+
+Wer: Claude im Auftrag von Wolfgang Preier. Was: Durchsicht nach Woche 1.
+
+* `ppc-core journal-export`: Journal als JSON Lines für `ppc-verify kette` (Kap. 06 Ebene 4).
+* Rauchtest in `ci/db-test.sh`: migrieren, buchen, exportieren, prüfen.
+* `docs/sedat-kern.md`: Befund zu sedat 0.2.14 und Lücken SK-1 bis SK-5.
+* README und `docs/stufe-0.md` auf Stand gebracht (Kap. 05 nennt PostgreSQL 18 bereits; Tests auf 16 und 18).
+* Bestätigung der 21 Typen `nur_information` (Wolfgang Preier, 9.12.2026).
+
 ## 0.1.1 (9.12.2026)
 
 Wer: Claude im Auftrag von Wolfgang Preier. Was: Stufe 0, Woche 1, TLS zur Datenbank.

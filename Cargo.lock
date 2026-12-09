@@ -677,14 +677,14 @@ dependencies = [
 
 [[package]]
 name = "ppc-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ppc-db",
 ]
 
 [[package]]
 name = "ppc-db"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "hex",
  "jiff",
@@ -692,6 +692,7 @@ dependencies = [
  "ppc-journal",
  "ppc-verify",
  "rustls",
+ "serde",
  "serde_json",
  "sha2 0.10.9",
  "tokio-postgres-rustls",
@@ -700,7 +701,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-journal"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "hex",
  "jiff",
@@ -712,21 +713,21 @@ dependencies = [
 
 [[package]]
 name = "ppc-ledger"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ppc-journal",
 ]
 
 [[package]]
 name = "ppc-uhr"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "jiff",
 ]
 
 [[package]]
 name = "ppc-verify"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "hex",
  "serde",
