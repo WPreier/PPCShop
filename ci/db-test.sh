@@ -64,5 +64,28 @@ if [[ -n "${TMP:-}" ]]; then
     cargo run --locked -q -p ppc-ledger -- siegeln "$TMP/siegel"
   cargo run --locked -q -p ppc-verify -- siegel "$TMP/siegel" "$TMP/journal.jsonl" \
     "$TMP/schluessel/journal-rauch.oeffentlich.json"
-  echo "Rauchtest ppc-core/ppc-signer/ppc-ledger/ppc-verify: in Ordnung"
+  # Täglicher Lauf (betrieb/siegel-taeglich.sh) gegen ein lokales Repository als
+  # Ersatz für ppcshop-siegel: zweimal, damit Nachholen und Wiederholung geprüft sind.
+  cargo build --locked -q -p ppc-ledger
+  git init -q --bare -b main "$TMP/siegel-server.git"
+  git clone -q "$TMP/siegel-server.git" "$TMP/siegel-repo" 2>/dev/null
+  git -C "$TMP/siegel-repo" -c user.name=rauch -c user.email=rauch@invalid \
+    commit -q --allow-empty -m "Start"
+  git -C "$TMP/siegel-repo" push -q origin HEAD:main
+  git -C "$TMP/siegel-repo" config user.name "PPCShop Siegel"
+  git -C "$TMP/siegel-repo" config user.email "siegel@invalid"
+  for _ in 1 2; do
+    PPC_SIEGEL_REPO="$TMP/siegel-repo" PPC_LEDGER="$PWD/target/debug/ppc-ledger" \
+      PPC_SIGNER_SCHLUESSEL="$TMP/schluessel/journal-rauch.geheim.json" PPC_SIGNER_ZUSTAND="$TMP/signer" \
+      betrieb/siegel-taeglich.sh
+  done
+  n="$(psql -h "$TMP" -p "$PORT" -U postgres -d ppc_rauch -tA -c \
+    "SELECT count(*) FROM journal.export WHERE art = 'siegel_repo'")"
+  [[ "$n" == 2 ]] || { echo "erwartet 2 Veröffentlichungen, gefunden $n" >&2; exit 1; }
+  grep -q 'siegel/siegel-000002.json' "$TMP/siegel-repo/index.html"
+  git -C "$TMP/siegel-server.git" log --oneline main | grep -q "Siegel "
+  cargo run --locked -q -p ppc-core -- journal-export > "$TMP/journal.jsonl"
+  cargo run --locked -q -p ppc-verify -- siegel "$TMP/siegel-repo/siegel" "$TMP/journal.jsonl" \
+    "$TMP/schluessel/journal-rauch.oeffentlich.json"
+  echo "Rauchtest ppc-core/ppc-signer/ppc-ledger/ppc-verify/siegel-taeglich: in Ordnung"
 fi
