@@ -14,6 +14,15 @@ serde.workspace = true
 serde_json.workspace = true
 hex.workspace = true
 jiff.workspace = true
+ppc-netz.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+tiny_http.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+ppc-netz.workspace = true
+tiny_http.workspace = true
+hex.workspace = true

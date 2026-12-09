@@ -24,15 +24,28 @@ fn html(t: &str) -> String {
 
 /// Erzeugt `index.html` für die Siegel, neuestes zuerst. `pfad` ist der
 /// Ordner der Siegeldateien relativ zur Seite (z. B. `siegel/`).
-pub fn seite(siegel: &[Siegel], pfad: &str) -> Result<String, String> {
+pub fn seite(
+    siegel: &[Siegel],
+    pfad: &str,
+    mit_zeitstempel: &dyn Fn(u64) -> bool,
+) -> Result<String, String> {
     let mut zeilen = String::new();
     for s in siegel.iter().rev() {
         let k = &s.siegel;
         let h = hex::encode(k.hash().map_err(|e| e.to_string())?);
         let datei = format!("{}siegel-{:06}.json", html(pfad), k.nr);
+        let tsr = if mit_zeitstempel(k.nr) {
+            format!(
+                "<a href=\"{}siegel-{:06}.tsr\">RFC&nbsp;3161</a>",
+                html(pfad),
+                k.nr
+            )
+        } else {
+            "–".to_string()
+        };
         zeilen.push_str(&format!(
             "<tr><td><a href=\"{datei}\">{}</a></td><td>{}</td><td>{}&nbsp;–&nbsp;{}</td>\
-             <td>{}</td><td><code>{}</code></td><td><code>{}</code></td><td>{}</td></tr>\n",
+             <td>{}</td><td><code>{}</code></td><td><code>{}</code></td><td>{}</td><td>{tsr}</td></tr>\n",
             k.nr,
             html(&k.erstellt),
             k.von_seq,
@@ -62,13 +75,14 @@ code {{ word-break: break-all; font-size: .8rem; }}
 <p>Jeden Tag wird das Journal des Shops versiegelt: Das Siegel enthält den Bereich der
 Ereignisse, den Hash des letzten Ereignisses und eine Merkle-Wurzel über die Hashes aller Belege.
 Es ist doppelt signiert, mit Ed25519 und mit ML-DSA-65 (FIPS 204); beide Signaturen müssen gültig sein.
-Das Siegel enthält keine Geschäftsdaten.</p>
+Das Siegel enthält keine Geschäftsdaten. Zusätzlich bestätigt ein qualifizierter
+Vertrauensdiensteanbieter nach eIDAS mit einem Zeitstempel (RFC 3161), wann das Siegel vorlag.</p>
 <p>Wer eine Rechnung, ein Buchhaltungspaket oder eine Kopie des Journals hat, kann mit dem
 quelloffenen Prüfprogramm <code>ppc-verify</code> und den öffentlichen Schlüsseln selbst nachweisen,
 dass sie seit dem Siegel nicht verändert wurde:</p>
 <pre><code>ppc-verify siegel {pfad} journal.jsonl schluessel/&lt;id&gt;.oeffentlich.json</code></pre>
 <table>
-<thead><tr><th>Nr.</th><th>Erstellt (UTC)</th><th>Ereignisse</th><th>Belege</th><th>Letzter Hash</th><th>Siegel-Hash</th><th>Schlüssel</th></tr></thead>
+<thead><tr><th>Nr.</th><th>Erstellt (UTC)</th><th>Ereignisse</th><th>Belege</th><th>Letzter Hash</th><th>Siegel-Hash</th><th>Schlüssel</th><th>Zeitstempel</th></tr></thead>
 <tbody>
 {zeilen}</tbody>
 </table>
@@ -107,12 +121,13 @@ mod tests {
     fn neuestes_zuerst_und_maskiert() {
         let mut s1 = siegel(1, "j-1");
         s1.siegel.erstellt = "a<b".into(); // nur zum Prüfen der Maskierung
-        let t = seite(&[s1, siegel(2, "j-1")], "siegel/").unwrap();
+        let t = seite(&[s1, siegel(2, "j-1")], "siegel/", &|n| n == 2).unwrap();
         let p1 = t.find("siegel-000001.json").unwrap();
         let p2 = t.find("siegel-000002.json").unwrap();
         assert!(p2 < p1);
         assert!(t.contains("a&lt;b") && !t.contains("a<b"));
         assert!(t.contains("11&nbsp;–&nbsp;20"));
         assert!(!t.contains("<script"));
+        assert!(t.contains("siegel-000002.tsr") && !t.contains("siegel-000001.tsr"));
     }
 }

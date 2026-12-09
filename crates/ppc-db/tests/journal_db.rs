@@ -103,7 +103,7 @@ fn migration_ist_wiederholbar_und_protokolliert() {
     let mut d = db!();
     let lauf = migration::migrieren(&mut d.client).unwrap();
     assert!(lauf.angewendet.is_empty());
-    assert_eq!(lauf.schon_da, vec![1, 2, 3, 4]);
+    assert_eq!(lauf.schon_da, vec![1, 2, 3, 4, 5]);
     let n: i64 = d
         .client
         .query_one("SELECT count(*) FROM journal.typ", &[])
@@ -352,7 +352,8 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     let mut d = db!();
     let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde": "K-1"}));
     als_core_buchen(&mut d.client, &a).unwrap();
-    // 0004 bis 0002 sind leer und gehen zurück, 0001 nicht, weil das Journal Ereignisse hat.
+    // 0005 bis 0002 sind leer und gehen zurück, 0001 nicht, weil das Journal Ereignisse hat.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 5);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 4);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 3);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 2);
@@ -361,6 +362,7 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
 
     // Leere Datenbank: Rückbau und erneutes Anwenden gelingen (REL-Regel Kap. 36).
     let mut leer = db!();
+    assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 5);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 4);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 3);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 2);
@@ -376,7 +378,7 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     assert_eq!(n, 0);
     assert_eq!(
         migration::migrieren(&mut leer.client).unwrap().angewendet,
-        vec![1, 2, 3, 4]
+        vec![1, 2, 3, 4, 5]
     );
 }
 

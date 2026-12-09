@@ -10,6 +10,9 @@ members = [
     "crates/ppc-siegel",
     "crates/ppc-signer",
     "crates/ppc-beleg",
+    "crates/ppc-netz",
+    "crates/ppc-zeitstempel",
+    "crates/ppc-worm",
 ]
 
 [workspace.package]
@@ -33,6 +36,14 @@ rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", 
 aws-lc-rs = "1.19"
 ed25519-dalek = "3"
 ml-dsa = "0.1"
+ureq = { version = "3.1", default-features = false, features = ["rustls"] }
+tiny_http = "0.12"
+cms = "0.2.3"
+der = { version = "0.7", features = ["alloc", "oid", "derive"] }
+x509-cert = "0.2"
+x509-tsp = "0.1"
+const-oid = { version = "0.9", features = ["db"] }
+hmac = "0.12"
 ppc-siegel = { path = "crates/ppc-siegel" }
 ppc-signer = { path = "crates/ppc-signer" }
 ppc-uhr = { path = "crates/ppc-uhr" }
@@ -40,6 +51,9 @@ ppc-journal = { path = "crates/ppc-journal" }
 ppc-verify = { path = "crates/ppc-verify" }
 ppc-db = { path = "crates/ppc-db" }
 ppc-beleg = { path = "crates/ppc-beleg" }
+ppc-netz = { path = "crates/ppc-netz" }
+ppc-zeitstempel = { path = "crates/ppc-zeitstempel" }
+ppc-worm = { path = "crates/ppc-worm" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

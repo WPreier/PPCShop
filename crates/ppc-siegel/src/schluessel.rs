@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::{ed_paar, ml_dsa_paar, oeffentlich_hex};
 
 /// Wofür ein Schlüssel signieren darf. Ein Schlüssel hat genau einen Zweck.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Zweck {
     Journal,

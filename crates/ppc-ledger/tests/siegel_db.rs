@@ -437,3 +437,93 @@ fn zahlungsreferenz_sql_gleich_rust() {
             .is_err()
     );
 }
+
+struct TestStempler(
+    std::cell::RefCell<ppc_zeitstempel::testdienst::TestDienst>,
+    Vec<Vec<u8>>,
+);
+
+impl ppc_ledger::Stempler for TestStempler {
+    fn stempeln(&self, hash: &[u8; 32]) -> Result<ppc_zeitstempel::Zeitstempel, String> {
+        let nonce = [3u8; 8];
+        let a = self
+            .0
+            .borrow_mut()
+            .beantworten(&ppc_zeitstempel::anfrage(hash, &nonce).unwrap())
+            .unwrap();
+        ppc_zeitstempel::antwort_pruefen(&a, hash, Some(&nonce), &self.1).map_err(|e| e.to_string())
+    }
+}
+
+#[test]
+fn zeitstempel_je_siegel() {
+    let mut d = db!();
+    let paar = Schluesselpaar::erzeugen("journal-test-3", Zweck::Journal).unwrap();
+    let zustand = ordner("signer");
+    let aus = ordner("siegel");
+    let signierer = Signierer::neu(paar, &zustand).unwrap();
+    let td = ppc_zeitstempel::testdienst::TestDienst::neu().unwrap();
+    let anker = vec![td.anker().unwrap()];
+    let st = TestStempler(std::cell::RefCell::new(td), anker.clone());
+
+    buchen(&mut d.client, "RECHNUNG_ERSTELLT", 1);
+    d.client.batch_execute("SET ROLE ppc_ledger").unwrap();
+    let s1 = ppc_ledger::siegeln(
+        &mut d.client,
+        &signierer,
+        "journal-test-3",
+        jiff::Timestamp::now(),
+        Some(&aus),
+    )
+    .unwrap()
+    .unwrap();
+    d.client.batch_execute("RESET ROLE").unwrap();
+    buchen(&mut d.client, "KUNDE_ANGELEGT", 0);
+    d.client.batch_execute("SET ROLE ppc_ledger").unwrap();
+    ppc_ledger::siegeln(
+        &mut d.client,
+        &signierer,
+        "journal-test-3",
+        jiff::Timestamp::now(),
+        Some(&aus),
+    )
+    .unwrap()
+    .unwrap();
+
+    assert_eq!(
+        ppc_ledger::zeitstempeln(&mut d.client, &st, Some(&aus)).unwrap(),
+        vec![1, 2]
+    );
+    // Zweiter Lauf: nichts offen.
+    assert!(
+        ppc_ledger::zeitstempeln(&mut d.client, &st, Some(&aus))
+            .unwrap()
+            .is_empty()
+    );
+    // Die Datei siegel-000001.tsr prüft jeder mit dem Siegel-Hash und dem Anker.
+    let token = std::fs::read(aus.join("siegel-000001.tsr")).unwrap();
+    let z = ppc_zeitstempel::token_pruefen(&token, &s1.siegel.hash().unwrap(), &anker).unwrap();
+    assert_eq!(z.zeit, "2027-01-04T00:00:00Z");
+    // Export schreibt dieselben Dateien neu.
+    std::fs::remove_file(aus.join("siegel-000002.tsr")).unwrap();
+    assert_eq!(
+        ppc_ledger::zeitstempel_export(&mut d.client, &aus).unwrap(),
+        2
+    );
+    assert!(aus.join("siegel-000002.tsr").exists());
+
+    // Ein Zeitstempel zu einem fremden Hash wird abgelehnt; ppc_core darf nicht ablegen.
+    let e = d.client.execute(
+        "SELECT journal.zeitstempel_ablegen(3, $1, $2, now(), 'x', 'aa', '1.2')",
+        &[&vec![0u8; 32], &token],
+    );
+    assert!(e.is_err());
+    d.client.batch_execute("RESET ROLE").unwrap();
+    let e = d
+        .client
+        .batch_execute("DELETE FROM journal.zeitstempel")
+        .unwrap_err();
+    assert!(format!("{e:?}").contains("unveränderlich"));
+    let _ = std::fs::remove_dir_all(zustand);
+    let _ = std::fs::remove_dir_all(aus);
+}
