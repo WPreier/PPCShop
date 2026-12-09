@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.3.1 (9.12.2026)
+
+Wer: Claude im Auftrag von Wolfgang Preier (9.12.2026, 23:42: Sicherheitsaudit und regelmäßiger Sicherheitsbericht nach CRA, online gespeichert).
+
+* `ci/sicherheitsbericht.sh`: Sicherheitsbericht (Markdown + JSON) mit Ampel aus cargo deny, Komponentenzahl, Geheimnissuche und eigenen Bewertungen (`sicherheit/bewertungen.toml`, wie VEX).
+* Arbeitsablauf `Sicherheitsbericht`: wöchentlich, nach jedem Merge und von Hand; legt jeden Bericht auf dem Zweig `sicherheitsberichte` ab (online, mit Verlauf).
+* `docs/sicherheitsaudit.md`: Verfahren, Prüfliste nach CRA Anhang I, Vorlage; `sicherheit/audits/`; `SECURITY.md`.
+
 ## 0.3.0 (9.12.2026)
 
 Wer: Claude im Auftrag von Wolfgang Preier (Auftrag 9.12.2026 22:08). Was: Belegnummern, Zahlungsreferenz, Siegeldienste.
