@@ -32,7 +32,7 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 | `ci/` | alle Prüfungen als Skripte, unabhängig von GitHub (ADR-26) |
 | `betrieb/` | täglicher Siegellauf (`siegel-taeglich.sh`) mit systemd-Dienst und -Timer |
 | `oeffentlich/` | Transparenz- und CRA-Seite, Grundgerüst (`security.txt`); Shop-FAQ (`faq/`) |
-| `docs/schnittstellen/` | Verträge SV-01 bis SV-03 zu Signierdienst, Zeitstempel und WORM |
+| `docs/schnittstellen/` | Verträge SD-01 bis SD-03 zu Signierdienst, Zeitstempel und WORM |
 
 ## Bauen und prüfen
 

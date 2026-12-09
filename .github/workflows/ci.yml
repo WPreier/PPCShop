@@ -46,7 +46,7 @@ jobs:
       - run: ci/db-test.sh
 
   simulatoren:
-    name: Siegellauf gegen ShopTest-Simulatoren (SV-01 bis SV-03)
+    name: Siegellauf gegen ShopTest-Simulatoren (SD-01 bis SD-03)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

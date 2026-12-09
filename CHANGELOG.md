@@ -10,7 +10,7 @@ Wer: Claude im Auftrag von Wolfgang Preier (Auftrag 9.12.2026 22:08). Was: Beleg
 * `ppc-worm`: S3 Object Lock COMPLIANCE mit SigV4, nie überschreiben; `ppc-ledger worm-ablegen`.
 * `ppc-signer dienst`: Signierdienst im Netz (Protokoll v1, HMAC je Client, idempotent); `ppc-ledger` nutzt ihn mit `PPC_SIGNER_URL`.
 * `ppc-netz`: gemeinsamer HTTP-Client (ureq, rustls mit AWS-LC).
-* Verträge SV-01 bis SV-03 in `docs/schnittstellen/`, provisorisch akzeptiert von den ShopTest-Simulatoren; `ci/sim-test.sh` prüft beide Seiten samt Störungen.
+* Verträge SD-01 bis SD-03 in `docs/schnittstellen/`, provisorisch akzeptiert von den ShopTest-Simulatoren; `ci/sim-test.sh` prüft beide Seiten samt Störungen.
 * `deny.toml`: Lizenz CDLA-Permissive-2.0 (webpki-roots) erlaubt.
 
 ## 0.2.1 (9.12.2026)

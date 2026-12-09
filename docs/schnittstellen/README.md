@@ -4,9 +4,9 @@ Stand 9.12.2026, PPCShop 0.3.0. Diese drei Schnittstellen sind **Verträge aus S
 
 | Nr. | Schnittstelle | Echte Gegenseite | Provisorische Gegenseite | ShopPlan |
 |---|---|---|---|---|
-| SV-01 | [Signierdienst Protokoll v1](signierdienst.md) | `ppc-signer dienst` auf der Signier-VM | `signier-sim` (ShopTest) | Kap. 06, O-32 |
-| SV-02 | [Zeitstempel RFC 3161](zeitstempel.md) | qualifizierter Vertrauensdiensteanbieter (eIDAS) | `tsa-sim` (ShopTest) | Kap. 06, O-21, V-39 |
-| SV-03 | [WORM-Ablage S3 Object Lock](worm.md) | Objektspeicher mit Object Lock COMPLIANCE | `worm-sim` (ShopTest) | Kap. 40, O-09, V-08 |
+| SD-01 | [Signierdienst Protokoll v1](signierdienst.md) | `ppc-signer dienst` auf der Signier-VM | `signier-sim` (ShopTest) | Kap. 06, O-32 |
+| SD-02 | [Zeitstempel RFC 3161](zeitstempel.md) | qualifizierter Vertrauensdiensteanbieter (eIDAS) | `tsa-sim` (ShopTest) | Kap. 06, O-21, V-39 |
+| SD-03 | [WORM-Ablage S3 Object Lock](worm.md) | Objektspeicher mit Object Lock COMPLIANCE | `worm-sim` (ShopTest) | Kap. 40, O-09, V-08 |
 
 Prüfung beider Seiten: `ci/sim-test.sh` (braucht einen Klon von ShopTest, Umgebung `SHOPTEST`). Der Test siegelt über den Simulator, holt den Zeitstempel, legt im WORM ab, prüft mit `ppc-verify` und spielt je eine Störung durch (falsche Signatur, fremder TSA-Schlüssel, vergessene Sperre). PPCShop nutzt AWS-LC, die Simulatoren und `ppc-verify` RustCrypto: zwei unabhängige Umsetzungen prüfen einander.
 

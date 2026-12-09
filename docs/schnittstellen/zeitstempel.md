@@ -1,4 +1,4 @@
-# SV-02 Zeitstempel nach RFC 3161
+# SD-02 Zeitstempel nach RFC 3161
 
 Vertrag zwischen `ppc-ledger zeitstempeln` und einem Zeitstempeldienst. Ziel: qualifizierter elektronischer Zeitstempel nach eIDAS (Verordnung (EU) Nr. 910/2014, Art. 41/42) eines Vertrauensdiensteanbieters von der EU-Vertrauensliste (V-39). Provisorisch akzeptiert von `tsa-sim` (ShopTest 0.2.0). Code: `crates/ppc-zeitstempel`.
 

@@ -1,4 +1,4 @@
-# SV-03 WORM-Ablage über S3 Object Lock
+# SD-03 WORM-Ablage über S3 Object Lock
 
 Vertrag zwischen `ppc-ledger worm-ablegen` und einem S3-kompatiblen Objektspeicher mit Object Lock. Provisorisch akzeptiert von `worm-sim` (ShopTest 0.2.0). Code: `crates/ppc-worm`.
 

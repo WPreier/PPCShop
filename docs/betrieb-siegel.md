@@ -28,7 +28,7 @@ Jeder Schritt ist wiederholbar. Fällt ein Lauf aus (Server aus, GitHub nicht er
 
 Die Einheit ist gehärtet (`ProtectSystem=strict`, keine Rechte, nur die zwei Ordner beschreibbar).
 
-## Signier-VM (O-32, Vertrag SV-01)
+## Signier-VM (O-32, Vertrag SD-01)
 
 | Schritt | Befehl / Inhalt |
 |---|---|
@@ -43,8 +43,8 @@ Die Einheit ist gehärtet (`ProtectSystem=strict`, keine Rechte, nur die zwei Or
 
 | Dienst | Umgebung in `siegel.env` | Vertrag |
 |---|---|---|
-| Zeitstempel (V-39) | `PPC_TSA_URL`, `PPC_TSA_ANKER` (PEM der Anbieter-CA), optional `PPC_TSA_CA` | [SV-02](schnittstellen/zeitstempel.md) |
-| WORM (O-09) | `PPC_WORM_ENDPUNKT`, `PPC_WORM_REGION`, `PPC_WORM_BUCKET`, `PPC_WORM_SCHLUESSEL_ID`, `PPC_WORM_GEHEIMNIS` (Datei), optional `PPC_WORM_CA` | [SV-03](schnittstellen/worm.md) |
+| Zeitstempel (V-39) | `PPC_TSA_URL`, `PPC_TSA_ANKER` (PEM der Anbieter-CA), optional `PPC_TSA_CA` | [SD-02](schnittstellen/zeitstempel.md) |
+| WORM (O-09) | `PPC_WORM_ENDPUNKT`, `PPC_WORM_REGION`, `PPC_WORM_BUCKET`, `PPC_WORM_SCHLUESSEL_ID`, `PPC_WORM_GEHEIMNIS` (Datei), optional `PPC_WORM_CA` | [SD-03](schnittstellen/worm.md) |
 
 `siegel-taeglich.sh` holt den Zeitstempel, wenn `PPC_TSA_URL` gesetzt ist, und legt im WORM ab, wenn `PPC_WORM_ENDPUNKT` gesetzt ist. Bis die Anbieter feststehen, bleiben beide leer.
 

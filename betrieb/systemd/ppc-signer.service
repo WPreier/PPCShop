@@ -1,4 +1,4 @@
-# Signierdienst auf der Signier-VM (ShopPlan Kap. 06, O-32, Vertrag SV-01).
+# Signierdienst auf der Signier-VM (ShopPlan Kap. 06, O-32, Vertrag SD-01).
 # Die geheimen Schlüssel liegen nur verschlüsselt auf der Platte (Clevis/Tang, JWE).
 # Beim Start entschlüsselt clevis sie in den flüchtigen RuntimeDirectory-Ordner;
 # beim Stopp löscht systemd diesen Ordner wieder.

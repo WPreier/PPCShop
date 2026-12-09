@@ -57,9 +57,9 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 |---|---|---|
 | Belegnummern 6-stellig | `<Kreis>-<Jahr>-<6 Stellen>`, z. B. `RE-2027-000001` (Migration 0004); über 999999 bricht die Vergabe ab | DB-Test |
 | Numerische Zahlungsreferenz | `ppc-beleg`: Kreisbuchstaben als ASCII-Dezimalcodes + Jahr + Nummer, davor 2 Prüfziffern nach ISO 7064 MOD 97-10; Beispiel `9382692027000001`. Gleiche Funktion in SQL. [zahlungsreferenz.md](zahlungsreferenz.md), Shop-FAQ `oeffentlich/faq/` | Tests: jede Einzelziffer- und Nachbarvertauschung erkannt; SQL = Rust; FAQ-Beispiel = Code |
-| Qualifizierter Zeitstempel (O-21, V-39) | `ppc-zeitstempel` + `ppc-ledger zeitstempeln`, Migration 0005, `siegel-NNNNNN.tsr`; Vertrag [SV-02](schnittstellen/zeitstempel.md) | Tests mit Test-TSA (Fälschungen), `ci/sim-test.sh` gegen `tsa-sim` |
-| WORM-Ablage (O-09, V-08) | `ppc-worm` + `ppc-ledger worm-ablegen` (COMPLIANCE, nie überschreiben, Nachkontrolle der Sperre); Vertrag [SV-03](schnittstellen/worm.md) | SigV4-Testvektor, `ci/sim-test.sh` gegen `worm-sim` |
-| Signierdienst auf eigener VM (O-32) | `ppc-signer dienst` (Protokoll v1, HMAC je Client, Zweck je Client, idempotent); `ppc-ledger` mit `PPC_SIGNER_URL`; Vertrag [SV-01](schnittstellen/signierdienst.md) | `crates/ppc-signer/tests/netz.rs`, `ci/sim-test.sh` gegen `signier-sim` |
+| Qualifizierter Zeitstempel (O-21, V-39) | `ppc-zeitstempel` + `ppc-ledger zeitstempeln`, Migration 0005, `siegel-NNNNNN.tsr`; Vertrag [SD-02](schnittstellen/zeitstempel.md) | Tests mit Test-TSA (Fälschungen), `ci/sim-test.sh` gegen `tsa-sim` |
+| WORM-Ablage (O-09, V-08) | `ppc-worm` + `ppc-ledger worm-ablegen` (COMPLIANCE, nie überschreiben, Nachkontrolle der Sperre); Vertrag [SD-03](schnittstellen/worm.md) | SigV4-Testvektor, `ci/sim-test.sh` gegen `worm-sim` |
+| Signierdienst auf eigener VM (O-32) | `ppc-signer dienst` (Protokoll v1, HMAC je Client, Zweck je Client, idempotent); `ppc-ledger` mit `PPC_SIGNER_URL`; Vertrag [SD-01](schnittstellen/signierdienst.md) | `crates/ppc-signer/tests/netz.rs`, `ci/sim-test.sh` gegen `signier-sim` |
 
 **Offen in Woche 2:**
 * Seite unter `www.ppcshop.online/siegel/` ausliefern (mit dem ersten sedat-Dienst, Woche 5); `ppcshop-siegel` ist angelegt.

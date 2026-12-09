@@ -1,4 +1,4 @@
-# SV-01 Signierdienst, Protokoll v1
+# SD-01 Signierdienst, Protokoll v1
 
 Vertrag zwischen `ppc-ledger` (Client) und dem Signierdienst auf der Signier-VM (`ppc-signer dienst`). Provisorisch akzeptiert von `signier-sim` (ShopTest 0.2.0). Code: `crates/ppc-signer/src/{protokoll,dienst,client}.rs`.
 
