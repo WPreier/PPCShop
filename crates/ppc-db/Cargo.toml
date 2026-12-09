@@ -18,8 +18,10 @@ ppc-journal.workspace = true
 tokio-postgres-rustls.workspace = true
 rustls.workspace = true
 
-[dev-dependencies]
+serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
 ppc-verify.workspace = true
 
 [lints]

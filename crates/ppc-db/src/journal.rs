@@ -98,3 +98,71 @@ pub fn lesen<C: GenericClient>(
 fn fest32(v: &[u8]) -> [u8; 32] {
     v.try_into().unwrap_or([0u8; 32])
 }
+
+/// Schreibt das Journal ab `ab_seq` als JSON Lines im Format, das
+/// `ppc-verify kette` liest (ein Ereignis je Zeile, Felder des Hash-Vertrags v1).
+pub fn export_jsonl<C: GenericClient, W: std::io::Write>(
+    c: &mut C,
+    ab_seq: i64,
+    aus: &mut W,
+) -> Result<u64, ExportFehler> {
+    let mut n = 0u64;
+    for g in lesen(c, ab_seq)? {
+        let e = &g.ereignis;
+        let zeile = ExportZeile {
+            seq: e.seq,
+            event_id: e.event_id.to_string(),
+            prev_hash: hex::encode(e.prev_hash),
+            typ: &e.typ,
+            schema_version: e.schema_version,
+            zeitpunkt_us: e.zeitpunkt_us,
+            geschaefts_ref: &e.geschaefts_ref,
+            payload_kanon: std::str::from_utf8(&e.payload_kanon)
+                .map_err(|_| ExportFehler::KeinUtf8(e.seq))?,
+            hash: hex::encode(g.hash),
+        };
+        let text =
+            serde_json::to_string(&zeile).map_err(|f| ExportFehler::Schreiben(f.to_string()))?;
+        writeln!(aus, "{text}").map_err(|f| ExportFehler::Schreiben(f.to_string()))?;
+        n += 1;
+    }
+    Ok(n)
+}
+
+#[derive(serde::Serialize)]
+struct ExportZeile<'a> {
+    seq: u64,
+    event_id: String,
+    prev_hash: String,
+    typ: &'a str,
+    schema_version: u16,
+    zeitpunkt_us: i64,
+    geschaefts_ref: &'a str,
+    payload_kanon: &'a str,
+    hash: String,
+}
+
+#[derive(Debug)]
+pub enum ExportFehler {
+    Datenbank(postgres::Error),
+    KeinUtf8(u64),
+    Schreiben(String),
+}
+
+impl std::fmt::Display for ExportFehler {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Datenbank(e) => write!(f, "Datenbank: {e}"),
+            Self::KeinUtf8(s) => write!(f, "seq {s}: payload_kanon ist kein UTF-8"),
+            Self::Schreiben(e) => write!(f, "Schreiben: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for ExportFehler {}
+
+impl From<postgres::Error> for ExportFehler {
+    fn from(e: postgres::Error) -> Self {
+        Self::Datenbank(e)
+    }
+}

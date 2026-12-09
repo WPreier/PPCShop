@@ -45,3 +45,17 @@ if [[ -z "${PPC_TEST_DATABASE_URL:-}" ]]; then
 fi
 
 cargo test --locked -p ppc-db --test journal_db --test tls_db -- --test-threads=4 "$@"
+
+# Rauchtest der Programme (nur mit der Wegwerf-Instanz über den Unix-Socket):
+# ppc-core migrieren → journal-export → ppc-verify kette.
+if [[ -n "${TMP:-}" ]]; then
+  "${LAEUFER[@]}" "$PGBIN/createdb" -h "$TMP" -p "$PORT" -U postgres ppc_rauch
+  export PPC_DATABASE_URL="host=$TMP port=$PORT user=postgres dbname=ppc_rauch"
+  cargo run --locked -q -p ppc-core -- migrieren
+  cargo run --locked -q -p ppc-core -- migrieren | grep -q "angewendet \[\]"
+  psql -h "$TMP" -p "$PORT" -U postgres -d ppc_rauch -q -v ON_ERROR_STOP=1 -c \
+    "SET ROLE ppc_core; SELECT * FROM journal.buchen(gen_random_uuid(), 'KUNDE_ANGELEGT', 1::smallint, current_date, 'rauchtest', convert_to('{\"kunde\":\"K-1\"}', 'UTF8'));" >/dev/null
+  cargo run --locked -q -p ppc-core -- journal-export > "$TMP/journal.jsonl"
+  cargo run --locked -q -p ppc-verify -- kette "$TMP/journal.jsonl"
+  echo "Rauchtest ppc-core/ppc-verify: in Ordnung"
+fi

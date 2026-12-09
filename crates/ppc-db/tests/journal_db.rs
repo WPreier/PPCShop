@@ -172,6 +172,15 @@ fn buchen_ergibt_pruefbare_kette() {
     let zeilen: Vec<ppc_verify::Zeile> = gelesen.iter().map(zeile).collect();
     let b = ppc_verify::kette_pruefen(&zeilen).unwrap();
     assert_eq!(b.letzte_seq, 5);
+
+    // Export als JSON Lines, so wie ihn `ppc-verify kette` liest.
+    let mut aus = Vec::new();
+    assert_eq!(
+        journal::export_jsonl(&mut d.client, 1, &mut aus).unwrap(),
+        5
+    );
+    let exportiert = ppc_verify::jsonl_lesen(std::str::from_utf8(&aus).unwrap()).unwrap();
+    assert_eq!(ppc_verify::kette_pruefen(&exportiert).unwrap(), b);
 }
 
 #[test]

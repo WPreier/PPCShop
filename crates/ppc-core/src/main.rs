@@ -1,10 +1,11 @@
 //! `ppc-core`: Katalog, Preis, Kunde, Auftrag, Beleg, Zahlung … (ShopPlan Kap. 02).
 //!
-//! Stand Stufe 0 / Woche 1 (Fundament): nur Datenbank-Migrationen.
+//! Stand Stufe 0 / Woche 1 (Fundament): Datenbank-Migrationen und Journal-Export.
 //!
 //! ```text
 //! PPC_DATABASE_URL=postgres://… ppc-core migrieren
 //! PPC_DATABASE_URL=postgres://… ppc-core zuruecknehmen
+//! PPC_DATABASE_URL=postgres://… ppc-core journal-export > journal.jsonl
 //! ppc-core --version
 //! ```
 //!
@@ -26,9 +27,9 @@ fn main() -> ExitCode {
             println!("ppc-core {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
-        "migrieren" | "zuruecknehmen" => mit_datenbank(&befehl),
+        "migrieren" | "zuruecknehmen" | "journal-export" => mit_datenbank(&befehl),
         _ => {
-            eprintln!("Aufruf: ppc-core migrieren | zuruecknehmen | --version");
+            eprintln!("Aufruf: ppc-core migrieren | zuruecknehmen | journal-export | --version");
             ExitCode::from(2)
         }
     }
@@ -46,6 +47,20 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
             return ExitCode::from(1);
         }
     };
+    if befehl == "journal-export" {
+        // JSON Lines auf stdout, prüfbar mit `ppc-verify kette <datei>`.
+        let mut aus = std::io::BufWriter::new(std::io::stdout().lock());
+        return match ppc_db::journal::export_jsonl(&mut c, 1, &mut aus) {
+            Ok(n) => {
+                eprintln!("{n} Ereignisse exportiert");
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                ExitCode::from(1)
+            }
+        };
+    }
     let ergebnis = if befehl == "migrieren" {
         migration::migrieren(&mut c).map(|l| {
             format!(
