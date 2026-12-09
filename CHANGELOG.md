@@ -1,5 +1,17 @@
 # Änderungen
 
+## 0.2.0 (9.12.2026)
+
+Wer: Claude im Auftrag von Wolfgang Preier. Was: Stufe 0, Modulwoche 2 (Siegel, Nummernkreise).
+
+* `ppc-siegel`: Siegelformat v1, Ed25519 + ML-DSA-65 (AWS-LC), beide Signaturen Pflicht.
+* `ppc-signer`: Signierdienst mit Schlüsseln je Zweck, Anschlussprüfung und Protokoll; CLI.
+* `ppc-ledger siegeln` und `siegel-export`; Merkle-Wurzel über die Beleg-Hashes.
+* Migration 0002: `journal.siegel` mit `journal.siegel_ablegen()`, Schema `beleg` mit lückenlosen Nummernkreisen.
+* `ppc-verify siegel`: Prüfung ohne Shop mit RustCrypto (`ed25519-dalek` 3, `ml-dsa`).
+* Journal-Export mit `doc_sha256`; Rauchtest bis zur Siegelprüfung.
+* `ed25519-dalek` 3 wegen RUSTSEC-2026-0620 in `curve25519-dalek` 4.
+
 ## 0.1.2 (9.12.2026)
 
 Wer: Claude im Auftrag von Wolfgang Preier. Was: Durchsicht nach Woche 1.

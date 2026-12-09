@@ -9,7 +9,17 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
-ppc-journal.workspace = true
+ppc-db.workspace = true
+ppc-siegel.workspace = true
+ppc-signer.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+ppc-journal.workspace = true
+ppc-verify.workspace = true
+uuid.workspace = true
+hex.workspace = true

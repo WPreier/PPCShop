@@ -1,0 +1,19 @@
+[package]
+name = "ppc-signer"
+description = "Signierdienst von PPCShop: signiert nur Inhalte in erwarteter Form, je Zweck eigene Schlüssel (ShopPlan Kap. 06)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+ppc-siegel.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+hex.workspace = true
+jiff.workspace = true
+
+[lints]
+workspace = true

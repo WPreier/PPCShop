@@ -1,10 +1,12 @@
 # Stufe 0: Stand der Umsetzung
 
+Aktuelle Version: 0.2.0 (Modulwoche 1 ohne Staging und Let's Encrypt, Modulwoche 2 Siegel und Nummernkreise).
+
 Bezug: ShopPlan 1.0.20, Kap. 17 (Stufe 0 „Fundament und interne Auftragsabwicklung“, Modulwochen 1 bis 6), Kap. 06 (Journal), Kap. 36 (Release und Rückfall), Kap. 40 (Hash-Vertrag), Kap. 46 (Lieferkette).
 
 Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport bei der Steuerberatung fehlerfrei; Wechsel auf D2 und Wiederherstellung aus D3 je einmal geübt; Löschregister nachgespielt (DSG-05).
 
-## Umgesetzt (Versionen 0.1.0 bis 0.1.2, 9.12.2026)
+## Modulwoche 1 (Versionen 0.1.0 bis 0.1.2, 9.12.2026)
 
 | Plan | Umsetzung | Nachweis |
 |---|---|---|
@@ -27,6 +29,20 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 | Journal-Export für die nächtliche Prüfung (Kap. 06 Ebene 4) (0.1.2) | `ppc-core journal-export` schreibt JSON Lines, `ppc-verify kette` prüft sie | Test und Rauchtest in `ci/db-test.sh`: migrieren, buchen, exportieren, prüfen |
 | TLS zur Datenbank mit X25519MLKEM768, klassischer Rückfall nur erlaubt und gezählt (ADR-30, Woche 1) (0.1.1) | `ppc_db::verbindung`: TLS 1.3, zuerst nur X25519MLKEM768, Rückfall auf X25519/P-256 nur mit Schalter, Zähler `rueckfaelle()`; `ppc-core` verbindet über das Netz nur mit TLS | CI-Job `datenbank-pqc` gegen PostgreSQL 18 mit OpenSSL 3.5: Handshake hybrid; lokal gegen PostgreSQL 16: Rückfall gezählt, ohne Schalter abgelehnt; fremde CA abgelehnt |
 
+## Modulwoche 2: Journal-Siegel (Version 0.2.0, 9.12.2026)
+
+| Plan | Umsetzung | Nachweis |
+|---|---|---|
+| Tagessiegel mit Ed25519 **und** ML-DSA-65, beide müssen gültig sein (Kap. 06 Ebene 3, ADR-14) | `ppc-siegel`: Siegelformat v1 (Bereich, letzter Hash, Merkle-Wurzel der Belege, Vorgänger-Siegel, Schlüssel-ID), signierte Bytes `"PPC-SIEGEL" 0x00 0x01 ‖ RFC-8785-JSON`; Signatur mit AWS-LC | Tests: jede einzelne kaputte Signatur macht das Siegel ungültig |
+| Signierdienst `ppc-signer` (Kap. 06): Schlüssel je Zweck, signiert nur erwartete Form, Protokoll | `ppc-signer`: Zwecke journal, seitenmanifest, buerf, release; Journal-Siegel nur mit lückenlosem Anschluss (Nummer, `seq`, Vorgänger-Hash); Protokoll `protokoll.jsonl`; CLI `schluessel-erzeugen` (Datei 0600) und `siegeln` | Tests: Lücke, falscher Vorgänger, Doppel und falscher Zweck werden abgelehnt |
+| `ppc-ledger` siegelt, bildet den Merkle-Baum (O-79) | `ppc-ledger siegeln <ordner>`: offener Bereich seit dem letzten Siegel, Merkle-Wurzel über `doc_sha256` (RFC 9162), signieren, ablegen, Datei `siegel-NNNNNN.json` für die Veröffentlichung; `siegel-export` | Test und Rauchtest |
+| Siegel in der Datenbank, unveränderlich | Migration 0002: `journal.siegel`, nur über `journal.siegel_ablegen()` (Rolle `ppc_ledger`), prüft Anschluss und `letzter_hash`; Schutz-Trigger wie beim Journal | Test: zweites Siegel Nr. 1, Ablage durch `ppc_core` und UPDATE als Superuser scheitern |
+| `ppc-verify` prüft Siegel unabhängig, ohne Zugang zum Shop (JOU-05) | `ppc-verify siegel <ordner> <export.jsonl> <schluessel.json>`: Signaturen mit **RustCrypto** (`ed25519-dalek`, `ml-dsa`), also mit anderer Krypto-Umsetzung als der Signierdienst; Folge, Vorgänger, `letzter_hash`, Merkle-Wurzel | Test: veränderter Beleg-Hash und verändertes Siegel fallen auf |
+| Nummernkreise (Woche 2) | Schema `beleg`: Kreise AN, AU, RE, GU, LS, MA; `beleg.naechste_nummer(kreis, jahr)` vergibt in der Transaktion des Belegs, Format `RE-2027-00001` | Test: Rollback gibt die Nummer zurück, keine Lücke; neues Jahr beginnt bei 1; direkte Änderung und Löschen verboten |
+| Journal-Export mit Beleg-Hashes | `ppc-core journal-export` enthält jetzt `doc_sha256` | Test |
+
+**Offen in Woche 2:** WORM-Ablage der Siegel (Zwischenlösung O-09, braucht den Objektspeicher auf den externen Servern), öffentliches Repository `ppcshop-siegel` und Seite `/siegel/` (die Dateien entstehen schon), qualifizierter eIDAS-Zeitstempel (V-39, Vertrag), Signierdienst auf eigener VM mit HMAC-Anfragen und Clevis/Tang (O-32), täglicher Lauf als systemd-Timer, Tabellen `journal.export` und `journal.admin_aktion`, Ereignis SIEGEL_VEROEFFENTLICHT. **Vorschlag zur Bestätigung:** Belegnummern im Format `<Kreis>-<Jahr>-<5 Stellen>`, Kreise AN, AU, RE, GU, LS, MA (endgültig mit der Steuerberatung, O-40).
+
 ## Abweichungen und Ergänzungen zum Plan
 
 * Der hybride Handshake braucht **PostgreSQL 18** (`ssl_groups`) mit **OpenSSL 3.5**, wie Kap. 05 es vorsieht. PostgreSQL 16 kann nur eine klassische Kurve (`ssl_ecdh_curve`). Die Journal-Tests laufen in der CI auf 16 und 18; die Rechte- und Schutzblöcke aus Kap. 06 sind damit auf beiden Versionen geprüft.
@@ -42,7 +58,7 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 | Modulwoche | Inhalt |
 |---|---|
 | 1 (Rest) | `sedat-kern` einbinden mit dem ersten Dienst (Befund und Lücken: [sedat-kern.md](sedat-kern.md)); **später laut Wolfgang 9.12.2026:** Let's Encrypt DNS-01, Staging; außerdem Bereitschaftsknoten D2, Auslieferung mit Versionsverzeichnissen, `ppc-probe`, Rauchtest mit Simulatoren aus ShopTest, SLSA-Herkunft und signiertes Release-Manifest, Test Windows-TLS (O-13) |
-| 2 | Siegel (Ed25519 und ML-DSA-65) über `ppc-signer`, WORM-Ablage (Zwischenlösung O-09), öffentliche Siegel, Nummernkreise, eIDAS-Zeitstempel (V-39) |
+| 2 | Rest siehe „Offen in Woche 2“ oben |
 | 3 | `ppc-docgen` (Typst, PDF/A-3, ebInterface 6.1, UBL) |
 | 4 | Katalog, Import, Preis |
 | 5 | Admin-API, Admin-MCP, Passkeys |

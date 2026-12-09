@@ -79,6 +79,7 @@ fn antrag(typ: &str, referenz: &str, inhalt: serde_json::Value) -> Antrag {
         geschaefts_ref: referenz.into(),
         vorgang_id: None,
         refs_event_id: None,
+        doc_sha256: Vec::new(),
     }
 }
 
@@ -102,7 +103,7 @@ fn migration_ist_wiederholbar_und_protokolliert() {
     let mut d = db!();
     let lauf = migration::migrieren(&mut d.client).unwrap();
     assert!(lauf.angewendet.is_empty());
-    assert_eq!(lauf.schon_da, vec![1]);
+    assert_eq!(lauf.schon_da, vec![1, 2]);
     let n: i64 = d
         .client
         .query_one("SELECT count(*) FROM journal.typ", &[])
@@ -351,11 +352,14 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     let mut d = db!();
     let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde": "K-1"}));
     als_core_buchen(&mut d.client, &a).unwrap();
+    // 0002 ist leer und geht zurück, 0001 nicht, weil das Journal Ereignisse hat.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 2);
     let e = migration::zuruecknehmen(&mut d.client).unwrap_err();
     assert!(e.to_string().contains("Rückbau von 0001 verweigert"), "{e}");
 
     // Leere Datenbank: Rückbau und erneutes Anwenden gelingen (REL-Regel Kap. 36).
     let mut leer = db!();
+    assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 2);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 1);
     let n: i64 = leer
         .client
@@ -368,7 +372,7 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     assert_eq!(n, 0);
     assert_eq!(
         migration::migrieren(&mut leer.client).unwrap().angewendet,
-        vec![1]
+        vec![1, 2]
     );
 }
 
@@ -384,5 +388,6 @@ fn zeile(g: &kette::Gespeichert) -> ppc_verify::Zeile {
         geschaefts_ref: e.geschaefts_ref.clone(),
         payload_kanon: String::from_utf8(e.payload_kanon.clone()).unwrap(),
         hash: hex::encode(g.hash),
+        doc_sha256: Vec::new(),
     }
 }

@@ -21,7 +21,7 @@ bauen() {
     cd "$ziel"
     RUSTFLAGS="--remap-path-prefix=$ziel=/ppcshop --remap-path-prefix=$HOME/.cargo=/cargo" \
       cargo build --locked --release --workspace --bins -q
-    cd target/release && sha256sum ppc-core ppc-ledger ppc-verify
+    cd target/release && sha256sum ppc-core ppc-ledger ppc-signer ppc-verify
   ) > "$ziel.sums"
   git -C "$QUELLE" worktree remove --force "$ziel"
 }

@@ -6,6 +6,7 @@
 
 pub mod journal;
 pub mod migration;
+pub mod siegel;
 pub mod verbindung;
 
 pub use postgres;

@@ -45,9 +45,10 @@ if [[ -z "${PPC_TEST_DATABASE_URL:-}" ]]; then
 fi
 
 cargo test --locked -p ppc-db --test journal_db --test tls_db -- --test-threads=4 "$@"
+cargo test --locked -p ppc-ledger --test siegel_db -- --test-threads=4 "$@"
 
 # Rauchtest der Programme (nur mit der Wegwerf-Instanz über den Unix-Socket):
-# ppc-core migrieren → journal-export → ppc-verify kette.
+# ppc-core migrieren → buchen → journal-export → ppc-verify kette → siegeln → ppc-verify siegel.
 if [[ -n "${TMP:-}" ]]; then
   "${LAEUFER[@]}" "$PGBIN/createdb" -h "$TMP" -p "$PORT" -U postgres ppc_rauch
   export PPC_DATABASE_URL="host=$TMP port=$PORT user=postgres dbname=ppc_rauch"
@@ -57,5 +58,11 @@ if [[ -n "${TMP:-}" ]]; then
     "SET ROLE ppc_core; SELECT * FROM journal.buchen(gen_random_uuid(), 'KUNDE_ANGELEGT', 1::smallint, current_date, 'rauchtest', convert_to('{\"kunde\":\"K-1\"}', 'UTF8'));" >/dev/null
   cargo run --locked -q -p ppc-core -- journal-export > "$TMP/journal.jsonl"
   cargo run --locked -q -p ppc-verify -- kette "$TMP/journal.jsonl"
-  echo "Rauchtest ppc-core/ppc-verify: in Ordnung"
+  # Siegel: Schlüssel erzeugen, siegeln, ohne Shop prüfen (JOU-05).
+  cargo run --locked -q -p ppc-signer -- schluessel-erzeugen journal-rauch journal "$TMP/schluessel"
+  PPC_SIGNER_SCHLUESSEL="$TMP/schluessel/journal-rauch.geheim.json" PPC_SIGNER_ZUSTAND="$TMP/signer" \
+    cargo run --locked -q -p ppc-ledger -- siegeln "$TMP/siegel"
+  cargo run --locked -q -p ppc-verify -- siegel "$TMP/siegel" "$TMP/journal.jsonl" \
+    "$TMP/schluessel/journal-rauch.oeffentlich.json"
+  echo "Rauchtest ppc-core/ppc-signer/ppc-ledger/ppc-verify: in Ordnung"
 fi
