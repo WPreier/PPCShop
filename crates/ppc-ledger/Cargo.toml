@@ -1,0 +1,15 @@
+[package]
+name = "ppc-ledger"
+description = "Eigentümer des Journals: Siegel, WORM-Ablage, Merkle-Bäume (ShopPlan Kap. 06, Modulwoche 2)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+ppc-journal.workspace = true
+
+[lints]
+workspace = true

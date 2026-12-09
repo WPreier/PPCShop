@@ -1,0 +1,379 @@
+//! Datenbanktests für das Journal (JOU-01, JOU-02, JOU-04, Hash-Vektoren in SQL).
+//!
+//! Brauchen eine PostgreSQL-Instanz (ab 16) und einen Superuser-Zugang in
+//! `PPC_TEST_DATABASE_URL`, z. B. über `ci/db-test.sh`. Ohne die Variable werden
+//! die Tests übersprungen, in der CI (`PPC_DB_PFLICHT=1`) schlagen sie fehl.
+//! Jeder Test legt eine eigene, frische Datenbank an und löscht sie danach.
+
+#![allow(clippy::unwrap_used)]
+
+use postgres::{Client, NoTls};
+use ppc_db::journal::{self, Antrag};
+use ppc_db::migration;
+use ppc_journal::kanon;
+use ppc_journal::kette;
+use serde_json::json;
+use uuid::Uuid;
+
+struct TestDb {
+    admin_url: String,
+    name: String,
+    client: Client,
+}
+
+impl TestDb {
+    fn neu() -> Option<Self> {
+        let Ok(url) = std::env::var("PPC_TEST_DATABASE_URL") else {
+            assert!(
+                std::env::var("PPC_DB_PFLICHT").is_err(),
+                "PPC_DB_PFLICHT gesetzt, aber PPC_TEST_DATABASE_URL fehlt"
+            );
+            eprintln!("übersprungen: PPC_TEST_DATABASE_URL nicht gesetzt");
+            return None;
+        };
+        let name = format!("ppc_test_{}", Uuid::new_v4().simple());
+        let mut admin = Client::connect(&url, NoTls).expect("Verbindung zur Test-Datenbank");
+        admin
+            .batch_execute(&format!("CREATE DATABASE {name}"))
+            .unwrap();
+        let mut cfg: postgres::Config = url.parse().unwrap();
+        cfg.dbname(&name);
+        let mut client = cfg.connect(NoTls).unwrap();
+        migration::migrieren(&mut client).expect("Migration");
+        Some(Self {
+            admin_url: url,
+            name,
+            client,
+        })
+    }
+}
+
+impl Drop for TestDb {
+    fn drop(&mut self) {
+        if let Ok(mut admin) = Client::connect(&self.admin_url, NoTls) {
+            let _ = admin.batch_execute(&format!(
+                "DROP DATABASE IF EXISTS {} WITH (FORCE)",
+                self.name
+            ));
+        }
+    }
+}
+
+macro_rules! db {
+    () => {
+        match TestDb::neu() {
+            Some(d) => d,
+            None => return,
+        }
+    };
+}
+
+fn antrag(typ: &str, referenz: &str, inhalt: serde_json::Value) -> Antrag {
+    Antrag {
+        event_id: Uuid::new_v4(),
+        typ: typ.into(),
+        schema_version: 1,
+        business_date: jiff::civil::date(2027, 1, 4),
+        actor: "test".into(),
+        payload_kanon: kanon::kanonisch(&inhalt).unwrap(),
+        geschaefts_ref: referenz.into(),
+        vorgang_id: None,
+        refs_event_id: None,
+    }
+}
+
+/// Bucht als Anwendungsrolle ppc_core (SET ROLE nimmt die Superuser-Rechte weg).
+fn als_core_buchen(c: &mut Client, a: &Antrag) -> Result<journal::Gebucht, postgres::Error> {
+    let mut tx = c.transaction()?;
+    tx.batch_execute("SET LOCAL ROLE ppc_core")?;
+    let g = journal::buchen(&mut tx, a)?;
+    tx.commit()?;
+    Ok(g)
+}
+
+fn fehlertext(e: &postgres::Error) -> String {
+    e.as_db_error()
+        .map(|d| d.message().to_string())
+        .unwrap_or_else(|| e.to_string())
+}
+
+#[test]
+fn migration_ist_wiederholbar_und_protokolliert() {
+    let mut d = db!();
+    let lauf = migration::migrieren(&mut d.client).unwrap();
+    assert!(lauf.angewendet.is_empty());
+    assert_eq!(lauf.schon_da, vec![1]);
+    let n: i64 = d
+        .client
+        .query_one("SELECT count(*) FROM journal.typ", &[])
+        .unwrap()
+        .get(0);
+    assert!(n >= 100, "Typenverzeichnis vollständig ({n})");
+}
+
+#[test]
+fn veraenderte_migration_wird_erkannt() {
+    let mut d = db!();
+    let mut liste = migration::MIGRATIONEN.to_vec();
+    liste[0].vorwaerts = "SELECT 1;";
+    let f = migration::migrieren_mit(&mut d.client, &liste).unwrap_err();
+    assert!(
+        matches!(f, migration::MigrationsFehler::Veraendert { nummer: 1, .. }),
+        "{f}"
+    );
+}
+
+#[test]
+fn hash_vektoren_in_sql() {
+    let mut d = db!();
+    let text = include_str!("../../../journal/vektoren-v1.json");
+    let datei: ppc_journal::vektoren::Vektordatei = serde_json::from_str(text).unwrap();
+    for v in &datei.ereignisse {
+        let prev = hex::decode(&v.prev_hash).unwrap();
+        let seq = v.seq as i64;
+        let schema = v.schema_version as i16;
+        let h: Vec<u8> = d
+            .client
+            .query_one(
+                "SELECT journal.hash_v1($1, $2, $3, $4, $5, $6, $7, $8)",
+                &[
+                    &seq,
+                    &v.event_id,
+                    &prev,
+                    &v.typ,
+                    &schema,
+                    &v.zeitpunkt_us,
+                    &v.geschaefts_ref,
+                    &v.payload_kanon.as_bytes(),
+                ],
+            )
+            .unwrap()
+            .get(0);
+        assert_eq!(hex::encode(h), v.hash, "seq {}", v.seq);
+    }
+}
+
+#[test]
+fn buchen_ergibt_pruefbare_kette() {
+    let mut d = db!();
+    let mut ids = Vec::new();
+    for i in 0..5 {
+        let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde": format!("K-{i:06}")}));
+        let g = als_core_buchen(&mut d.client, &a).unwrap();
+        assert_eq!(g.seq, i + 1);
+        assert!(g.neu);
+        ids.push(a.event_id);
+    }
+    let gelesen = journal::lesen(&mut d.client, 1).unwrap();
+    assert_eq!(gelesen.len(), 5);
+    // Rust-Umsetzung rechnet denselben Hash wie SQL.
+    kette::pruefen_ganz(&gelesen).unwrap();
+    // ppc-verify (getrennter Code) ebenso.
+    let zeilen: Vec<ppc_verify::Zeile> = gelesen.iter().map(zeile).collect();
+    let b = ppc_verify::kette_pruefen(&zeilen).unwrap();
+    assert_eq!(b.letzte_seq, 5);
+}
+
+#[test]
+fn wiederholung_erzeugt_kein_zweites_ereignis() {
+    let mut d = db!();
+    let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde": "K-000001"}));
+    let g1 = als_core_buchen(&mut d.client, &a).unwrap();
+    let g2 = als_core_buchen(&mut d.client, &a).unwrap();
+    assert_eq!(g1.seq, g2.seq);
+    assert!(!g2.neu);
+    let mut anders = a.clone();
+    anders.payload_kanon = kanon::kanonisch(&json!({"kunde": "K-000002"})).unwrap();
+    let f = als_core_buchen(&mut d.client, &anders).unwrap_err();
+    assert!(fehlertext(&f).contains("anderem Inhalt"), "{f}");
+}
+
+#[test]
+fn journal_scheitert_also_scheitert_der_vorgang() {
+    // O-79: Vorgang und Journal in derselben Transaktion.
+    let mut d = db!();
+    d.client
+        .batch_execute("CREATE TABLE public.auftrag (nr text PRIMARY KEY); GRANT INSERT, SELECT ON public.auftrag TO ppc_core;")
+        .unwrap();
+    let mut tx = d.client.transaction().unwrap();
+    tx.batch_execute("SET LOCAL ROLE ppc_core").unwrap();
+    tx.execute("INSERT INTO public.auftrag VALUES ('AU-1')", &[])
+        .unwrap();
+    let mut a = antrag("GIBT_ES_NICHT", "AU-1", json!({}));
+    a.typ = "GIBT_ES_NICHT".into();
+    assert!(journal::buchen(&mut tx, &a).is_err());
+    drop(tx); // Rollback
+    let n: i64 = d
+        .client
+        .query_one("SELECT count(*) FROM public.auftrag", &[])
+        .unwrap()
+        .get(0);
+    assert_eq!(n, 0, "Auftrag ohne Journal darf es nicht geben");
+}
+
+#[test]
+fn pruefungen_in_buchen() {
+    let mut d = db!();
+    let mut a = antrag("KUNDE_ANGELEGT", "", json!({"a": "1"}));
+    a.schema_version = 2;
+    assert!(
+        fehlertext(&als_core_buchen(&mut d.client, &a).unwrap_err()).contains("Schema-Version")
+    );
+    let a = antrag("STORNO", "RE-1", json!({}));
+    assert!(fehlertext(&als_core_buchen(&mut d.client, &a).unwrap_err()).contains("Verweis"));
+    let mut a = antrag("KUNDE_ANGELEGT", "", json!({}));
+    a.payload_kanon = b"[1,2]".to_vec();
+    assert!(fehlertext(&als_core_buchen(&mut d.client, &a).unwrap_err()).contains("JSON-Objekt"));
+}
+
+#[test]
+fn jou_01_anwendungsrollen_koennen_nichts_aendern() {
+    let mut d = db!();
+    let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde": "K-000001"}));
+    als_core_buchen(&mut d.client, &a).unwrap();
+
+    for (rolle, sql) in [
+        ("ppc_core", "UPDATE journal.ereignis SET actor = 'x'"),
+        ("ppc_core", "DELETE FROM journal.ereignis"),
+        (
+            "ppc_core",
+            "INSERT INTO journal.ereignis SELECT * FROM journal.ereignis",
+        ),
+        ("ppc_ledger", "UPDATE journal.ereignis SET actor = 'x'"),
+        ("ppc_ledger", "DELETE FROM journal.ereignis"),
+        ("ppc_verify", "UPDATE journal.ereignis SET actor = 'x'"),
+        ("ppc_core", "UPDATE journal.typ SET nur_information = true"),
+    ] {
+        let mut tx = d.client.transaction().unwrap();
+        tx.batch_execute(&format!("SET LOCAL ROLE {rolle}"))
+            .unwrap();
+        let e = tx.batch_execute(sql).unwrap_err();
+        assert_eq!(
+            e.code(),
+            Some(&postgres::error::SqlState::INSUFFICIENT_PRIVILEGE),
+            "{rolle}: {sql}: {e}"
+        );
+    }
+    // Auch der Superuser scheitert am Trigger.
+    for sql in [
+        "UPDATE journal.ereignis SET actor = 'x'",
+        "DELETE FROM journal.ereignis",
+        "TRUNCATE journal.ereignis",
+    ] {
+        let e = d.client.batch_execute(sql).unwrap_err();
+        assert!(fehlertext(&e).contains("unveränderlich"), "{sql}: {e}");
+    }
+}
+
+#[test]
+fn struktur_nur_in_migration_aenderbar() {
+    let mut d = db!();
+    for sql in [
+        "ALTER TABLE journal.ereignis ADD COLUMN x int",
+        "CREATE TABLE journal.neu (a int)",
+        "DROP TRIGGER kein_update ON journal.ereignis",
+        "DROP FUNCTION schutz.unveraenderlich() CASCADE",
+        "DROP SCHEMA journal CASCADE",
+    ] {
+        let e = d.client.batch_execute(sql).unwrap_err();
+        assert!(
+            fehlertext(&e).contains("nur in protokollierter Migration"),
+            "{sql}: {e}"
+        );
+    }
+}
+
+#[test]
+fn jou_02_direkte_aenderung_wird_von_ppc_verify_gemeldet() {
+    let mut d = db!();
+    for i in 0..4 {
+        let a = antrag(
+            "ZAHLUNG_EINGEGANGEN",
+            "RE-1",
+            json!({"cent": format!("{}", 1000 + i)}),
+        );
+        als_core_buchen(&mut d.client, &a).unwrap();
+    }
+    // Ein Superuser umgeht die Trigger (Grenze von Ebene 1, Kap. 06).
+    d.client
+        .batch_execute(
+            "SET session_replication_role = replica;
+             UPDATE journal.ereignis SET payload_kanon = convert_to('{\"cent\":\"9999\"}', 'UTF8') WHERE seq = 3;
+             SET session_replication_role = origin;",
+        )
+        .unwrap();
+    let gelesen = journal::lesen(&mut d.client, 1).unwrap();
+    let bruch = kette::pruefen_ganz(&gelesen).unwrap_err();
+    assert_eq!(bruch.seq, 3);
+    let zeilen: Vec<ppc_verify::Zeile> = gelesen.iter().map(zeile).collect();
+    assert_eq!(ppc_verify::kette_pruefen(&zeilen).unwrap_err().seq, 3);
+}
+
+#[test]
+fn jou_04_storno_mit_verweis_original_bleibt() {
+    let mut d = db!();
+    let rechnung = antrag(
+        "RECHNUNG_ERSTELLT",
+        "RE-2027-0001",
+        json!({"brutto_cent": "12000"}),
+    );
+    als_core_buchen(&mut d.client, &rechnung).unwrap();
+    let mut storno = antrag("STORNO", "RE-2027-0001", json!({"grund": "Tippfehler"}));
+    storno.refs_event_id = Some(rechnung.event_id);
+    als_core_buchen(&mut d.client, &storno).unwrap();
+    let zeilen = d
+        .client
+        .query(
+            "SELECT event_type, refs_event_id FROM journal.ereignis ORDER BY seq",
+            &[],
+        )
+        .unwrap();
+    assert_eq!(zeilen.len(), 2);
+    assert_eq!(zeilen[0].get::<_, String>(0), "RECHNUNG_ERSTELLT");
+    assert_eq!(zeilen[1].get::<_, Option<Uuid>>(1), Some(rechnung.event_id));
+    // Verweis auf ein nicht vorhandenes Ereignis scheitert.
+    let mut falsch = antrag("STORNO", "RE-X", json!({}));
+    falsch.refs_event_id = Some(Uuid::new_v4());
+    assert!(als_core_buchen(&mut d.client, &falsch).is_err());
+}
+
+#[test]
+fn rueckwaertsskript_nur_bei_leerem_journal() {
+    let mut d = db!();
+    let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde": "K-1"}));
+    als_core_buchen(&mut d.client, &a).unwrap();
+    let e = migration::zuruecknehmen(&mut d.client).unwrap_err();
+    assert!(e.to_string().contains("Rückbau von 0001 verweigert"), "{e}");
+
+    // Leere Datenbank: Rückbau und erneutes Anwenden gelingen (REL-Regel Kap. 36).
+    let mut leer = db!();
+    assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 1);
+    let n: i64 = leer
+        .client
+        .query_one(
+            "SELECT count(*) FROM pg_namespace WHERE nspname IN ('journal','schutz')",
+            &[],
+        )
+        .unwrap()
+        .get(0);
+    assert_eq!(n, 0);
+    assert_eq!(
+        migration::migrieren(&mut leer.client).unwrap().angewendet,
+        vec![1]
+    );
+}
+
+fn zeile(g: &kette::Gespeichert) -> ppc_verify::Zeile {
+    let e = &g.ereignis;
+    ppc_verify::Zeile {
+        seq: e.seq,
+        event_id: e.event_id.to_string(),
+        prev_hash: hex::encode(e.prev_hash),
+        typ: e.typ.clone(),
+        schema_version: e.schema_version,
+        zeitpunkt_us: e.zeitpunkt_us,
+        geschaefts_ref: e.geschaefts_ref.clone(),
+        payload_kanon: String::from_utf8(e.payload_kanon.clone()).unwrap(),
+        hash: hex::encode(g.hash),
+    }
+}

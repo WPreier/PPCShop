@@ -1,0 +1,20 @@
+[package]
+name = "ppc-journal"
+description = "Journal von PPCShop: Hash-Vertrag v1, kanonisches JSON (RFC 8785), Kette, Merkle-Baum (RFC 9162)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+uuid.workspace = true
+jiff.workspace = true
+
+[lints]
+workspace = true

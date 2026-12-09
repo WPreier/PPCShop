@@ -1,0 +1,81 @@
+# CI für PPCShop. Die Arbeit steckt in ci/*.sh, damit alles auch ohne GitHub
+# läuft (ShopPlan ADR-26); hier werden die Skripte nur aufgerufen.
+name: CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  pruefen:
+    name: Format, Clippy, Tests, Vektoren
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: ci/pruefen.sh
+
+  datenbank:
+    name: Datenbanktests (PostgreSQL 16, JOU-01, JOU-02, JOU-04)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PPC_TEST_DATABASE_URL: "host=localhost port=5432 user=postgres password=test dbname=postgres"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: ci/db-test.sh
+
+  geheimnisse:
+    name: Geheimnissuche (gitleaks, ganze Historie)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  lieferkette:
+    name: Lieferkette (cargo-deny, auditable, CycloneDX)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny,cargo-auditable,cargo-cyclonedx
+      - run: ci/lieferkette.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lieferkette
+          path: ziel/lieferkette/
+
+  reproduzierbar:
+    name: Reproduzierbarer Build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: ci/reproduzierbar.sh

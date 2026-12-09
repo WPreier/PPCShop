@@ -1,0 +1,405 @@
+{
+  "beschreibung": "Testvektoren Hash-Vertrag Ereignis-Version 1 (ShopPlan Kap. 40). 20 Ereignisse als Kette ab seq 1. Jede Umsetzung muss payload zu payload_kanon kanonisieren (RFC 8785), daraus hash_eingabe_hex bilden und hash erhalten. Datei ist fest; Änderungen nur als neue Vertragsversion.",
+  "vertrag": 1,
+  "ereignisse": [
+    {
+      "seq": 1,
+      "event_id": "01943b2a-0000-7000-8000-000000000001",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "typ": "KUNDE_ANGELEGT",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-01T07:30:00.000000Z",
+      "zeitpunkt_us": 1798788600000000,
+      "geschaefts_ref": "",
+      "payload": {
+        "kunde": "K-000001",
+        "art": "FIRMA",
+        "land": "AT"
+      },
+      "payload_kanon": "{\"art\":\"FIRMA\",\"kunde\":\"K-000001\",\"land\":\"AT\"}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000000101943b2a0000700080000000000000010000000000000000000000000000000000000000000000000000000000000000000e4b554e44455f414e47454c4547540001000663fd1b876e0000000000002e7b22617274223a224649524d41222c226b756e6465223a224b2d303030303031222c226c616e64223a224154227d",
+      "hash": "48b458abfeefedfd58af5ba5dfdd595cdccaf89d68eb94fa10a33bd2f094be82"
+    },
+    {
+      "seq": 2,
+      "event_id": "01943b2a-0000-7000-8000-000000000002",
+      "prev_hash": "48b458abfeefedfd58af5ba5dfdd595cdccaf89d68eb94fa10a33bd2f094be82",
+      "typ": "KONTO_BESTAETIGT",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-01T07:31:35.000001Z",
+      "zeitpunkt_us": 1798788695000001,
+      "geschaefts_ref": "",
+      "payload": {
+        "weg": "ADMIN",
+        "kunde": "K-000001"
+      },
+      "payload_kanon": "{\"kunde\":\"K-000001\",\"weg\":\"ADMIN\"}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000000201943b2a00007000800000000000000248b458abfeefedfd58af5ba5dfdd595cdccaf89d68eb94fa10a33bd2f094be8200104b4f4e544f5f424553544145544947540001000663fd213103c10000000000227b226b756e6465223a224b2d303030303031222c22776567223a2241444d494e227d",
+      "hash": "fd0baf728866130c21184b9babd8247859289de445cc1f5873159f2ce2987a34"
+    },
+    {
+      "seq": 3,
+      "event_id": "01943b2a-0000-7000-8000-000000000003",
+      "prev_hash": "fd0baf728866130c21184b9babd8247859289de445cc1f5873159f2ce2987a34",
+      "typ": "WARENEINGANG",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-01T08:00:01.999999Z",
+      "zeitpunkt_us": 1798790401999999,
+      "geschaefts_ref": "LS-2027-0001",
+      "payload": {
+        "unit_id": "SN-AB12345",
+        "lieferant": "L-0003",
+        "menge": "1",
+        "lot_id": "L-0003/2027-01-04T07:31:12Z/LS-2027-0001",
+        "kosten": {
+          "einkauf_cent": "41990",
+          "fracht_cent": "690"
+        }
+      },
+      "payload_kanon": "{\"kosten\":{\"einkauf_cent\":\"41990\",\"fracht_cent\":\"690\"},\"lieferant\":\"L-0003\",\"lot_id\":\"L-0003/2027-01-04T07:31:12Z/LS-2027-0001\",\"menge\":\"1\",\"unit_id\":\"SN-AB12345\"}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000000301943b2a000070008000000000000003fd0baf728866130c21184b9babd8247859289de445cc1f5873159f2ce2987a34000c574152454e45494e47414e470001000663fd86efc47f000c4c532d323032372d30303031000000a37b226b6f7374656e223a7b2265696e6b6175665f63656e74223a223431393930222c226672616368745f63656e74223a22363930227d2c226c6965666572616e74223a224c2d30303033222c226c6f745f6964223a224c2d303030332f323032372d30312d30345430373a33313a31325a2f4c532d323032372d30303031222c226d656e6765223a2231222c22756e69745f6964223a22534e2d41423132333435227d",
+      "hash": "0cb4baf46b32e8005690518dbccec5a51df35896a52601ad74d575225680de64"
+    },
+    {
+      "seq": 4,
+      "event_id": "01943b2a-0000-7000-8000-000000000004",
+      "prev_hash": "0cb4baf46b32e8005690518dbccec5a51df35896a52601ad74d575225680de64",
+      "typ": "EINGANGSKONTROLLE",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-01T08:10:02.120000Z",
+      "zeitpunkt_us": 1798791002120000,
+      "geschaefts_ref": "LS-2027-0001",
+      "payload": {
+        "ergebnis": "OK",
+        "kontrolleur": "P-01",
+        "anmerkung": "Karton leicht eingedrückt, Ware unbeschädigt"
+      },
+      "payload_kanon": "{\"anmerkung\":\"Karton leicht eingedrückt, Ware unbeschädigt\",\"ergebnis\":\"OK\",\"kontrolleur\":\"P-01\"}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000000401943b2a0000700080000000000000040cb4baf46b32e8005690518dbccec5a51df35896a52601ad74d575225680de64001145494e47414e47534b4f4e54524f4c4c450001000663fdaab4df40000c4c532d323032372d30303031000000637b22616e6d65726b756e67223a224b6172746f6e206c65696368742065696e67656472c3bc636b742c205761726520756e6265736368c3a464696774222c2265726765626e6973223a224f4b222c226b6f6e74726f6c6c657572223a22502d3031227d",
+      "hash": "8076f1b45a253613337dddcd96870a99ab746d768ac294692b2d2788ec181b89"
+    },
+    {
+      "seq": 5,
+      "event_id": "01943b2a-0000-7000-8000-000000000005",
+      "prev_hash": "8076f1b45a253613337dddcd96870a99ab746d768ac294692b2d2788ec181b89",
+      "typ": "PREIS_VEROEFFENTLICHT",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-01T08:20:00.500000Z",
+      "zeitpunkt_us": 1798791600500000,
+      "geschaefts_ref": "",
+      "payload": {
+        "artikel": "A-100200",
+        "netto_cent": "54990",
+        "ust_satz": "20",
+        "gueltig_ab": "2027-01-04T08:00:00Z"
+      },
+      "payload_kanon": "{\"artikel\":\"A-100200\",\"gueltig_ab\":\"2027-01-04T08:00:00Z\",\"netto_cent\":\"54990\",\"ust_satz\":\"20\"}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000000501943b2a0000700080000000000000058076f1b45a253613337dddcd96870a99ab746d768ac294692b2d2788ec181b89001550524549535f5645524f454646454e544c494348540001000663fdce5f6d2000000000005f7b22617274696b656c223a22412d313030323030222c226775656c7469675f6162223a22323032372d30312d30345430383a30303a30305a222c226e6574746f5f63656e74223a223534393930222c227573745f7361747a223a223230227d",
+      "hash": "17ed222535b464d897480d10a7eba35f59db05aa07c01570b57084cbe40ae0f3"
+    },
+    {
+      "seq": 6,
+      "event_id": "01943b2a-0000-7000-8000-000000000006",
+      "prev_hash": "17ed222535b464d897480d10a7eba35f59db05aa07c01570b57084cbe40ae0f3",
+      "typ": "ANGEBOT_ERSTELLT",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-01T08:30:00.000007Z",
+      "zeitpunkt_us": 1798792200000007,
+      "geschaefts_ref": "AN-2027-0001",
+      "payload": {
+        "kunde": "K-000001",
+        "positionen": [
+          {
+            "artikel": "A-100200",
+            "menge": "2",
+            "netto_cent": "54990"
+          },
+          {
+            "artikel": "D-EINRICHTUNG",
+            "menge": "1",
+            "netto_cent": "9000"
+          }
+        ]
+      },
+      "payload_kanon": "{\"kunde\":\"K-000001\",\"positionen\":[{\"artikel\":\"A-100200\",\"menge\":\"2\",\"netto_cent\":\"54990\"},{\"artikel\":\"D-EINRICHTUNG\",\"menge\":\"1\",\"netto_cent\":\"9000\"}]}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000000601943b2a00007000800000000000000617ed222535b464d897480d10a7eba35f59db05aa07c01570b57084cbe40ae0f30010414e4745424f545f45525354454c4c540001000663fdf21b1207000c414e2d323032372d30303031000000977b226b756e6465223a224b2d303030303031222c22706f736974696f6e656e223a5b7b22617274696b656c223a22412d313030323030222c226d656e6765223a2232222c226e6574746f5f63656e74223a223534393930227d2c7b22617274696b656c223a22442d45494e5249434854554e47222c226d656e6765223a2231222c226e6574746f5f63656e74223a2239303030227d5d7d",
+      "hash": "8d61088513757dcf55954d3755f3b5ba8cce7b38566da6518be31daf49cf2e9e"
+    },
+    {
+      "seq": 7,
+      "event_id": "01943b2a-0000-7000-8000-000000000007",
+      "prev_hash": "8d61088513757dcf55954d3755f3b5ba8cce7b38566da6518be31daf49cf2e9e",
+      "typ": "ANGEBOT_ANGENOMMEN",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-01T09:30:01.000000Z",
+      "zeitpunkt_us": 1798795801000000,
+      "geschaefts_ref": "AN-2027-0001",
+      "payload": {
+        "kunde": "K-000001"
+      },
+      "payload_kanon": "{\"kunde\":\"K-000001\"}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000000701943b2a0000700080000000000000078d61088513757dcf55954d3755f3b5ba8cce7b38566da6518be31daf49cf2e9e0012414e4745424f545f414e47454e4f4d4d454e0001000663fec8bdf840000c414e2d323032372d30303031000000147b226b756e6465223a224b2d303030303031227d",
+      "hash": "f26b1f83c7c40b9e0cff91a5006e23cac09ce450ab1b118bd342b4a7885a866c"
+    },
+    {
+      "seq": 8,
+      "event_id": "01943b2a-0000-7000-8000-000000000008",
+      "prev_hash": "f26b1f83c7c40b9e0cff91a5006e23cac09ce450ab1b118bd342b4a7885a866c",
+      "typ": "AUFTRAG_ANGENOMMEN",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-01T09:31:39.654321Z",
+      "zeitpunkt_us": 1798795899654321,
+      "geschaefts_ref": "AU-2027-0001",
+      "payload": {
+        "angebot": "AN-2027-0001",
+        "zahlart": "RECHNUNG"
+      },
+      "payload_kanon": "{\"angebot\":\"AN-2027-0001\",\"zahlart\":\"RECHNUNG\"}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000000801943b2a000070008000000000000008f26b1f83c7c40b9e0cff91a5006e23cac09ce450ab1b118bd342b4a7885a866c0012415546545241475f414e47454e4f4d4d454e0001000663fece9f50b1000c41552d323032372d303030310000002f7b22616e6765626f74223a22414e2d323032372d30303031222c227a61686c617274223a22524543484e554e47227d",
+      "hash": "65ec2a9eb4538aafda14d23ed86c662f9c86a69b4d2dfd367bb81aadae177254"
+    },
+    {
+      "seq": 9,
+      "event_id": "01943b2a-0000-7000-8000-000000000009",
+      "prev_hash": "65ec2a9eb4538aafda14d23ed86c662f9c86a69b4d2dfd367bb81aadae177254",
+      "typ": "VERKAUF",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-02T07:30:00.000001Z",
+      "zeitpunkt_us": 1798875000000001,
+      "geschaefts_ref": "RE-2027-0001",
+      "payload": {
+        "unit_id": "SN-AB12345",
+        "erloes_cent": "54990",
+        "rabatte": [
+          {
+            "art": "ZAHLART_UEBERWEISUNG",
+            "cent": "-1100"
+          }
+        ],
+        "spesen_cent": "0"
+      },
+      "payload_kanon": "{\"erloes_cent\":\"54990\",\"rabatte\":[{\"art\":\"ZAHLART_UEBERWEISUNG\",\"cent\":\"-1100\"}],\"spesen_cent\":\"0\",\"unit_id\":\"SN-AB12345\"}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000000901943b2a00007000800000000000000965ec2a9eb4538aafda14d23ed86c662f9c86a69b4d2dfd367bb81aadae17725400075645524b415546000100066411395ece01000c52452d323032372d303030310000007a7b2265726c6f65735f63656e74223a223534393930222c2272616261747465223a5b7b22617274223a225a41484c4152545f554542455257454953554e47222c2263656e74223a222d31313030227d5d2c2273706573656e5f63656e74223a2230222c22756e69745f6964223a22534e2d41423132333435227d",
+      "hash": "365c49ce5cc95eda169db1188059e6bf9ebeb8f1c62852092e37fd709e269d87"
+    },
+    {
+      "seq": 10,
+      "event_id": "01943b2a-0000-7000-8000-00000000000a",
+      "prev_hash": "365c49ce5cc95eda169db1188059e6bf9ebeb8f1c62852092e37fd709e269d87",
+      "typ": "RECHNUNG_ERSTELLT",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-02T07:30:01.000002Z",
+      "zeitpunkt_us": 1798875001000002,
+      "geschaefts_ref": "RE-2027-0001",
+      "payload": {
+        "brutto_cent": "137976",
+        "netto_cent": "114980",
+        "ust": [
+          {
+            "satz": "20",
+            "cent": "22996"
+          }
+        ],
+        "faellig": "2027-01-18"
+      },
+      "payload_kanon": "{\"brutto_cent\":\"137976\",\"faellig\":\"2027-01-18\",\"netto_cent\":\"114980\",\"ust\":[{\"cent\":\"22996\",\"satz\":\"20\"}]}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000000a01943b2a00007000800000000000000a365c49ce5cc95eda169db1188059e6bf9ebeb8f1c62852092e37fd709e269d870011524543484e554e475f45525354454c4c54000100066411396e1042000c52452d323032372d303030310000006a7b2262727574746f5f63656e74223a22313337393736222c226661656c6c6967223a22323032372d30312d3138222c226e6574746f5f63656e74223a22313134393830222c22757374223a5b7b2263656e74223a223232393936222c227361747a223a223230227d5d7d",
+      "hash": "4aefc58e7c64ede175ae3f466c4901a73fc6b9700be9693af26a512bd567bf64"
+    },
+    {
+      "seq": 11,
+      "event_id": "01943b2a-0000-7000-8000-00000000000b",
+      "prev_hash": "4aefc58e7c64ede175ae3f466c4901a73fc6b9700be9693af26a512bd567bf64",
+      "typ": "ERECHNUNG_UEBERMITTELT",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-02T07:31:00.000003Z",
+      "zeitpunkt_us": 1798875060000003,
+      "geschaefts_ref": "RE-2027-0001",
+      "payload": {
+        "format": "ebInterface 6.1",
+        "weg": "MAIL"
+      },
+      "payload_kanon": "{\"format\":\"ebInterface 6.1\",\"weg\":\"MAIL\"}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000000b01943b2a00007000800000000000000b4aefc58e7c64ede175ae3f466c4901a73fc6b9700be9693af26a512bd567bf64001645524543484e554e475f55454245524d495454454c540001000664113cf25503000c52452d323032372d30303031000000297b22666f726d6174223a226562496e7465726661636520362e31222c22776567223a224d41494c227d",
+      "hash": "c3fc67e87222ef01e3b1237041badd6c604218a0e14474889b996862e681061c"
+    },
+    {
+      "seq": 12,
+      "event_id": "01943b2a-0000-7000-8000-00000000000c",
+      "prev_hash": "c3fc67e87222ef01e3b1237041badd6c604218a0e14474889b996862e681061c",
+      "typ": "UEBERGABE",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-02T08:30:00.000004Z",
+      "zeitpunkt_us": 1798878600000004,
+      "geschaefts_ref": "LI-2027-0001",
+      "payload": {
+        "unit_id": "SN-AB12345",
+        "art": "PERSOENLICH",
+        "geraet": "Z-02"
+      },
+      "payload_kanon": "{\"art\":\"PERSOENLICH\",\"geraet\":\"Z-02\",\"unit_id\":\"SN-AB12345\"}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000000c01943b2a00007000800000000000000cc3fc67e87222ef01e3b1237041badd6c604218a0e14474889b996862e681061c00095545424552474142450001000664120ff27204000c4c492d323032372d303030310000003c7b22617274223a22504552534f454e4c494348222c22676572616574223a225a2d3032222c22756e69745f6964223a22534e2d41423132333435227d",
+      "hash": "80aaa1a19c15f68f4a066dcb3c851b423ee3977dd94d149183a3159dc2de1a28"
+    },
+    {
+      "seq": 13,
+      "event_id": "01943b2a-0000-7000-8000-00000000000d",
+      "prev_hash": "80aaa1a19c15f68f4a066dcb3c851b423ee3977dd94d149183a3159dc2de1a28",
+      "typ": "ZAHLUNG_EINGEGANGEN",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-08T07:30:00.000005Z",
+      "zeitpunkt_us": 1799393400000005,
+      "geschaefts_ref": "RE-2027-0001",
+      "payload": {
+        "cent": "137976",
+        "weg": "UEBERWEISUNG",
+        "camt_ref": "SPK-20270111-0007"
+      },
+      "payload_kanon": "{\"camt_ref\":\"SPK-20270111-0007\",\"cent\":\"137976\",\"weg\":\"UEBERWEISUNG\"}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000000d01943b2a00007000800000000000000d80aaa1a19c15f68f4a066dcb3c851b423ee3977dd94d149183a3159dc2de1a2800135a41484c554e475f45494e474547414e47454e000100066489ec6b0e05000c52452d323032372d30303031000000457b2263616d745f726566223a2253504b2d32303237303131312d30303037222c2263656e74223a22313337393736222c22776567223a22554542455257454953554e47227d",
+      "hash": "1b349ecbf8ca230a952758be52fcf7153a176da332160a5bc0a5e278f89eb05f"
+    },
+    {
+      "seq": 14,
+      "event_id": "01943b2a-0000-7000-8000-00000000000e",
+      "prev_hash": "1b349ecbf8ca230a952758be52fcf7153a176da332160a5bc0a5e278f89eb05f",
+      "typ": "STORNO",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-08T07:31:01.000006Z",
+      "zeitpunkt_us": 1799393461000006,
+      "geschaefts_ref": "RE-2027-0001",
+      "payload": {
+        "grund": "Testfall Storno (JOU-04)",
+        "storno_von_seq": 10
+      },
+      "payload_kanon": "{\"grund\":\"Testfall Storno (JOU-04)\",\"storno_von_seq\":10}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000000e01943b2a00007000800000000000000e1b349ecbf8ca230a952758be52fcf7153a176da332160a5bc0a5e278f89eb05f000653544f524e4f000100066489f00dd746000c52452d323032372d30303031000000387b226772756e64223a225465737466616c6c2053746f726e6f20284a4f552d303429222c2273746f726e6f5f766f6e5f736571223a31307d",
+      "hash": "487cf3b32f495384828b3eea6107a035fea0fb434b487e3b42448742b9809b6e"
+    },
+    {
+      "seq": 15,
+      "event_id": "01943b2a-0000-7000-8000-00000000000f",
+      "prev_hash": "487cf3b32f495384828b3eea6107a035fea0fb434b487e3b42448742b9809b6e",
+      "typ": "BELEG_ERFASST",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-09T09:56:40.000007Z",
+      "zeitpunkt_us": 1799488600000007,
+      "geschaefts_ref": "ER-2027-0001",
+      "payload": {
+        "€": "Euro",
+        "\r": "CR",
+        "1": "eins",
+        "": "Steuerzeichen",
+        "ö": "ö",
+        "😀": "Emoji",
+        "דּ": "Hebräisch"
+      },
+      "payload_kanon": "{\"\\r\":\"CR\",\"1\":\"eins\",\"\":\"Steuerzeichen\",\"ö\":\"ö\",\"€\":\"Euro\",\"😀\":\"Emoji\",\"דּ\":\"Hebräisch\"}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000000f01943b2a00007000800000000000000f487cf3b32f495384828b3eea6107a035fea0fb434b487e3b42448742b9809b6e000d42454c45475f455246415353540001000664a016c7c607000c45522d323032372d30303031000000647b225c72223a224352222c2231223a2265696e73222c22c280223a225374657565727a65696368656e222c22c3b6223a22c3b6222c22e282ac223a224575726f222c22f09f9880223a22456d6f6a69222c22efacb3223a2248656272c3a469736368227d",
+      "hash": "20e18db617c4852dcec47d440ead1e295ed97d08b74706980bdb7b4672ddcd1c"
+    },
+    {
+      "seq": 16,
+      "event_id": "01943b2a-0000-7000-8000-000000000010",
+      "prev_hash": "20e18db617c4852dcec47d440ead1e295ed97d08b74706980bdb7b4672ddcd1c",
+      "typ": "BELEG_ERFASST",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-09T09:56:41.000008Z",
+      "zeitpunkt_us": 1799488601000008,
+      "geschaefts_ref": "ER-2027-0002",
+      "payload": {
+        "text": "Zeile 1\nZeile 2\t\"Zitat\" \\ Rückstrich / Schrägstrich \u0007\u001f",
+        "leer": "",
+        "nichts": null,
+        "ja": true,
+        "nein": false,
+        "liste": []
+      },
+      "payload_kanon": "{\"ja\":true,\"leer\":\"\",\"liste\":[],\"nein\":false,\"nichts\":null,\"text\":\"Zeile 1\\nZeile 2\\t\\\"Zitat\\\" \\\\ Rückstrich / Schrägstrich \\u0007\\u001f\"}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000001001943b2a00007000800000000000001020e18db617c4852dcec47d440ead1e295ed97d08b74706980bdb7b4672ddcd1c000d42454c45475f455246415353540001000664a016d70848000c45522d323032372d303030320000008c7b226a61223a747275652c226c656572223a22222c226c69737465223a5b5d2c226e65696e223a66616c73652c226e6963687473223a6e756c6c2c2274657874223a225a65696c6520315c6e5a65696c6520325c745c225a697461745c22205c5c2052c3bc636b737472696368202f2053636872c3a467737472696368205c75303030375c7530303166227d",
+      "hash": "fb14e1313e7453e3cc4bdad457c6dce7865b786d286b2f74ccf2f9a1aee8797e"
+    },
+    {
+      "seq": 17,
+      "event_id": "01943b2a-0000-7000-8000-000000000011",
+      "prev_hash": "fb14e1313e7453e3cc4bdad457c6dce7865b786d286b2f74ccf2f9a1aee8797e",
+      "typ": "INVENTUR",
+      "schema_version": 2,
+      "zeitpunkt": "2027-01-10T07:32:57.000009Z",
+      "zeitpunkt_us": 1799566377000009,
+      "geschaefts_ref": "",
+      "payload": {
+        "zaehlung": "2027-Q1",
+        "anzahl_positionen": 1234,
+        "grenze": 9007199254740991
+      },
+      "payload_kanon": "{\"anzahl_positionen\":1234,\"grenze\":9007199254740991,\"zaehlung\":\"2027-Q1\"}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000001101943b2a000070008000000000000011fb14e1313e7453e3cc4bdad457c6dce7865b786d286b2f74ccf2f9a1aee8797e0008494e56454e5455520002000664b232a69c490000000000497b22616e7a61686c5f706f736974696f6e656e223a313233342c226772656e7a65223a393030373139393235343734303939312c227a6165686c756e67223a22323032372d5131227d",
+      "hash": "5352b8c6ca5e0d97796414cb1b4f5d94113a7e89d663c93bd0ee886a20f52a8d"
+    },
+    {
+      "seq": 18,
+      "event_id": "01943b2a-0000-7000-8000-000000000012",
+      "prev_hash": "5352b8c6ca5e0d97796414cb1b4f5d94113a7e89d663c93bd0ee886a20f52a8d",
+      "typ": "ADMIN_AKTION",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-10T13:43:20.000010Z",
+      "zeitpunkt_us": 1799588600000010,
+      "geschaefts_ref": "",
+      "payload": {
+        "aktion": "KUNDENREGEL_GEAENDERT",
+        "stufe": 3,
+        "it_ticket": "T-2027-00042",
+        "passkey": "bestaetigt"
+      },
+      "payload_kanon": "{\"aktion\":\"KUNDENREGEL_GEAENDERT\",\"it_ticket\":\"T-2027-00042\",\"passkey\":\"bestaetigt\",\"stufe\":3}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000001201943b2a0000700080000000000000125352b8c6ca5e0d97796414cb1b4f5d94113a7e89d663c93bd0ee886a20f52a8d000c41444d494e5f414b54494f4e0001000664b75f3eae0a00000000005e7b22616b74696f6e223a224b554e44454e524547454c5f474541454e44455254222c2269745f7469636b6574223a22542d323032372d3030303432222c22706173736b6579223a2262657374616574696774222c227374756665223a337d",
+      "hash": "25683b5db23dddff503afd0424bc2003420f5771ef4456c3be2c90d5da7f68e6"
+    },
+    {
+      "seq": 19,
+      "event_id": "01943b2a-0000-7000-8000-000000000013",
+      "prev_hash": "25683b5db23dddff503afd0424bc2003420f5771ef4456c3be2c90d5da7f68e6",
+      "typ": "SIEGEL",
+      "schema_version": 1,
+      "zeitpunkt": "2027-01-11T07:29:59.000011Z",
+      "zeitpunkt_us": 1799652599000011,
+      "geschaefts_ref": "SIEGEL-2027-01-04",
+      "payload": {
+        "von_seq": 1,
+        "bis_seq": 18,
+        "merkle_wurzel": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "payload_kanon": "{\"bis_seq\":18,\"merkle_wurzel\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"von_seq\":1}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000001301943b2a00007000800000000000001325683b5db23dddff503afd0424bc2003420f5771ef4456c3be2c90d5da7f68e6000653494547454c0001000664c645e1ebcb001153494547454c2d323032372d30312d30340000006d7b226269735f736571223a31382c226d65726b6c655f7775727a656c223a2265336230633434323938666331633134396166626634633839393666623932343237616534316534363439623933346361343935393931623738353262383535222c22766f6e5f736571223a317d",
+      "hash": "e5c082ea461ea8d78d1b996c81620fc449fdb8d25f8b4551b64fb9ad744cb4c5"
+    },
+    {
+      "seq": 20,
+      "event_id": "01943b2a-0000-7000-8000-000000000014",
+      "prev_hash": "e5c082ea461ea8d78d1b996c81620fc449fdb8d25f8b4551b64fb9ad744cb4c5",
+      "typ": "ZUKUNFT_NUR_INFORMATION",
+      "schema_version": 7,
+      "zeitpunkt": "2027-01-11T07:30:00.123456Z",
+      "zeitpunkt_us": 1799652600123456,
+      "geschaefts_ref": "äöü",
+      "payload": {
+        "neu": {
+          "tief": {
+            "verschachtelt": [
+              "a",
+              1,
+              {
+                "z": "",
+                "a": "x"
+              }
+            ]
+          }
+        }
+      },
+      "payload_kanon": "{\"neu\":{\"tief\":{\"verschachtelt\":[\"a\",1,{\"a\":\"x\",\"z\":\"\"}]}}}",
+      "hash_eingabe_hex": "5050432d4a4f55524e414c0001000000000000001401943b2a000070008000000000000014e5c082ea461ea8d78d1b996c81620fc449fdb8d25f8b4551b64fb9ad744cb4c500175a554b554e46545f4e55525f494e464f524d4154494f4e0007000664c645f310400006c3a4c3b6c3bc0000003b7b226e6575223a7b2274696566223a7b2276657273636861636874656c74223a5b2261222c312c7b2261223a2278222c227a223a22227d5d7d7d7d",
+      "hash": "eb510690a1ad2eaa563f24d96c683f4856a1f614984f9fca0dc9d9c8736f497c"
+    }
+  ]
+}

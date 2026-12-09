@@ -1,0 +1,47 @@
+# Stufe 0: Stand der Umsetzung
+
+Bezug: ShopPlan 1.0.20, Kap. 17 (Stufe 0 „Fundament und interne Auftragsabwicklung“, Modulwochen 1 bis 6), Kap. 06 (Journal), Kap. 36 (Release und Rückfall), Kap. 40 (Hash-Vertrag), Kap. 46 (Lieferkette).
+
+Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport bei der Steuerberatung fehlerfrei; Wechsel auf D2 und Wiederherstellung aus D3 je einmal geübt; Löschregister nachgespielt (DSG-05).
+
+## Umgesetzt (Version 0.1.0, 9.12.2026)
+
+| Plan | Umsetzung | Nachweis |
+|---|---|---|
+| Hash-Vertrag Ereignis-Version 1 (Kap. 40) | `ppc_journal::hash`, SQL-Funktion `journal.hash_v1`, eigene Umsetzung in `ppc-verify` | alle drei bestehen `journal/vektoren-v1.json` (20 Ereignisse) |
+| Testdatei `journal/vektoren-v1.json` (Kap. 40) | 20 Ereignisse als Kette; Sonderfälle der Kanonisierung (Schlüsselreihenfolge nach UTF-16, Steuerzeichen, Emoji, Umlaute in der Geschäftsreferenz, Zahl 2^53−1, unbekannter Typ mit Schema-Version 7) | Tests in `ppc-journal`, `ppc-verify`, `ppc-db` |
+| Kanonisches JSON RFC 8785, keine Gleitkommazahlen (Kap. 40) | `ppc_journal::kanon`; lehnt Gleitkommazahlen und Zahlen über ±(2^53−1) ab | Beispiel aus RFC 8785 3.2.3 als Test |
+| Merkle-Baum wie RFC 9162 (Kap. 40) | `ppc_journal::merkle` (Wurzel, Inklusionsbeweis, Prüfung) | Beweise für Baumgrößen 1 bis 17 |
+| Rollen, Schemas, Ereignistabelle, Schutz-Trigger, DDL- und DROP-Sperre (Kap. 06 Ebene 1) | `migrationen/0001_journal.sql` | JOU-01: Anwendungsrollen dürfen nichts ändern; auch der Superuser scheitert am Trigger; DDL nur in Migration |
+| Schreibweg `journal.buchen()` in derselben Transaktion (O-79) | `SECURITY DEFINER`, Eigentümer `ppc_ledger`, `ppc_core` nur `EXECUTE`; `seq` unter `pg_advisory_xact_lock`; Idempotenz über Antrags-UUID | Test: Vorgang ohne Journal wird zurückgerollt; Wiederholung erzeugt kein zweites Ereignis |
+| Typenverzeichnis mit `nur_information` (Kap. 40) | Tabelle `journal.typ`, alle 120 Typen aus Kap. 06 | siehe offener Punkt unten |
+| JOU-02: direkte Änderung erkannt | Superuser umgeht die Trigger, `ppc-verify` meldet den Bruch genau ab dieser `seq` | Test |
+| JOU-04: Storno mit Verweis | STORNO und KORREKTUR nur mit `refs_event_id` auf ein vorhandenes Ereignis; Original bleibt | Test |
+| „Erweitern, dann aufräumen“, Rückwärtsskript (Kap. 36) | Migrationslauf mit Protokoll `migration.protokoll`, SHA-256 je Datei, Abbruch bei nachträglicher Änderung; Rückwärtsskript nur bei leerem Journal | Tests |
+| Testuhr (ADR-16) | `ppc-uhr`, nur vorwärts | Test |
+| `ppc-verify` öffentlich nutzbar (Kap. 06 Ebene 4) | CLI `ppc-verify vektoren …` und `ppc-verify kette export.jsonl` | Rückgabewert 0/1/2 |
+| CI-Schritte als Skripte unabhängig von GitHub (Woche 1) | `ci/pruefen.sh`, `ci/db-test.sh`, `ci/geheimnisse.sh`, `ci/lieferkette.sh`, `ci/reproduzierbar.sh` | GitHub Actions ruft nur diese auf |
+| cargo-deny, Geheimnissuche, eingebettete SBOM, CycloneDX (Kap. 46) | `deny.toml`, gitleaks in der CI, `cargo auditable`, `cargo cyclonedx` | Job `lieferkette` |
+| Reproduzierbarer Build | zwei Builds in getrennten Verzeichnissen mit `--remap-path-prefix`, Prüfsummen gleich | Job `reproduzierbar` |
+| Transparenzseite Grundgerüst, `security.txt` | `oeffentlich/` | Entwurf |
+
+## Abweichungen und Ergänzungen zum Plan
+
+* `journal.ereignis` hat zusätzlich `schema_version` und `geschaefts_ref`, weil beide im Hash-Vertrag (Kap. 40) stehen, im Tabellenentwurf in Kap. 06 aber fehlten.
+* `payload` (jsonb) wird in `journal.buchen()` aus `payload_kanon` abgeleitet, damit beide nie auseinanderlaufen. Ob `payload_kanon` genau kanonisch ist, kann SQL nicht vollständig prüfen; das prüft `ppc-verify`.
+* `recorded_at` setzt die Datenbank (`clock_timestamp()`), nicht der Dienst. Für Fristentests mit der Testuhr zählt das fachliche Datum `business_date`.
+* Zeit und Datum mit `jiff` statt `chrono`: `chrono` ist laut RustSec seit 2026 nicht mehr gepflegt (RUSTSEC-2026-0543), cargo-deny würde die CI anhalten. Mindestversion Rust 1.88 wegen einer Sicherheitskorrektur in `ctutils` (RUSTSEC-2026-0385).
+* Die Tabellen `journal.siegel`, `journal.export` und `journal.admin_aktion` kommen mit Modulwoche 2.
+
+## Offen in Stufe 0
+
+| Modulwoche | Inhalt |
+|---|---|
+| 1 (Rest) | `sedat-kern` übernehmen, TLS mit X25519MLKEM768 zur Datenbank, Let's Encrypt DNS-01, Bereitschaftsknoten D2, Staging, Auslieferung mit Versionsverzeichnissen, `ppc-probe`, Rauchtest mit Simulatoren aus ShopTest, SLSA-Herkunft und signiertes Release-Manifest, Test Windows-TLS (O-13) |
+| 2 | Siegel (Ed25519 und ML-DSA-65) über `ppc-signer`, WORM-Ablage (Zwischenlösung O-09), öffentliche Siegel, Nummernkreise, eIDAS-Zeitstempel (V-39) |
+| 3 | `ppc-docgen` (Typst, PDF/A-3, ebInterface 6.1, UBL) |
+| 4 | Katalog, Import, Preis |
+| 5 | Admin-API, Admin-MCP, Passkeys |
+| 6 | `ppc-buerf`, `ppc-bank`, Testimport bei der Steuerberatung |
+
+**Vorschlag zur Bestätigung:** Im Typenverzeichnis sind 21 Typen als `nur_information` markiert (z. B. MAIL_ZUGESTELLT, SIEGEL_VEROEFFENTLICHT, BEWERTUNG_ABGEGEBEN, AUFGABE_ANGELEGT). Alle Typen, die Bestände, Forderungen oder Guthaben ändern, stehen auf `false`; bei ihnen verweigert eine ältere Programmversion den Start (Kap. 40). Liste: `SELECT name FROM journal.typ WHERE nur_information`.
