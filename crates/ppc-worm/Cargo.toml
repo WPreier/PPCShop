@@ -1,0 +1,19 @@
+[package]
+name = "ppc-worm"
+description = "WORM-Ablage über die S3-Schnittstelle mit Object Lock im Compliance-Modus (AWS Signature V4)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+ppc-netz.workspace = true
+sha2.workspace = true
+hmac.workspace = true
+hex.workspace = true
+jiff.workspace = true
+
+[lints]
+workspace = true

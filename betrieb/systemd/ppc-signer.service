@@ -1,0 +1,44 @@
+# Signierdienst auf der Signier-VM (ShopPlan Kap. 06, O-32, Vertrag SD-01).
+# Die geheimen Schlüssel liegen nur verschlüsselt auf der Platte (Clevis/Tang, JWE).
+# Beim Start entschlüsselt clevis sie in den flüchtigen RuntimeDirectory-Ordner;
+# beim Stopp löscht systemd diesen Ordner wieder.
+[Unit]
+Description=PPCShop: Signierdienst (Protokoll v1)
+Documentation=https://github.com/WPreier/PPCShop/blob/main/docs/schnittstellen/signierdienst.md
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=ppc-signer
+Group=ppc-signer
+RuntimeDirectory=ppc-signer
+RuntimeDirectoryMode=0700
+ExecStartPre=/bin/sh -c 'umask 077; clevis decrypt < /etc/ppcshop/signer/journal.geheim.json.jwe > %t/ppc-signer/journal.geheim.json'
+ExecStart=/opt/ppcshop/aktuell/bin/ppc-signer dienst 10.10.0.20:8443 /etc/ppcshop/signer/clients.json /var/lib/ppcshop/signer %t/ppc-signer/journal.geheim.json
+Restart=on-failure
+RestartSec=10s
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+UMask=0077
+ReadWritePaths=/var/lib/ppcshop/signer

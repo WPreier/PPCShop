@@ -6,8 +6,13 @@
 //!   an das zuletzt signierte Siegel anschließen (Nummer, `seq`, Vorgänger-Hash),
 //! * jede Signatur wird mit Zweck, Hash und Zeitpunkt protokolliert.
 //!
-//! Stand Woche 2: Bibliothek und Kommandozeile. Der Netzzugang mit
-//! HMAC-signierten Anfragen je Client folgt, sobald die Signier-VM steht.
+//! Netzbetrieb auf der Signier-VM: [`dienst`] (Server) und [`client`], Protokoll
+//! mit HMAC-signierten Anfragen je Client in [`protokoll`]
+//! (Schnittstellenbeschreibung `docs/schnittstellen/signierdienst.md`).
+
+pub mod client;
+pub mod dienst;
+pub mod protokoll;
 
 use std::fs::{self, OpenOptions};
 use std::io::Write;
@@ -56,7 +61,29 @@ struct Protokollzeile<'a> {
     sha256: String,
 }
 
+/// Etwas, das Journal-Siegel signiert: im selben Prozess ([`Signierer`]) oder
+/// über das Netz ([`client::Entfernt`]).
+pub trait SiegelSignieren {
+    fn signieren_lassen(&self, k: &Siegelkoerper) -> Result<Siegel, String>;
+}
+
+impl SiegelSignieren for Signierer {
+    fn signieren_lassen(&self, k: &Siegelkoerper) -> Result<Siegel, String> {
+        self.siegel_signieren(k).map_err(|e| e.to_string())
+    }
+}
+
 impl Signierer {
+    /// Öffentliche Schlüssel dieses Signierers.
+    pub fn oeffentlich(&self) -> Result<ppc_siegel::OeffentlicheSchluessel, String> {
+        self.paar.oeffentlich()
+    }
+
+    /// Zweck des Schlüssels.
+    pub fn zweck(&self) -> Zweck {
+        self.paar.zweck
+    }
+
     pub fn neu(paar: Schluesselpaar, ordner: impl Into<PathBuf>) -> Result<Self, Ablehnung> {
         let ordner = ordner.into();
         fs::create_dir_all(&ordner).map_err(|e| Ablehnung::Speicher(e.to_string()))?;
@@ -78,7 +105,15 @@ impl Signierer {
             return Err(Ablehnung::FalscherZweck(self.paar.zweck));
         }
         form_pruefen(k)?;
-        let (nr, von, vorgaenger) = match self.letztes()? {
+        let letztes = self.letztes()?;
+        // Wiederholung derselben Anfrage (z. B. die Ablage in der Datenbank ist
+        // danach gescheitert): dasselbe Siegel noch einmal ausgeben, nicht neu signieren.
+        if let Some(l) = &letztes
+            && l.siegel == *k
+        {
+            return Ok(l.clone());
+        }
+        let (nr, von, vorgaenger) = match letztes {
             None => (1, 1, "0".repeat(64)),
             Some(l) => (
                 l.siegel.nr + 1,
@@ -227,9 +262,15 @@ mod tests {
             s.siegel_signieren(&koerper(2, 6, 9, "1".repeat(64))),
             Err(Ablehnung::Anschluss(_))
         ));
-        // Doppelt signieren geht nicht.
-        assert!(
+        // Genau dieselbe Anfrage noch einmal: dasselbe Siegel, keine neue Signatur.
+        assert_eq!(
             s.siegel_signieren(&koerper(1, 1, 5, "0".repeat(64)))
+                .unwrap(),
+            a
+        );
+        // Ein anderes Siegel Nr. 1 geht nicht.
+        assert!(
+            s.siegel_signieren(&koerper(1, 1, 6, "0".repeat(64)))
                 .is_err()
         );
         s.siegel_signieren(&koerper(2, 6, 9, h)).unwrap();

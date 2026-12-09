@@ -28,9 +28,28 @@ Jeder Schritt ist wiederholbar. Fällt ein Lauf aus (Server aus, GitHub nicht er
 
 Die Einheit ist gehärtet (`ProtectSystem=strict`, keine Rechte, nur die zwei Ordner beschreibbar).
 
+## Signier-VM (O-32, Vertrag SD-01)
+
+| Schritt | Befehl / Inhalt |
+|---|---|
+| Benutzer | `useradd --system --home /var/lib/ppcshop ppc-signer` |
+| Schlüssel | `ppc-signer schluessel-erzeugen journal-2027-1 journal /root/neu`, dann `clevis encrypt sss '{"t":1,"pins":{"tang":[{"url":"http://tang-a.admin"},{"url":"http://tang-b.admin"}]}}' < /root/neu/journal-2027-1.geheim.json > /etc/ppcshop/signer/journal.geheim.json.jwe`; Klartext mit `shred` löschen, Papierkopie der Passphrase-Variante als Rückfall |
+| Clients | `ppc-signer geheimnis` erzeugt ein Geheimnis (hex, 32 Bytes); `/etc/ppcshop/signer/clients.json` = `{"clients":[{"id":"ppc-ledger","geheimnis_hex":"…","zwecke":["journal"]}]}` (Rechte 0600, Eigentümer `ppc-signer`) |
+| Netz | Dienst lauscht nur im Admin-Netz; nftables lässt nur die App-VM auf den Port; TLS davor (sedat oder TLS im Dienst) folgt mit Woche 5 |
+| Einheit | `betrieb/systemd/ppc-signer.service`, `systemctl enable --now ppc-signer` |
+| App-VM | in `/etc/ppcshop/siegel.env`: `PPC_SIGNER_URL`, `PPC_SIGNER_CLIENT=ppc-ledger`, `PPC_SIGNER_GEHEIMNIS=/etc/ppcshop/signer.geheim` (Datei mit hex), `PPC_SIGNER_OEFFENTLICH=/etc/ppcshop/journal-2027-1.oeffentlich.json`; `PPC_SIGNER_SCHLUESSEL` und `PPC_SIGNER_ZUSTAND` entfallen |
+
+## Zeitstempel und WORM
+
+| Dienst | Umgebung in `siegel.env` | Vertrag |
+|---|---|---|
+| Zeitstempel (V-39) | `PPC_TSA_URL`, `PPC_TSA_ANKER` (PEM der Anbieter-CA), optional `PPC_TSA_CA` | [SD-02](schnittstellen/zeitstempel.md) |
+| WORM (O-09) | `PPC_WORM_ENDPUNKT`, `PPC_WORM_REGION`, `PPC_WORM_BUCKET`, `PPC_WORM_SCHLUESSEL_ID`, `PPC_WORM_GEHEIMNIS` (Datei), optional `PPC_WORM_CA` | [SD-03](schnittstellen/worm.md) |
+
+`siegel-taeglich.sh` holt den Zeitstempel, wenn `PPC_TSA_URL` gesetzt ist, und legt im WORM ab, wenn `PPC_WORM_ENDPUNKT` gesetzt ist. Bis die Anbieter feststehen, bleiben beide leer.
+
 ## Noch nicht enthalten
 
-* Der Signierdienst läuft noch im Prozess von `ppc-ledger` (Bibliothek `ppc-signer`), der geheime Schlüssel liegt also auf der App-VM. Mit der eigenen Signier-VM (HMAC-Anfragen, Clevis/Tang, O-32) fällt `PPC_SIGNER_SCHLUESSEL` weg.
-* WORM-Ablage (O-09): sobald der Objektspeicher steht, legt der Lauf die Datei dort ab und bucht `ppc-ledger veroeffentlicht <datei> worm <ziel>`.
-* Qualifizierter eIDAS-Zeitstempel (V-39).
+* Verträge mit den echten Anbietern (V-39 Zeitstempel, O-09 Objektspeicher); bis dahin sind die ShopTest-Simulatoren die Gegenseite.
+* TLS zum Signierdienst.
 * Die Seite `www.ppcshop.online/siegel/` liefert der erste sedat-Dienst aus (Woche 5); bis dahin ist sie im Repository `ppcshop-siegel` lesbar.

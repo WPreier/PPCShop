@@ -18,9 +18,14 @@ ppc-journal.workspace = true
 sha2.workspace = true
 hex.workspace = true
 uuid.workspace = true
+ppc-netz.workspace = true
+ppc-zeitstempel.workspace = true
+ppc-worm.workspace = true
 
 [lints]
 workspace = true
 
 [dev-dependencies]
+ppc-zeitstempel = { workspace = true, features = ["testdienst"] }
+ppc-beleg.workspace = true
 ppc-verify.workspace = true
