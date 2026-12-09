@@ -898,18 +898,18 @@ dependencies = [
 
 [[package]]
 name = "ppc-beleg"
-version = "0.2.1"
+version = "0.3.0"
 
 [[package]]
 name = "ppc-core"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "ppc-db",
 ]
 
 [[package]]
 name = "ppc-db"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "hex",
  "jiff",
@@ -927,7 +927,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-journal"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "hex",
  "jiff",
@@ -939,7 +939,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-ledger"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "hex",
  "jiff",
@@ -959,7 +959,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-netz"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "rustls",
  "ureq",
@@ -967,7 +967,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-siegel"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "aws-lc-rs",
  "hex",
@@ -979,7 +979,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-signer"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "hex",
  "hmac 0.12.1",
@@ -994,14 +994,14 @@ dependencies = [
 
 [[package]]
 name = "ppc-uhr"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "jiff",
 ]
 
 [[package]]
 name = "ppc-verify"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "ed25519-dalek",
  "hex",
@@ -1013,7 +1013,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-worm"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "hex",
  "hmac 0.12.1",
@@ -1024,7 +1024,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-zeitstempel"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "aws-lc-rs",
  "cmpv2",

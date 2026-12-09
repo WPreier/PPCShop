@@ -1,6 +1,6 @@
 # Stufe 0: Stand der Umsetzung
 
-Aktuelle Version: 0.2.1 (Modulwoche 1 ohne Staging und Let's Encrypt; Modulwoche 2 Siegel, Nummernkreise, Exporte, Admin-Aktionen, täglicher Lauf und Seite /siegel/, ohne WORM, eIDAS und Signier-VM).
+Aktuelle Version: 0.3.0 (Modulwoche 1 ohne Staging und Let's Encrypt; Modulwoche 2 Siegel, Nummernkreise mit 6 Stellen und Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite /siegel/, Zeitstempel, WORM und Signierdienst im Netz gegen Simulatoren; echte Anbieter offen).
 
 Bezug: ShopPlan 1.0.20, Kap. 17 (Stufe 0 „Fundament und interne Auftragsabwicklung“, Modulwochen 1 bis 6), Kap. 06 (Journal), Kap. 36 (Release und Rückfall), Kap. 40 (Hash-Vertrag), Kap. 46 (Lieferkette).
 
@@ -51,14 +51,21 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 | Täglicher Lauf (Kap. 06 Ebene 3) | `betrieb/siegel-taeglich.sh` mit `betrieb/systemd/ppc-siegel.{service,timer}` (02:15 Wiener Zeit, `Persistent=true`, gehärtet): siegeln, Commit und Push nach `ppcshop-siegel`, erst danach SIEGEL_VEROEFFENTLICHT; holt abgebrochene Läufe nach. Einrichtung: [betrieb-siegel.md](betrieb-siegel.md) | Rauchtest in `ci/db-test.sh` mit lokalem Git-Server, zwei Läufe, danach `ppc-verify siegel` auf den Dateien im Repository |
 | Seite `/siegel/` (Kap. 06) | `ppc-ledger siegel-seite`: statisches HTML ohne Skripte und fremde Quellen (Liste mit Datum, Bereich, letztem Hash, Siegel-Hash, Link auf die Datei mit beiden Signaturen) | Test (Reihenfolge, Maskierung), Rauchtest |
 
-**Offen in Woche 2:**
-* Repository `ppcshop-siegel` auf GitHub anlegen (öffentlich, Wolfgang; diese Sitzung darf nur private Repositories anlegen) und die Seite unter `www.ppcshop.online/siegel/` ausliefern (mit dem ersten sedat-Dienst, Woche 5).
-* WORM-Ablage der Siegel (Zwischenlösung O-09, braucht den Objektspeicher auf den externen Servern); `ppc-ledger veroeffentlicht … worm …` ist dafür schon vorbereitet.
-* Qualifizierter eIDAS-Zeitstempel (V-39, braucht den Vertrag mit einem Vertrauensdiensteanbieter).
-* Signierdienst auf eigener VM mit HMAC-Anfragen und Clevis/Tang (O-32); bis dahin läuft `ppc-signer` als Bibliothek im Prozess von `ppc-ledger`.
-* Migrationen selbst als ADMIN_AKTION buchen (Kap. 05, Kap. 16).
+### Ergänzung 0.3.0 (9.12.2026, Auftrag Wolfgang 22:08)
 
-**Vorschlag zur Bestätigung:** Belegnummern im Format `<Kreis>-<Jahr>-<5 Stellen>`, Kreise AN, AU, RE, GU, LS, MA (endgültig mit der Steuerberatung, O-40).
+| Plan | Umsetzung | Nachweis |
+|---|---|---|
+| Belegnummern 6-stellig | `<Kreis>-<Jahr>-<6 Stellen>`, z. B. `RE-2027-000001` (Migration 0004); über 999999 bricht die Vergabe ab | DB-Test |
+| Numerische Zahlungsreferenz | `ppc-beleg`: Kreisbuchstaben als ASCII-Dezimalcodes + Jahr + Nummer, davor 2 Prüfziffern nach ISO 7064 MOD 97-10; Beispiel `9382692027000001`. Gleiche Funktion in SQL. [zahlungsreferenz.md](zahlungsreferenz.md), Shop-FAQ `oeffentlich/faq/` | Tests: jede Einzelziffer- und Nachbarvertauschung erkannt; SQL = Rust; FAQ-Beispiel = Code |
+| Qualifizierter Zeitstempel (O-21, V-39) | `ppc-zeitstempel` + `ppc-ledger zeitstempeln`, Migration 0005, `siegel-NNNNNN.tsr`; Vertrag [SV-02](schnittstellen/zeitstempel.md) | Tests mit Test-TSA (Fälschungen), `ci/sim-test.sh` gegen `tsa-sim` |
+| WORM-Ablage (O-09, V-08) | `ppc-worm` + `ppc-ledger worm-ablegen` (COMPLIANCE, nie überschreiben, Nachkontrolle der Sperre); Vertrag [SV-03](schnittstellen/worm.md) | SigV4-Testvektor, `ci/sim-test.sh` gegen `worm-sim` |
+| Signierdienst auf eigener VM (O-32) | `ppc-signer dienst` (Protokoll v1, HMAC je Client, Zweck je Client, idempotent); `ppc-ledger` mit `PPC_SIGNER_URL`; Vertrag [SV-01](schnittstellen/signierdienst.md) | `crates/ppc-signer/tests/netz.rs`, `ci/sim-test.sh` gegen `signier-sim` |
+
+**Offen in Woche 2:**
+* Seite unter `www.ppcshop.online/siegel/` ausliefern (mit dem ersten sedat-Dienst, Woche 5); `ppcshop-siegel` ist angelegt.
+* Echte Anbieter: Vertrauensdiensteanbieter (V-39) und Objektspeicher (O-09); Signier-VM aufsetzen mit Clevis/Tang (Betrieb).
+* Migrationen selbst als ADMIN_AKTION buchen (Kap. 05, Kap. 16).
+* Nummernformat mit der Steuerberatung bestätigen (O-40).
 
 ## Abweichungen und Ergänzungen zum Plan
 

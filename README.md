@@ -7,7 +7,7 @@ Simulatoren für Bank und Paketdienst: Repository [ShopTest](https://github.com/
 
 ## Stand
 
-**Version 0.2.1. Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise, Exporte, Admin-Aktionen, täglicher Lauf, Seite `/siegel/`; ohne WORM, eIDAS und eigene Signier-VM).**
+**Version 0.3.0. Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise mit Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite `/siegel/`, Zeitstempel, WORM und Signierdienst; echte Anbieter noch offen, geprüft gegen die ShopTest-Simulatoren).**
 Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). Befund zu `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Täglicher Siegellauf: [docs/betrieb-siegel.md](docs/betrieb-siegel.md).
 
 | Crate | Pfad | Zweck |
@@ -19,15 +19,20 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 | `ppc-core` | `crates/ppc-core` | Kerndienst; derzeit `migrieren`, `zuruecknehmen`, `journal-export` |
 | `ppc-siegel` | `crates/ppc-siegel` | Siegelformat v1, Schlüsselpaare je Zweck, Signatur Ed25519 + ML-DSA-65 (AWS-LC) |
 | `ppc-signer` | `crates/ppc-signer` | Signierdienst: signiert nur lückenlos anschließende Siegel, Protokoll; CLI für Schlüssel und Siegel |
-| `ppc-ledger` | `crates/ppc-ledger` | siegelt das Journal (Merkle-Wurzel der Belege), legt Siegel ab, schreibt `siegel-NNNNNN.json` und die Seite `/siegel/`, bucht SIEGEL_VEROEFFENTLICHT |
+| `ppc-ledger` | `crates/ppc-ledger` | siegelt das Journal (Merkle-Wurzel der Belege), legt Siegel ab, schreibt `siegel-NNNNNN.json` und die Seite `/siegel/`, holt Zeitstempel, legt im WORM ab, bucht SIEGEL_VEROEFFENTLICHT |
+| `ppc-beleg` | `crates/ppc-beleg` | Belegnummern und numerische Zahlungsreferenz (MOD 97-10) |
+| `ppc-netz` | `crates/ppc-netz` | gemeinsamer HTTP-Client (rustls mit AWS-LC) |
+| `ppc-zeitstempel` | `crates/ppc-zeitstempel` | RFC-3161-Zeitstempel holen und prüfen |
+| `ppc-worm` | `crates/ppc-worm` | WORM-Ablage über S3 Object Lock (SigV4) |
 
 | Ordner | Inhalt |
 |---|---|
-| `migrationen/` | SQL-Migrationen `NNNN_name.sql` mit Rückwärtsskript `NNNN_name.zurueck.sql` (0001 Journal, 0002 Siegel und Nummernkreise, 0003 Exporte und Admin-Aktionen) |
+| `migrationen/` | SQL-Migrationen `NNNN_name.sql` mit Rückwärtsskript `NNNN_name.zurueck.sql` (0001 Journal, 0002 Siegel und Nummernkreise, 0003 Exporte und Admin-Aktionen, 0004 Belegnummer 6-stellig und Zahlungsreferenz, 0005 Zeitstempel) |
 | `journal/vektoren-v1.json` | 20 feste Testvektoren des Hash-Vertrags (Kap. 40); alle Umsetzungen müssen sie bestehen |
 | `ci/` | alle Prüfungen als Skripte, unabhängig von GitHub (ADR-26) |
 | `betrieb/` | täglicher Siegellauf (`siegel-taeglich.sh`) mit systemd-Dienst und -Timer |
-| `oeffentlich/` | Transparenz- und CRA-Seite, Grundgerüst (`security.txt`) |
+| `oeffentlich/` | Transparenz- und CRA-Seite, Grundgerüst (`security.txt`); Shop-FAQ (`faq/`) |
+| `docs/schnittstellen/` | Verträge SV-01 bis SV-03 zu Signierdienst, Zeitstempel und WORM |
 
 ## Bauen und prüfen
 
@@ -36,6 +41,7 @@ Rust ab 1.88 (Edition 2024), kein `unsafe`, keine Gleitkommazahlen bei Beträgen
 ```sh
 ci/pruefen.sh          # Format, Clippy, Tests, Testvektoren mit ppc-verify, Geheimnissuche
 ci/db-test.sh          # Datenbank- und TLS-Tests gegen eine Wegwerf-PostgreSQL (ab 16) oder PPC_TEST_DATABASE_URL, dazu Rauchtest
+ci/sim-test.sh         # Siegellauf gegen die ShopTest-Simulatoren (SHOPTEST=../shoptest), mit Störungen
 ci/tls-zertifikate.sh  # Test-CA und Serverzertifikat für die TLS-Tests
 ci/lieferkette.sh      # cargo-deny, eingebettete SBOM (cargo auditable), CycloneDX
 ci/reproduzierbar.sh   # zwei Builds in getrennten Verzeichnissen, Prüfsummen müssen gleich sein

@@ -45,6 +45,26 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: ci/db-test.sh
 
+  simulatoren:
+    name: Siegellauf gegen ShopTest-Simulatoren (SV-01 bis SV-03)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: WPreier/ShopTest
+          ref: main
+          path: shoptest
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            shoptest
+      - run: ci/sim-test.sh
+        env:
+          SHOPTEST: ${{ github.workspace }}/shoptest
+
   datenbank-pqc:
     name: Datenbank mit TLS X25519MLKEM768 (PostgreSQL 18, OpenSSL 3.5)
     runs-on: ubuntu-24.04

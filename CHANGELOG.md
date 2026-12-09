@@ -1,5 +1,18 @@
 # Änderungen
 
+## 0.3.0 (9.12.2026)
+
+Wer: Claude im Auftrag von Wolfgang Preier (Auftrag 9.12.2026 22:08). Was: Belegnummern, Zahlungsreferenz, Siegeldienste.
+
+* Belegnummern 6-stellig (`RE-2027-000001`), Migration 0004.
+* `ppc-beleg`: numerische Zahlungsreferenz mit Prüfziffern nach ISO 7064 MOD 97-10 (wie IBAN), z. B. `9382692027000001`; SQL-Funktionen `beleg.zahlungsreferenz`/`beleg.aus_zahlungsreferenz`; Doku `docs/zahlungsreferenz.md` und Shop-FAQ `oeffentlich/faq/`.
+* `ppc-zeitstempel`: RFC-3161-Zeitstempel holen und vollständig prüfen; `ppc-ledger zeitstempeln`; Migration 0005 `journal.zeitstempel`.
+* `ppc-worm`: S3 Object Lock COMPLIANCE mit SigV4, nie überschreiben; `ppc-ledger worm-ablegen`.
+* `ppc-signer dienst`: Signierdienst im Netz (Protokoll v1, HMAC je Client, idempotent); `ppc-ledger` nutzt ihn mit `PPC_SIGNER_URL`.
+* `ppc-netz`: gemeinsamer HTTP-Client (ureq, rustls mit AWS-LC).
+* Verträge SV-01 bis SV-03 in `docs/schnittstellen/`, provisorisch akzeptiert von den ShopTest-Simulatoren; `ci/sim-test.sh` prüft beide Seiten samt Störungen.
+* `deny.toml`: Lizenz CDLA-Permissive-2.0 (webpki-roots) erlaubt.
+
 ## 0.2.1 (9.12.2026)
 
 Wer: Claude im Auftrag von Wolfgang Preier. Was: Stufe 0, Rest von Modulwoche 2.
