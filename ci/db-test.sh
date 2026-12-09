@@ -26,9 +26,22 @@ if [[ -z "${PPC_TEST_DATABASE_URL:-}" ]]; then
   }
   trap aufraeumen EXIT
   "${LAEUFER[@]}" "$PGBIN/initdb" -D "$TMP/daten" -U postgres -A trust -E UTF8 --locale=C.UTF-8 >/dev/null
+  # TLS für die Verbindungstests: nur 127.0.0.1, Test-CA aus ci/tls-zertifikate.sh.
+  ci/tls-zertifikate.sh "$TMP/tls" >/dev/null
+  [[ -n "${LAEUFER[*]}" ]] && chown -R nobody "$TMP/tls"
+  PORT=$((20000 + RANDOM % 20000))
   "${LAEUFER[@]}" "$PGBIN/pg_ctl" -D "$TMP/daten" -l "$TMP/log" -w \
-    -o "-c listen_addresses='' -c unix_socket_directories='$TMP' -c fsync=off" start >/dev/null
-  export PPC_TEST_DATABASE_URL="host=$TMP user=postgres dbname=postgres"
+    -o "-c listen_addresses=127.0.0.1 -p $PORT -c unix_socket_directories='$TMP' -c fsync=off \
+        -c ssl=on -c ssl_cert_file=$TMP/tls/server.pem -c ssl_key_file=$TMP/tls/server.key \
+        -c ssl_min_protocol_version=TLSv1.3" start >/dev/null
+  echo "hostssl all all 127.0.0.1/32 trust" >> "$TMP/daten/pg_hba.conf"
+  "${LAEUFER[@]}" "$PGBIN/pg_ctl" -D "$TMP/daten" reload >/dev/null
+  export PPC_TEST_DATABASE_URL="host=$TMP port=$PORT user=postgres dbname=postgres"
+  export PPC_TEST_TLS_URL="host=localhost port=$PORT user=postgres dbname=postgres"
+  export PPC_TEST_TLS_CA="$TMP/tls/ca.pem"
+  export PPC_TEST_TLS_FREMD_CA="$TMP/tls/fremd-ca.pem"
+  # PostgreSQL vor 18 kennt nur eine Kurve (ssl_ecdh_curve): kein ML-KEM möglich.
+  export PPC_TEST_TLS_ERWARTET="${PPC_TEST_TLS_ERWARTET:-klassisch}"
 fi
 
-cargo test --locked -p ppc-db --test journal_db -- --test-threads=4 "$@"
+cargo test --locked -p ppc-db --test journal_db --test tls_db -- --test-threads=4 "$@"

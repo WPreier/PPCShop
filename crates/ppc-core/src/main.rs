@@ -7,11 +7,17 @@
 //! PPC_DATABASE_URL=postgres://… ppc-core zuruecknehmen
 //! ppc-core --version
 //! ```
+//!
+//! Über das Netz nur mit TLS 1.3 und X25519MLKEM768 (ADR-30):
+//! `PPC_DATABASE_CA` = Wurzelzertifikate (PEM); `PPC_DATABASE_TLS_RUECKFALL=1`
+//! erlaubt den gezählten klassischen Rückfall. Ohne TLS nur über einen
+//! lokalen Unix-Socket (Host beginnt mit `/`).
 
 use std::process::ExitCode;
 
 use ppc_db::migration;
-use ppc_db::postgres::{Client, NoTls};
+use ppc_db::postgres::{Client, Config, NoTls, config::Host};
+use ppc_db::verbindung::{self, Schluesselaustausch, TlsEinstellung};
 
 fn main() -> ExitCode {
     let befehl = std::env::args().nth(1).unwrap_or_default();
@@ -33,11 +39,10 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
         eprintln!("PPC_DATABASE_URL fehlt");
         return ExitCode::from(2);
     };
-    // TLS mit X25519MLKEM768 zur Datenbank folgt in Woche 1 mit sedat-kern (Kap. 14).
-    let mut c = match Client::connect(&url, NoTls) {
+    let mut c = match verbinden(&url) {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("Datenbank: {e}");
+            eprintln!("{e}");
             return ExitCode::from(1);
         }
     };
@@ -61,4 +66,33 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
             ExitCode::from(1)
         }
     }
+}
+
+fn verbinden(url: &str) -> Result<Client, String> {
+    if let Ok(pfad) = std::env::var("PPC_DATABASE_CA") {
+        let wurzeln_pem = std::fs::read(&pfad).map_err(|e| format!("{pfad}: {e}"))?;
+        let rueckfall_erlaubt = std::env::var("PPC_DATABASE_TLS_RUECKFALL").as_deref() == Ok("1");
+        let (c, art) = verbindung::verbinden(
+            url,
+            &TlsEinstellung {
+                wurzeln_pem,
+                rueckfall_erlaubt,
+            },
+        )
+        .map_err(|e| e.to_string())?;
+        if art == Schluesselaustausch::Klassisch {
+            eprintln!(
+                "WARNUNG: Datenbank nur klassisch verbunden (Rückfall Nr. {})",
+                verbindung::rueckfaelle()
+            );
+        }
+        return Ok(c);
+    }
+    let cfg: Config = url.parse().map_err(|e| format!("Datenbankadresse: {e}"))?;
+    let nur_socket =
+        !cfg.get_hosts().is_empty() && cfg.get_hosts().iter().all(|h| matches!(h, Host::Unix(_)));
+    if !nur_socket {
+        return Err("Netzverbindung zur Datenbank nur mit TLS: PPC_DATABASE_CA setzen".into());
+    }
+    cfg.connect(NoTls).map_err(|e| format!("Datenbank: {e}"))
 }
