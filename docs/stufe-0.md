@@ -30,6 +30,7 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 * `journal.ereignis` hat zusätzlich `schema_version` und `geschaefts_ref`, weil beide im Hash-Vertrag (Kap. 40) stehen, im Tabellenentwurf in Kap. 06 aber fehlten.
 * `payload` (jsonb) wird in `journal.buchen()` aus `payload_kanon` abgeleitet, damit beide nie auseinanderlaufen. Ob `payload_kanon` genau kanonisch ist, kann SQL nicht vollständig prüfen; das prüft `ppc-verify`.
 * `recorded_at` setzt die Datenbank (`clock_timestamp()`), nicht der Dienst. Für Fristentests mit der Testuhr zählt das fachliche Datum `business_date`.
+* Zeit und Datum mit `jiff` statt `chrono`: `chrono` ist laut RustSec seit 2026 nicht mehr gepflegt (RUSTSEC-2026-0543), cargo-deny würde die CI anhalten. Mindestversion Rust 1.88 wegen einer Sicherheitskorrektur in `ctutils` (RUSTSEC-2026-0385).
 * Die Tabellen `journal.siegel`, `journal.export` und `journal.admin_aktion` kommen mit Modulwoche 2.
 
 ## Offen in Stufe 0

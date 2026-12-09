@@ -10,6 +10,7 @@ yanked = "deny"
 [licenses]
 version = 2
 confidence-threshold = 0.9
+unused-allowed-license = "allow"
 # Nur freie Lizenzen, die mit Apache-2.0 verträglich sind.
 allow = [
     "Apache-2.0",
@@ -26,6 +27,8 @@ allow = [
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+# Pfad-Abhängigkeiten im Workspace (alle Crates mit publish = false).
+allow-wildcard-paths = true
 # Kein OpenSSL im Shop: TLS über rustls/aws-lc-rs (Kap. 14).
 deny = [
     { crate = "openssl-sys" },

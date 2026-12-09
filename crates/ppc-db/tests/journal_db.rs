@@ -7,7 +7,6 @@
 
 #![allow(clippy::unwrap_used)]
 
-use chrono::NaiveDate;
 use postgres::{Client, NoTls};
 use ppc_db::journal::{self, Antrag};
 use ppc_db::migration;
@@ -74,7 +73,7 @@ fn antrag(typ: &str, referenz: &str, inhalt: serde_json::Value) -> Antrag {
         event_id: Uuid::new_v4(),
         typ: typ.into(),
         schema_version: 1,
-        business_date: NaiveDate::from_ymd_opt(2027, 1, 4).unwrap(),
+        business_date: jiff::civil::date(2027, 1, 4),
         actor: "test".into(),
         payload_kanon: kanon::kanonisch(&inhalt).unwrap(),
         geschaefts_ref: referenz.into(),

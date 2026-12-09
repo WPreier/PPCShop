@@ -1,6 +1,7 @@
 //! Journal-Zugriff für ppc-core (Buchen) und Prüfprogramme (Lesen).
 
-use chrono::{DateTime, NaiveDate, Utc};
+use jiff::Timestamp;
+use jiff::civil::Date;
 use postgres::GenericClient;
 use ppc_journal::Ereignis;
 use ppc_journal::kette::Gespeichert;
@@ -13,7 +14,7 @@ pub struct Antrag {
     pub event_id: Uuid,
     pub typ: String,
     pub schema_version: i16,
-    pub business_date: NaiveDate,
+    pub business_date: Date,
     pub actor: String,
     /// Kanonische Bytes (`ppc_journal::kanon::kanonisch`).
     pub payload_kanon: Vec<u8>,
@@ -74,7 +75,7 @@ pub fn lesen<C: GenericClient>(
             let seq: i64 = r.get(0);
             let prev: Vec<u8> = r.get(2);
             let schema: i16 = r.get(4);
-            let zeit: DateTime<Utc> = r.get(5);
+            let zeit: Timestamp = r.get(5);
             let hash: Vec<u8> = r.get(8);
             Gespeichert {
                 ereignis: Ereignis {
@@ -83,7 +84,7 @@ pub fn lesen<C: GenericClient>(
                     prev_hash: fest32(&prev),
                     typ: r.get(3),
                     schema_version: u16::try_from(schema).unwrap_or(0),
-                    zeitpunkt_us: zeit.timestamp_micros(),
+                    zeitpunkt_us: zeit.as_microsecond(),
                     geschaefts_ref: r.get(6),
                     payload_kanon: r.get(7),
                 },

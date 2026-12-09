@@ -3,7 +3,6 @@
 //! ppc-core, ppc-ledger, ppc-verify, die Datenbankfunktion `journal.buchen()` und
 //! das Prüfprogramm für Kunden müssen alle Vektoren bestehen.
 
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
@@ -62,8 +61,9 @@ pub fn hex32(s: &str) -> Result<[u8; 32], String> {
 
 /// RFC 3339 mit Mikrosekunden aus Mikrosekunden seit 1970.
 pub fn zeit_text(us: i64) -> Option<String> {
-    let t: DateTime<Utc> = DateTime::from_timestamp_micros(us)?;
-    Some(t.format("%Y-%m-%dT%H:%M:%S%.6fZ").to_string())
+    let t = jiff::Timestamp::from_microsecond(us).ok()?;
+    let mikro = us.rem_euclid(1_000_000);
+    Some(format!("{}.{mikro:06}Z", t.strftime("%Y-%m-%dT%H:%M:%S")))
 }
 
 /// Prüft alle Vektoren: Zeit, Kanonisierung, Hash-Eingabe, Hash und Kette.

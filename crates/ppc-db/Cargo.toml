@@ -6,13 +6,14 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+publish = false
 
 [dependencies]
 postgres.workspace = true
 sha2.workspace = true
 hex.workspace = true
 uuid.workspace = true
-chrono.workspace = true
+jiff.workspace = true
 ppc-journal.workspace = true
 
 [dev-dependencies]

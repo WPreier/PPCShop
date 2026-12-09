@@ -28,7 +28,7 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md).
 
 ## Bauen und prüfen
 
-Rust ab 1.85 (Edition 2024), kein `unsafe`, keine Gleitkommazahlen bei Beträgen (Clippy verbietet `float_arithmetic`).
+Rust ab 1.88 (Edition 2024), kein `unsafe`, keine Gleitkommazahlen bei Beträgen (Clippy verbietet `float_arithmetic`).
 
 ```sh
 ci/pruefen.sh          # Format, Clippy, Tests, Testvektoren mit ppc-verify, Geheimnissuche

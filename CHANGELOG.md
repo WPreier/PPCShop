@@ -9,4 +9,5 @@ Wer: Claude im Auftrag von Wolfgang Preier. Was: Stufe 0, Modulwoche 1, erster T
 * Migration 0001: Rollen, Journal, Typenverzeichnis, `journal.buchen()`, Schutz-Trigger, DDL- und DROP-Sperre; Rückwärtsskript.
 * Datenbanktests JOU-01, JOU-02, JOU-04, Idempotenz, gemeinsame Transaktion.
 * CI-Skripte unabhängig von GitHub und GitHub-Workflow: Format, Clippy, Tests, Datenbanktests, Geheimnissuche, cargo-deny, SBOM, reproduzierbarer Build.
+* `jiff` statt `chrono` (RUSTSEC-2026-0543), Rust ab 1.88 (RUSTSEC-2026-0385 in `ctutils`).
 * Grundgerüst der Transparenzseite mit `security.txt`.
