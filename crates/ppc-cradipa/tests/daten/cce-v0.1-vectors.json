@@ -1,0 +1,398 @@
+[
+  {
+    "envelope_version": "0.1.0",
+    "id": "urn:cradipa:cce:vec-01-passive-cable",
+    "product_identity": {
+      "gtin": "4043619838691",
+      "name": "DeLOCK USB 10 Gb/s Kabel Typ-A auf C 0,5m",
+      "mpn": "83869",
+      "gs1_digital_link": "https://id.cradipa.eu/01/04043619838691",
+      "granularity": "model",
+      "eu_dpp_registry_uid": null,
+      "shop_role": "distributor"
+    },
+    "economic_operators": {
+      "manufacturer": {
+        "name": "TRAGANT Handels- und Beteiligungs GmbH",
+        "country_iso2": "DE",
+        "postal_address": "Beeskowdamm 13/15, 14167 Berlin, DE",
+        "electronic_address": "info@delock.de",
+        "eubw_did": null
+      },
+      "eu_responsible_person": null
+    },
+    "cra_digital_security": {
+      "applicable": false,
+      "category": "not_applicable",
+      "ce_marked": true,
+      "eu_doc_ref": null,
+      "support_period_end": null,
+      "sbom_commitment": null,
+      "vex_status": {
+        "standard": "none",
+        "last_checked": null,
+        "active_exploited_cves": 0,
+        "advisory_feed_uri": null
+      }
+    },
+    "dpp_physical_circularity": {
+      "espr_scope": "not_in_scope",
+      "battery_regulation": {
+        "contains_battery": false,
+        "battery_type": null,
+        "capacity_wh": null,
+        "user_replaceable_art11": null,
+        "battery_passport_uri": null
+      },
+      "eprel_id": null,
+      "repairability_score_fr": null,
+      "spare_parts_years": null,
+      "weee_applicable": false,
+      "weee_registered_countries": []
+    },
+    "ppwr_packaging": {
+      "sales_packaging_components": [
+        { "material_code": "LDPE 04", "mass_grams": 6.5, "recycled_content_pct": null }
+      ],
+      "dimensions_mm": { "l": 150.0, "w": 110.0, "h": 15.0 },
+      "ppwr_doc_ref": null,
+      "sorting_labels": {
+        "IT": "LDPE 04 - Raccolta Plastica"
+      }
+    },
+    "gpsr_safety": {
+      "warnings": [
+        { "lang": "de", "text": "Kabel nicht knicken; außerhalb der Reichweite von Kleinkindern aufbewahren." }
+      ]
+    },
+    "trust_and_proofs": {
+      "trust_tier": "tier_3_community_verified",
+      "attestation_mode": "signed_local_eval",
+      "verifiable_credential_jwt": null,
+      "zk_proof_ref": null
+    }
+  },
+  {
+    "envelope_version": "0.1.0",
+    "id": "urn:cradipa:cce:vec-02-wireless-mouse-battery",
+    "product_identity": {
+      "gtin": "5099206103726",
+      "name": "Logitech MX Master 3S (Graphite)",
+      "mpn": "910-006559",
+      "gs1_digital_link": "https://id.cradipa.eu/01/05099206103726",
+      "granularity": "model",
+      "eu_dpp_registry_uid": null,
+      "shop_role": "distributor"
+    },
+    "economic_operators": {
+      "manufacturer": {
+        "name": "Logitech Europe S.A.",
+        "country_iso2": "CH",
+        "postal_address": "EPFL - Quartier de l'Innovation, 1015 Lausanne, CH",
+        "electronic_address": "compliance@logitech.com",
+        "eubw_did": null
+      },
+      "eu_responsible_person": {
+        "name": "Logitech Ireland Services Ltd.",
+        "country_iso2": "IE",
+        "postal_address": "City Gate Plaza, Mahon, Cork, IE",
+        "electronic_address": "eu-compliance@logitech.com",
+        "eubw_did": null
+      }
+    },
+    "cra_digital_security": {
+      "applicable": true,
+      "category": "default",
+      "ce_marked": true,
+      "eu_doc_ref": {
+        "sha256": null,
+        "uri": "https://www.logitech.com/compliance"
+      },
+      "support_period_end": "2029-12-31",
+      "sbom_commitment": null,
+      "vex_status": {
+        "standard": "OpenVEX-0.2",
+        "last_checked": "2026-12-08T18:00:00Z",
+        "active_exploited_cves": 0,
+        "advisory_feed_uri": null
+      }
+    },
+    "dpp_physical_circularity": {
+      "espr_scope": "electronics_ict_planned",
+      "battery_regulation": {
+        "contains_battery": true,
+        "battery_type": "portable",
+        "capacity_wh": 1.85,
+        "user_replaceable_art11": false,
+        "battery_passport_uri": null
+      },
+      "eprel_id": null,
+      "repairability_score_fr": null,
+      "spare_parts_years": null,
+      "weee_applicable": true,
+      "weee_registered_countries": ["DE", "AT"]
+    },
+    "ppwr_packaging": {
+      "sales_packaging_components": [
+        { "material_code": "PAP 21", "mass_grams": 78.0, "recycled_content_pct": 85.0 }
+      ],
+      "dimensions_mm": { "l": 175.0, "w": 140.0, "h": 60.0 },
+      "ppwr_doc_ref": null,
+      "sorting_labels": {
+        "FR": "Triman + Info-tri: Boîte carton -> Bac de tri"
+      }
+    },
+    "gpsr_safety": {
+      "warnings": [
+        { "lang": "de", "text": "Enthält wiederaufladbaren Lithium-Polymer-Akku; nicht öffnen oder erhitzen." }
+      ]
+    },
+    "trust_and_proofs": {
+      "trust_tier": "tier_2_importer_signed",
+      "attestation_mode": "sd_jwt_vc",
+      "verifiable_credential_jwt": null,
+      "zk_proof_ref": null
+    }
+  },
+  {
+    "envelope_version": "0.1.0",
+    "id": "urn:cradipa:cce:vec-03-router-annex3-class1",
+    "product_identity": {
+      "gtin": "4023125030574",
+      "name": "AVM FRITZ!Box 7690",
+      "mpn": "20003057",
+      "gs1_digital_link": "https://id.cradipa.eu/01/04023125030574",
+      "granularity": "model",
+      "eu_dpp_registry_uid": null,
+      "shop_role": "distributor"
+    },
+    "economic_operators": {
+      "manufacturer": {
+        "name": "AVM GmbH",
+        "country_iso2": "DE",
+        "postal_address": "Alt-Moabit 95, 10559 Berlin, DE",
+        "electronic_address": "info@avm.de",
+        "eubw_did": "did:web:avm.de"
+      },
+      "eu_responsible_person": null
+    },
+    "cra_digital_security": {
+      "applicable": true,
+      "category": "important_class_1",
+      "ce_marked": true,
+      "eu_doc_ref": {
+        "sha256": null,
+        "uri": "https://avm.de/service/deklarationen/"
+      },
+      "support_period_end": "2031-12-31",
+      "sbom_commitment": null,
+      "vex_status": {
+        "standard": "CSAF-2.0",
+        "last_checked": "2026-12-08T18:00:00Z",
+        "active_exploited_cves": 0,
+        "advisory_feed_uri": "https://avm.de/service/sicherheitsinfos-zu-updates/"
+      }
+    },
+    "dpp_physical_circularity": {
+      "espr_scope": "electronics_ict_planned",
+      "battery_regulation": {
+        "contains_battery": false,
+        "battery_type": null,
+        "capacity_wh": null,
+        "user_replaceable_art11": null,
+        "battery_passport_uri": null
+      },
+      "eprel_id": null,
+      "repairability_score_fr": null,
+      "spare_parts_years": 5,
+      "weee_applicable": true,
+      "weee_registered_countries": ["DE", "AT"]
+    },
+    "ppwr_packaging": {
+      "sales_packaging_components": [
+        { "material_code": "PAP 20", "mass_grams": 210.0, "recycled_content_pct": 80.0 }
+      ],
+      "dimensions_mm": { "l": 295.0, "w": 240.0, "h": 85.0 },
+      "ppwr_doc_ref": null,
+      "sorting_labels": {}
+    },
+    "gpsr_safety": {
+      "warnings": [
+        { "lang": "de", "text": "Nur mit dem mitgelieferten Netzteil in trockenen Innenräumen betreiben." }
+      ]
+    },
+    "trust_and_proofs": {
+      "trust_tier": "tier_1_manufacturer_signed",
+      "attestation_mode": "sd_jwt_vc",
+      "verifiable_credential_jwt": null,
+      "zk_proof_ref": null
+    }
+  },
+  {
+    "envelope_version": "0.1.0",
+    "id": "urn:cradipa:cce:vec-04-own-brand-smart-plug-zk",
+    "product_identity": {
+      "gtin": "3800235265628",
+      "name": "Shelly Plus Plug S (Eigenmarken-Referenzvektor)",
+      "mpn": "Shelly Plus Plug S",
+      "gs1_digital_link": "https://id.cradipa.eu/01/03800235265628",
+      "granularity": "batch",
+      "eu_dpp_registry_uid": "EU-DPP-TEST-2027-0004",
+      "shop_role": "manufacturer_own_brand"
+    },
+    "economic_operators": {
+      "manufacturer": {
+        "name": "Beispiel Eigenmarke EU GmbH",
+        "country_iso2": "AT",
+        "postal_address": "Technologiestraße 10, 1120 Wien, AT",
+        "electronic_address": "security@beispiel-eu.at",
+        "eubw_did": "did:web:beispiel-eu.at"
+      },
+      "eu_responsible_person": null
+    },
+    "cra_digital_security": {
+      "applicable": true,
+      "category": "default",
+      "ce_marked": true,
+      "eu_doc_ref": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "uri": "https://beispiel-eu.at/docs/doc-plug-s.pdf"
+      },
+      "support_period_end": "2032-06-30",
+      "sbom_commitment": {
+        "standard": "CycloneDX-1.6",
+        "merkle_root_sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+        "disclosure_mode": "local_private_zk_ready"
+      },
+      "vex_status": {
+        "standard": "OpenVEX-0.2",
+        "last_checked": "2026-12-08T18:30:00Z",
+        "active_exploited_cves": 0,
+        "advisory_feed_uri": "https://beispiel-eu.at/.well-known/csaf/provider-metadata.json"
+      }
+    },
+    "dpp_physical_circularity": {
+      "espr_scope": "electronics_ict_planned",
+      "battery_regulation": {
+        "contains_battery": false,
+        "battery_type": null,
+        "capacity_wh": null,
+        "user_replaceable_art11": null,
+        "battery_passport_uri": null
+      },
+      "eprel_id": null,
+      "repairability_score_fr": 7.5,
+      "spare_parts_years": 5,
+      "weee_applicable": true,
+      "weee_registered_countries": ["AT", "DE"]
+    },
+    "ppwr_packaging": {
+      "sales_packaging_components": [
+        { "material_code": "PAP 21", "mass_grams": 28.0, "recycled_content_pct": 90.0 }
+      ],
+      "dimensions_mm": { "l": 75.0, "w": 65.0, "h": 75.0 },
+      "ppwr_doc_ref": {
+        "sha256": null,
+        "uri": "https://beispiel-eu.at/docs/ppwr-doc-plug-s.pdf"
+      },
+      "sorting_labels": {
+        "DE": "PAP 21 - Altpapier",
+        "IT": "PAP 21 - Raccolta Carta"
+      }
+    },
+    "gpsr_safety": {
+      "warnings": [
+        { "lang": "de", "text": "Maximale Last 2500 W (12 A) nicht überschreiten. Nicht hintereinander stecken." }
+      ]
+    },
+    "trust_and_proofs": {
+      "trust_tier": "tier_1_manufacturer_signed",
+      "attestation_mode": "zk_sp1_verified",
+      "verifiable_credential_jwt": null,
+      "zk_proof_ref": "urn:cradipa:zk:sp1:example-placeholder"
+    }
+  },
+  {
+    "envelope_version": "0.1.0",
+    "id": "urn:cradipa:cce:vec-05-monitor-eprel-sioc",
+    "product_identity": {
+      "gtin": "5397184821480",
+      "name": "Dell UltraSharp U2724DE",
+      "mpn": "210-BKTV",
+      "gs1_digital_link": "https://id.cradipa.eu/01/05397184821480",
+      "granularity": "model",
+      "eu_dpp_registry_uid": null,
+      "shop_role": "importer"
+    },
+    "economic_operators": {
+      "manufacturer": {
+        "name": "Dell Technologies Inc.",
+        "country_iso2": "US",
+        "postal_address": "One Dell Way, Round Rock, TX 78682, US",
+        "electronic_address": "regulatory_compliance@dell.com",
+        "eubw_did": null
+      },
+      "eu_responsible_person": {
+        "name": "Dell Products (Europe) B.V.",
+        "country_iso2": "NL",
+        "postal_address": "Raheen Business Park, Limerick, IE / Amsterdam, NL",
+        "electronic_address": "regulatory_compliance@dell.com",
+        "eubw_did": null
+      }
+    },
+    "cra_digital_security": {
+      "applicable": true,
+      "category": "default",
+      "ce_marked": true,
+      "eu_doc_ref": {
+        "sha256": null,
+        "uri": "https://www.dell.com/learn/us/en/uscorp1/regulatory-compliance"
+      },
+      "support_period_end": "2030-12-31",
+      "sbom_commitment": null,
+      "vex_status": {
+        "standard": "CSAF-2.0",
+        "last_checked": "2026-12-08T18:00:00Z",
+        "active_exploited_cves": 0,
+        "advisory_feed_uri": "https://www.dell.com/support/security/"
+      }
+    },
+    "dpp_physical_circularity": {
+      "espr_scope": "electronics_ict_planned",
+      "battery_regulation": {
+        "contains_battery": false,
+        "battery_type": null,
+        "capacity_wh": null,
+        "user_replaceable_art11": null,
+        "battery_passport_uri": null
+      },
+      "eprel_id": "EPREL-PLACEHOLDER-U2724DE",
+      "repairability_score_fr": null,
+      "spare_parts_years": 5,
+      "weee_applicable": true,
+      "weee_registered_countries": ["DE", "AT", "NL"]
+    },
+    "ppwr_packaging": {
+      "sales_packaging_components": [
+        { "material_code": "PAP 20", "mass_grams": 1850.0, "recycled_content_pct": 90.0 },
+        { "material_code": "PAP 22", "mass_grams": 420.0, "recycled_content_pct": 100.0 }
+      ],
+      "dimensions_mm": { "l": 820.0, "w": 450.0, "h": 150.0 },
+      "ppwr_doc_ref": null,
+      "sorting_labels": {
+        "DE": "PAP 20 / PAP 22 - Altpapier"
+      }
+    },
+    "gpsr_safety": {
+      "warnings": [
+        { "lang": "de", "text": "Monitor auf stabilem Untergrund aufstellen; Lüftungsschlitze nicht abdecken." }
+      ]
+    },
+    "trust_and_proofs": {
+      "trust_tier": "tier_2_importer_signed",
+      "attestation_mode": "sd_jwt_vc",
+      "verifiable_credential_jwt": null,
+      "zk_proof_ref": null
+    }
+  }
+]

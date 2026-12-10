@@ -65,6 +65,26 @@ jobs:
         env:
           SHOPTEST: ${{ github.workspace }}/shoptest
 
+  cradipa:
+    name: Vertrag SD-04 bis SD-07 gegen echtes CRADiPa (Kap. 50)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: WPreier/CRADiPa
+          ref: 245668cf11170b3d0ff27ab12b519f301eb20428
+          path: cradipa
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            cradipa
+      - run: ci/cradipa-test.sh
+        env:
+          CRADIPA: ${{ github.workspace }}/cradipa
+
   datenbank-pqc:
     name: Datenbank mit TLS X25519MLKEM768 (PostgreSQL 18, OpenSSL 3.5)
     runs-on: ubuntu-24.04
