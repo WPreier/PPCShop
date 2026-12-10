@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.3.2 (10.12.2026)
+
+Wer: Claude im Auftrag von Wolfgang Preier (Entscheidung 10.12.2026, 01:26: statt NLnet nur FLOSS/fund). Was: Förderangaben.
+
+* `.well-known/funding-manifest-urls`: verweist auf das gemeinsame Förder-Manifest `funding.json` im Repository ppc-sealservice; dort ist dieses Repository als Projekt „PPCShop PQ-Journal“ eingetragen.
+
 ## 0.3.1 (9.12.2026)
 
 Wer: Claude im Auftrag von Wolfgang Preier (9.12.2026, 23:42: Sicherheitsaudit und regelmäßiger Sicherheitsbericht nach CRA, online gespeichert).
