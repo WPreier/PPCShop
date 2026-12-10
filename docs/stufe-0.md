@@ -85,7 +85,7 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 | 1 (Rest) | `sedat-kern` einbinden mit dem ersten Dienst (Befund und Lücken: [sedat-kern.md](sedat-kern.md)); **später laut Wolfgang 9.12.2026:** Let's Encrypt DNS-01, Staging; außerdem Bereitschaftsknoten D2, Auslieferung mit Versionsverzeichnissen, `ppc-probe`, Rauchtest mit Simulatoren aus ShopTest, SLSA-Herkunft und signiertes Release-Manifest, Test Windows-TLS (O-13) |
 | 2 | Rest siehe „Offen in Woche 2“ oben |
 | 3 | `ppc-docgen` (Typst, PDF/A-3, ebInterface 6.1, UBL) |
-| 4 | Katalog, Import, Preis |
+| 4 | Katalog, Import, Preis: **Kern in 0.5.0** ([katalog-preis.md](katalog-preis.md)); offen Abruf über HTTPS/SFTP, weitere Formate, Kompatibilität, Läger, Lieferzeit-Historie |
 | 5 | Admin-API, Admin-MCP, Passkeys |
 | 6 | `ppc-buerf`, `ppc-bank`, Testimport bei der Steuerberatung |
 

@@ -1,0 +1,30 @@
+[package]
+name = "ppc-katalog"
+description = "Katalog und Preise von PPCShop: Artikel, Medien (bis 10 Bilder + 3D), Preislisten der Distributoren, Kalkulation, Schutzregeln, Freigabe (ShopPlan Kap. 07, A-25, A-26)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[[bin]]
+name = "ppc-feed"
+path = "src/main.rs"
+
+[dependencies]
+ppc-preis.workspace = true
+ppc-db.workspace = true
+ppc-journal.workspace = true
+ppc-cradipa.workspace = true
+postgres.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+uuid.workspace = true
+jiff.workspace = true
+csv.workspace = true
+
+[lints]
+workspace = true

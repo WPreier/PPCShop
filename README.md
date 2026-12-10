@@ -7,8 +7,8 @@ Simulatoren für Bank und Paketdienst: Repository [ShopTest](https://github.com/
 
 ## Stand
 
-**Version 0.4.1. Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise mit Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite `/siegel/`, Zeitstempel, WORM und Signierdienst; echte Anbieter noch offen, geprüft gegen die ShopTest-Simulatoren). Dazu die Anbindung von CRADiPa (`ppc-cradipa`, Vertrag SD-04 bis SD-09, getestet gegen das echte CRADiPa).**
-Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). Befund zu `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Täglicher Siegellauf: [docs/betrieb-siegel.md](docs/betrieb-siegel.md).
+**Version 0.5.0. Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise mit Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite `/siegel/`, Zeitstempel, WORM und Signierdienst; echte Anbieter noch offen, geprüft gegen die ShopTest-Simulatoren). Dazu die Anbindung von CRADiPa (`ppc-cradipa`, Vertrag SD-04 bis SD-09, getestet gegen das echte CRADiPa) und Modulwoche 4 Katalog und Preise (Artikel mit bis zu 10 Bildern und einer 3D-Ansicht, Preislisten der Distributoren, Kalkulation, Schutzregeln, Freigabe).**
+Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). Befund zu `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Täglicher Siegellauf: [docs/betrieb-siegel.md](docs/betrieb-siegel.md). Katalog und Preise: [docs/katalog-preis.md](docs/katalog-preis.md).
 
 | Crate | Pfad | Zweck |
 |---|---|---|
@@ -16,7 +16,7 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 | `ppc-journal` | `crates/ppc-journal` | Hash-Vertrag v1, kanonisches JSON (RFC 8785), Kettenprüfung, Merkle-Baum (RFC 9162) |
 | `ppc-verify` | `crates/ppc-verify` | unabhängiges Prüfprogramm für Journal und Siegel, **getrennt geschrieben**, ohne Abhängigkeit zu `ppc-journal`, Signaturprüfung mit RustCrypto |
 | `ppc-db` | `crates/ppc-db` | Migrationslauf mit Protokoll, Prüfsumme und Rückwärtsskript; Buchen über `journal.buchen()`; Journal-Export; Exporte und Admin-Aktionen (Stufen, IT-Ticket); TLS 1.3 mit X25519MLKEM768 zur Datenbank, gezählter Rückfall |
-| `ppc-core` | `crates/ppc-core` | Kerndienst; derzeit `migrieren`, `zuruecknehmen`, `journal-export` |
+| `ppc-core` | `crates/ppc-core` | Kerndienst; derzeit `migrieren`, `zuruecknehmen`, `journal-export`, `preise-berechnen`, `preisfristen` |
 | `ppc-siegel` | `crates/ppc-siegel` | Siegelformat v1, Schlüsselpaare je Zweck, Signatur Ed25519 + ML-DSA-65 (AWS-LC) |
 | `ppc-signer` | `crates/ppc-signer` | Signierdienst: signiert nur lückenlos anschließende Siegel, Protokoll; CLI für Schlüssel und Siegel |
 | `ppc-ledger` | `crates/ppc-ledger` | siegelt das Journal (Merkle-Wurzel der Belege), legt Siegel ab, schreibt `siegel-NNNNNN.json` und die Seite `/siegel/`, holt Zeitstempel, legt im WORM ab, bucht SIEGEL_VEROEFFENTLICHT |
@@ -25,10 +25,12 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 | `ppc-zeitstempel` | `crates/ppc-zeitstempel` | RFC-3161-Zeitstempel holen und prüfen |
 | `ppc-worm` | `crates/ppc-worm` | WORM-Ablage über S3 Object Lock (SigV4) |
 | `ppc-cradipa` | `crates/ppc-cradipa` | Anbindung von CRADiPa (CCE v0.1, HMAC v1, Rückfall, Katalog-API), Vertrag `docs/schnittstellen/cradipa.md` |
+| `ppc-preis` | `crates/ppc-preis` | Preisrechnung ganzzahlig: Kalkulation, Rundung, Rabattreihenfolge, Staffel, 30-Tage-Tiefstpreis, Schutzregel ±5 %, Lieferantenwahl |
+| `ppc-katalog` | `crates/ppc-katalog` | Artikel, Hersteller, Gruppen, Medien (10 Bilder + 3D), Preislisten (`ppc-feed`), Preisläufe, Freigabe, Fristen |
 
 | Ordner | Inhalt |
 |---|---|
-| `migrationen/` | SQL-Migrationen `NNNN_name.sql` mit Rückwärtsskript `NNNN_name.zurueck.sql` (0001 Journal, 0002 Siegel und Nummernkreise, 0003 Exporte und Admin-Aktionen, 0004 Belegnummer 6-stellig und Zahlungsreferenz, 0005 Zeitstempel) |
+| `migrationen/` | SQL-Migrationen `NNNN_name.sql` mit Rückwärtsskript `NNNN_name.zurueck.sql` (0001 Journal, 0002 Siegel und Nummernkreise, 0003 Exporte und Admin-Aktionen, 0004 Belegnummer 6-stellig und Zahlungsreferenz, 0005 Zeitstempel, 0006 CRADiPa-Nachweise, 0007 Katalog, Einkauf, Preis) |
 | `journal/vektoren-v1.json` | 20 feste Testvektoren des Hash-Vertrags (Kap. 40); alle Umsetzungen müssen sie bestehen |
 | `ci/` | alle Prüfungen als Skripte, unabhängig von GitHub (ADR-26) |
 | `betrieb/` | täglicher Siegellauf (`siegel-taeglich.sh`) mit systemd-Dienst und -Timer |
@@ -60,6 +62,8 @@ PPC_SIGNER_SCHLUESSEL=schluessel/journal-2027-1.geheim.json PPC_SIGNER_ZUSTAND=s
 cargo run -p ppc-verify -- siegel siegel/ journal.jsonl schluessel/journal-2027-1.oeffentlich.json
 cargo run -p ppc-ledger -- siegel-seite siegel/ index.html
 PPC_DATABASE_URL=… cargo run -p ppc-ledger -- veroeffentlicht siegel/siegel-000001.json siegel_repo ppcshop-siegel@<commit>
+PPC_DATABASE_URL=… cargo run -p ppc-katalog --bin ppc-feed -- einlesen <lieferant> preisliste.csv
+PPC_DATABASE_URL=… cargo run -p ppc-core -- preise-berechnen <lieferant>
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) ruft nur diese Skripte auf.

@@ -1,5 +1,17 @@
 # Änderungen
 
+## 0.5.0 (10.12.2026)
+
+Wer: Claude im Auftrag von Wolfgang Preier („Ja bitte fang an“, 10.12.2026 21:54, mit Katalog und Preisen). Was: Modulwoche 4 Katalog und Preise (ShopPlan Kap. 07, 35 SV-09, 47 A-25/A-26, 48 §4), Mengengerüst 1000 Artikel mit je bis zu 10 Bildern und einer 3D-Ansicht, bis 10 Preisupdates je Tag.
+
+* Neues Crate `ppc-preis` (ohne Datenbank, ganzzahlig): Kalkulation effektiver EK → Gestehungspreis → Listenpreis mit Aufschlag, Produkt- und Gruppenrabatt, Mindestaufschlag und Rundung (`…9,90`, `…,90` oder Cent je Gruppe); Endpreis an der Kasse in fester Reihenfolge (Staffel ab 11 Stück, höchster Kundenrabatt, Aktion, Mindestaufschlag, Zahlart; kein Zahlart-Aufschlag); 30-Tage-Tiefstpreis (§ 9a PrAG); Schutzregel ±5 % gegen den Referenzpreis mit Sprungschwelle 30 %; O-94 nach 24 h; Lieferantenwahl nach Kategorie, Termin und Preis (O-99).
+* Neues Crate `ppc-katalog`: Artikel, Hersteller (GPSR Art. 19, Akteur für CRADiPa über `ppc-cradipa`), Gruppen; Medien mit Formaterkennung aus den Bytes (AVIF, WebP, JPEG, PNG, GLB 2.0), inhaltsadressiert; Preislisten als CSV mit Format je Lieferant und Plausibilitätsprüfung (ganzer Lauf verworfen bei Fehlern oder deutlich kleinerer Datei); Preisläufe mit Veröffentlichung oder Vorschlag; Freigabe und Verwerfen nur mit Admin-Stufe 3 und IT-Ticket; Programm `ppc-feed`.
+* Migration 0007: Schemas `katalog`, `einkauf`, `preis`; neue Rolle `ppc_feed` (nur Staging); 8 neue Ereignistypen (`nur_information`); Grenzen für Bilder, 3D-Ansicht und Staffel in der Datenbank; `NOTIFY ppc_preis` bei jeder Preisänderung; Rückbau nur ohne Katalog- und Preisereignisse.
+* `ppc-core preise-berechnen <lieferant>` und `ppc-core preisfristen`.
+* Tests: 29 neue Einheitentests, 7 Datenbanktests (IMP-01 bis IMP-03, PRE-01, A-25, A-26, O-94, Rollen, Medien, Mengengerüst 1000 × 10 mit Kettenprüfung), Rauchtest um `ppc-feed` erweitert.
+* Doku `docs/katalog-preis.md` mit Auslegungen (IMP-02, PRE-01, Sprungschwelle) und dem, was in Woche 4 noch offen ist.
+* Neue Abhängigkeit `csv` 1.4 (BurntSushi, MIT/Unlicense); Sicherheitsbericht GRÜN.
+
 ## 0.4.1 (10.12.2026)
 
 Wer: Claude im Auftrag von Wolfgang Preier („mach bitte weiter“, 10.12.2026 02:30). Was: SD-08 Weg 1, jeder CRADiPa-Nachweis kommt ins Journal und damit ins Tagessiegel (ShopPlan Kap. 50 §7 Schritt 4).

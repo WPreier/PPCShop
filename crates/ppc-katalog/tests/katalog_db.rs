@@ -1,0 +1,696 @@
+//! Datenbanktests für Katalog und Preise (Migration 0007; IMP-01 bis IMP-03,
+//! PRE-01, A-25, A-26, O-94, Mengengerüst 1000 Artikel × 10 Preisupdates).
+//!
+//! Wie `ppc-db/tests/journal_db.rs`: brauchen `PPC_TEST_DATABASE_URL`
+//! (Superuser), sonst übersprungen; mit `PPC_DB_PFLICHT=1` Pflicht.
+//! Jeder Test legt eine frische Datenbank an.
+
+#![allow(clippy::unwrap_used)]
+
+use jiff::{SignedDuration, Timestamp};
+use postgres::{Client, NoTls, Transaction};
+use ppc_db::migration;
+use ppc_db::protokoll::Bestaetigung;
+use ppc_katalog::artikel::{Artikel, Gruppe, Hersteller};
+use ppc_katalog::db::{self, Admin, Ergebnis, Lauf, Zeit};
+use ppc_katalog::feed::Format;
+use ppc_katalog::medien::{Art, Medium};
+use ppc_preis::kalkulation::Rundung;
+use ppc_preis::schutz::{Grund, Schwellen};
+use ppc_preis::{Betrag, Bp, Cent, UST_AT};
+use uuid::Uuid;
+
+struct TestDb {
+    admin_url: String,
+    name: String,
+    client: Client,
+}
+
+impl TestDb {
+    fn neu() -> Option<Self> {
+        let Ok(url) = std::env::var("PPC_TEST_DATABASE_URL") else {
+            assert!(
+                std::env::var("PPC_DB_PFLICHT").is_err(),
+                "PPC_DB_PFLICHT gesetzt, aber PPC_TEST_DATABASE_URL fehlt"
+            );
+            eprintln!("übersprungen: PPC_TEST_DATABASE_URL nicht gesetzt");
+            return None;
+        };
+        let name = format!("ppc_test_{}", Uuid::new_v4().simple());
+        let mut admin = Client::connect(&url, NoTls).expect("Verbindung zur Test-Datenbank");
+        admin
+            .batch_execute(&format!("CREATE DATABASE {name}"))
+            .unwrap();
+        let mut cfg: postgres::Config = url.parse().unwrap();
+        cfg.dbname(&name);
+        let mut client = cfg.connect(NoTls).unwrap();
+        migration::migrieren(&mut client).expect("Migration");
+        Some(Self {
+            admin_url: url,
+            name,
+            client,
+        })
+    }
+
+    /// Transaktion mit Rolle.
+    fn als<T>(&mut self, rolle: &str, f: impl FnOnce(&mut Transaction<'_>) -> T) -> T {
+        let mut tx = self.client.transaction().unwrap();
+        tx.batch_execute(&format!("SET LOCAL ROLE {rolle}"))
+            .unwrap();
+        let r = f(&mut tx);
+        tx.commit().unwrap();
+        r
+    }
+}
+
+impl Drop for TestDb {
+    fn drop(&mut self) {
+        if let Ok(mut admin) = Client::connect(&self.admin_url, NoTls) {
+            let _ = admin.batch_execute(&format!(
+                "DROP DATABASE IF EXISTS {} WITH (FORCE)",
+                self.name
+            ));
+        }
+    }
+}
+
+macro_rules! db {
+    () => {
+        match TestDb::neu() {
+            Some(d) => d,
+            None => return,
+        }
+    };
+}
+
+fn start() -> Timestamp {
+    "2027-02-01T08:00:00Z".parse().unwrap()
+}
+
+fn zeit(stunden: i64) -> Zeit {
+    let jetzt = start() + SignedDuration::from_hours(stunden);
+    Zeit {
+        jetzt,
+        datum: jetzt.to_zoned_datetime(jiff::tz::TimeZone::UTC).date(),
+    }
+}
+
+fn format() -> Format {
+    serde_json::from_value(serde_json::json!({
+        "spalten": {
+            "haendlernummer": "Artikelnr", "ek_netto": "EK", "bestand": "Lager",
+            "gtin": "EAN", "mpn": "Herstellernr", "bezeichnung": "Bezeichnung",
+            "lieferzeit_tage": "Lieferzeit"
+        }
+    }))
+    .unwrap()
+}
+
+const KOPF: &str = "Artikelnr;EAN;Herstellernr;Bezeichnung;EK;Lager;Lieferzeit\n";
+
+fn liste(zeilen: &[(&str, &str, &str, i32)]) -> Vec<u8> {
+    let mut s = KOPF.to_string();
+    for (nr, ean, ek, lager) in zeilen {
+        s.push_str(&format!("{nr};{ean};;Artikel {nr};{ek};{lager};2\n"));
+    }
+    s.into_bytes()
+}
+
+fn artikel(nr: &str, gtin: Option<&str>, mpn: &str) -> Artikel {
+    Artikel {
+        artikelnummer: nr.into(),
+        gtin: gtin.map(Into::into),
+        hersteller_id: "lenovo".into(),
+        mpn: Some(mpn.into()),
+        name: format!("Testartikel {nr}"),
+        beschreibung: String::new(),
+        gruppe_id: "notebooks".into(),
+        aufschlag: None,
+        produktrabatt: Bp(0),
+        mindestaufschlag: None,
+        zoll: Betrag(0),
+        paketabgabe: Betrag(0),
+    }
+}
+
+/// Hersteller, Gruppe (15 % Aufschlag, 8 % Mindest, Rundung auf Cent,
+/// damit die Prozentrechnung im Test genau bleibt), zwei Lieferanten.
+fn stammdaten(d: &mut TestDb) {
+    d.als("ppc_core", |tx| {
+        db::hersteller_anlegen(
+            tx,
+            &Hersteller {
+                id: "lenovo".into(),
+                name: "Lenovo PC HK Limited".into(),
+                marke: Some("Lenovo".into()),
+                land: "HK".into(),
+                postanschrift: None,
+                email: None,
+                eu_verantwortlich: None,
+            },
+        )
+        .unwrap();
+        db::gruppe_anlegen(
+            tx,
+            &Gruppe {
+                id: "notebooks".into(),
+                name: "Notebooks".into(),
+                aufschlag: Bp(1500),
+                rabatt: Bp(0),
+                mindestaufschlag: Bp(800),
+                ust: UST_AT,
+                rundung: Rundung::Cent,
+            },
+        )
+        .unwrap();
+        db::lieferant_anlegen(tx, "api", "API Distribution", 100, 60, Betrag(0), &format())
+            .unwrap();
+        db::lieferant_anlegen(tx, "teuer", "Zweitlieferant", 300, 60, Betrag(0), &format())
+            .unwrap();
+    });
+}
+
+fn einlesen(d: &mut TestDb, lieferant: &str, daten: &[u8], z: &Zeit) -> Lauf {
+    d.als("ppc_feed", |tx| {
+        db::preisliste_einlesen(tx, lieferant, daten, z).unwrap()
+    })
+}
+
+fn berechnen(d: &mut TestDb, nr: &str, z: &Zeit) -> Ergebnis {
+    d.als("ppc_core", |tx| {
+        db::preis_berechnen(tx, nr, &Schwellen::default(), z).unwrap()
+    })
+}
+
+fn admin() -> Admin {
+    Admin {
+        name: "wolfgang".into(),
+        bestaetigung: Bestaetigung::Passkey,
+        it_ticket_id: Some("T-2027-0001".into()),
+    }
+}
+
+fn anzahl(c: &mut Client, typ: &str) -> i64 {
+    c.query_one(
+        "SELECT count(*) FROM journal.ereignis WHERE event_type = $1",
+        &[&typ],
+    )
+    .unwrap()
+    .get(0)
+}
+
+#[test]
+fn a25_a26_ablauf_mit_schutzregel() {
+    let mut d = db!();
+    stammdaten(&mut d);
+    let z0 = zeit(0);
+    d.als("ppc_core", |tx| {
+        db::artikel_anlegen(
+            tx,
+            &artikel("A-000001", Some("4043619838691"), "21KS0012GE"),
+            "wolfgang",
+            &z0,
+        )
+        .unwrap();
+        db::status_setzen(tx, "A-000001", "aktiv", "wolfgang", &z0).unwrap();
+    });
+
+    // IMP-01: Lauf übernommen, Angebote im Staging.
+    let l = einlesen(
+        &mut d,
+        "api",
+        &liste(&[("D-1", "4043619838691", "1000,00", 5)]),
+        &z0,
+    );
+    assert!(matches!(l, Lauf::Uebernommen { zeilen: 1, .. }), "{l:?}");
+    // Zuordnung nur vorgeschlagen: zählt noch nicht.
+    let n = d.als("ppc_core", |tx| {
+        db::zuordnungen_vorschlagen(tx, "api").unwrap()
+    });
+    assert_eq!(n, 1);
+    assert_eq!(berechnen(&mut d, "A-000001", &z0), Ergebnis::KeineQuelle);
+    d.als("ppc_core", |tx| {
+        db::zuordnung_bestaetigen(tx, "api", "D-1", "A-000001", "wolfgang", &z0).unwrap();
+    });
+
+    // Erster Preis: immer Vorschlag (kein Referenzpreis). 1000 × 1,15 = 1150 netto, 1380 brutto.
+    let Ergebnis::Vorgeschlagen {
+        id,
+        brutto,
+        gruende,
+    } = berechnen(&mut d, "A-000001", &z0)
+    else {
+        panic!()
+    };
+    assert_eq!(brutto, Cent(138_000));
+    assert_eq!(gruende, vec![Grund::KeinReferenzpreis]);
+    // Gleicher Lauf noch einmal: kein zweiter Vorschlag.
+    assert_eq!(
+        berechnen(&mut d, "A-000001", &z0),
+        Ergebnis::VorschlagBesteht { id }
+    );
+    // Freigabe nur mit Stufe 3.
+    let ohne = Admin {
+        bestaetigung: Bestaetigung::Keine,
+        ..admin()
+    };
+    let e = d
+        .client
+        .transaction()
+        .map(|mut tx| db::vorschlag_freigeben(&mut tx, id, &ohne, &z0))
+        .unwrap();
+    assert!(e.unwrap_err().contains("Stufe 3"));
+    let v = d.als("ppc_core", |tx| {
+        db::vorschlag_freigeben(tx, id, &admin(), &z0).unwrap()
+    });
+    assert_eq!(v, 1);
+
+    // PRE-01: +4 % automatisch, noch einmal +4 % (gegen Referenz +8,16 %) → Vorschlag.
+    let z1 = zeit(1);
+    einlesen(
+        &mut d,
+        "api",
+        &liste(&[("D-1", "4043619838691", "1040,00", 5)]),
+        &z1,
+    );
+    assert_eq!(
+        berechnen(&mut d, "A-000001", &z1),
+        Ergebnis::Veroeffentlicht {
+            version: 2,
+            brutto: Cent(143_520)
+        }
+    );
+    let z2 = zeit(2);
+    einlesen(
+        &mut d,
+        "api",
+        &liste(&[("D-1", "4043619838691", "1081,60", 5)]),
+        &z2,
+    );
+    let Ergebnis::Vorgeschlagen { gruende, .. } = berechnen(&mut d, "A-000001", &z2) else {
+        panic!()
+    };
+    assert_eq!(gruende, vec![Grund::UeberSchwelle { abweichung_bp: 816 }]);
+
+    // IMP-02: Sprung +40 % → Vorschlag, alter Preis gilt.
+    let z3 = zeit(3);
+    einlesen(
+        &mut d,
+        "api",
+        &liste(&[("D-1", "4043619838691", "1456,00", 5)]),
+        &z3,
+    );
+    let Ergebnis::Vorgeschlagen { gruende, .. } = berechnen(&mut d, "A-000001", &z3) else {
+        panic!()
+    };
+    assert!(
+        matches!(
+            gruende[0],
+            Grund::Preissprung {
+                abweichung_bp: 4000
+            }
+        ),
+        "{gruende:?}"
+    );
+    let p = d.als("ppc_core", |tx| {
+        db::preis_lesen(tx, "A-000001", z3.jetzt).unwrap().unwrap()
+    });
+    assert_eq!(
+        (p.version, p.brutto, p.bestellbar),
+        (2, Cent(143_520), true)
+    );
+    // Nur ein offener Vorschlag je Artikel; die überholten sind „ersetzt“.
+    let offen: i64 = d
+        .client
+        .query_one(
+            "SELECT count(*) FROM preis.vorschlag WHERE status = 'offen'",
+            &[],
+        )
+        .unwrap()
+        .get(0);
+    assert_eq!(offen, 1);
+
+    // Preis wieder wie veröffentlicht: unverändert, offener Vorschlag erledigt.
+    let z4 = zeit(4);
+    einlesen(
+        &mut d,
+        "api",
+        &liste(&[("D-1", "4043619838691", "1040,00", 5)]),
+        &z4,
+    );
+    assert_eq!(berechnen(&mut d, "A-000001", &z4), Ergebnis::Unveraendert);
+    let offen: i64 = d
+        .client
+        .query_one(
+            "SELECT count(*) FROM preis.vorschlag WHERE status = 'offen'",
+            &[],
+        )
+        .unwrap()
+        .get(0);
+    assert_eq!(offen, 0);
+
+    // § 9a PrAG: Tiefstpreis der letzten 30 Tage ist der erste Preis.
+    let p = d.als("ppc_core", |tx| {
+        db::preis_lesen(tx, "A-000001", z4.jetzt).unwrap().unwrap()
+    });
+    assert_eq!(p.tiefstpreis_30_tage, Some(Cent(138_000)));
+
+    // Journal: alles gebucht, Kette und Admin-Aktion mit Ticket.
+    assert_eq!(anzahl(&mut d.client, "PREIS_VEROEFFENTLICHT"), 2);
+    assert_eq!(anzahl(&mut d.client, "PREISLISTE_EINGELESEN"), 5);
+    assert_eq!(anzahl(&mut d.client, "ADMIN_AKTION"), 1);
+    let ticket: String = d
+        .client
+        .query_one("SELECT it_ticket_id FROM journal.admin_aktion", &[])
+        .unwrap()
+        .get(0);
+    assert_eq!(ticket, "T-2027-0001");
+    let kette = ppc_db::journal::lesen(&mut d.client, 1).unwrap();
+    ppc_journal::kette::pruefen_ganz(&kette).unwrap();
+
+    // Mit Katalogereignissen verweigert 0007 den Rückbau.
+    let e = migration::zuruecknehmen(&mut d.client).unwrap_err();
+    assert!(e.to_string().contains("Rückbau von 0007 verweigert"), "{e}");
+}
+
+#[test]
+fn imp_fehlerhafter_lauf_wird_ganz_verworfen() {
+    let mut d = db!();
+    stammdaten(&mut d);
+    let z = zeit(0);
+    let gut = liste(&[
+        ("D-1", "", "10,00", 5),
+        ("D-2", "", "20,00", 5),
+        ("D-3", "", "30,00", 5),
+    ]);
+    assert!(matches!(
+        einlesen(&mut d, "api", &gut, &z),
+        Lauf::Uebernommen { .. }
+    ));
+    // Ein negativer Lagerstand: ganzer Lauf verworfen, alter Stand bleibt.
+    let schlecht = liste(&[
+        ("D-1", "", "99,00", 5),
+        ("D-2", "", "20,00", -1),
+        ("D-3", "", "30,00", 5),
+    ]);
+    let Lauf::Verworfen { gruende, .. } = einlesen(&mut d, "api", &schlecht, &zeit(1)) else {
+        panic!()
+    };
+    assert!(gruende[0].contains("negativer Lagerstand"));
+    let ek: i64 = d
+        .client
+        .query_one(
+            "SELECT ek_netto_e4 FROM einkauf.angebot WHERE haendlernummer = 'D-1'",
+            &[],
+        )
+        .unwrap()
+        .get(0);
+    assert_eq!(ek, 100_000);
+    // Datei deutlich kleiner als üblich (1 statt 3 Zeilen).
+    let klein = liste(&[("D-1", "", "10,00", 5)]);
+    assert!(matches!(
+        einlesen(&mut d, "api", &klein, &zeit(2)),
+        Lauf::Verworfen { .. }
+    ));
+    assert_eq!(anzahl(&mut d.client, "PREISLISTE_VERWORFEN"), 2);
+    let verworfen: i64 = d
+        .client
+        .query_one(
+            "SELECT count(*) FROM einkauf.lauf WHERE status = 'verworfen'",
+            &[],
+        )
+        .unwrap()
+        .get(0);
+    assert_eq!(verworfen, 2);
+}
+
+#[test]
+fn imp_03_veraltet_und_kategorie_vor_preis() {
+    let mut d = db!();
+    stammdaten(&mut d);
+    let z = zeit(0);
+    d.als("ppc_core", |tx| {
+        db::artikel_anlegen(tx, &artikel("A-000001", None, "X1"), "w", &z).unwrap();
+        db::status_setzen(tx, "A-000001", "aktiv", "w", &z).unwrap();
+    });
+    // „teuer“ ist Kategorie „vermeiden“, aber billiger: zählt nur ohne bevorzugten.
+    einlesen(&mut d, "api", &liste(&[("D-1", "", "100,00", 5)]), &z);
+    einlesen(&mut d, "teuer", &liste(&[("T-1", "", "90,00", 5)]), &z);
+    d.als("ppc_core", |tx| {
+        db::zuordnung_bestaetigen(tx, "api", "D-1", "A-000001", "w", &z).unwrap();
+        db::zuordnung_bestaetigen(tx, "teuer", "T-1", "A-000001", "w", &z).unwrap();
+    });
+    let Ergebnis::Vorgeschlagen { id, brutto, .. } = berechnen(&mut d, "A-000001", &z) else {
+        panic!()
+    };
+    assert_eq!(brutto, Cent(13_800)); // aus 100,00 (api), nicht aus 90,00
+    d.als("ppc_core", |tx| {
+        db::vorschlag_freigeben(tx, id, &admin(), &z).unwrap()
+    });
+
+    // 3 h später ohne neuen Lauf von api (Intervall 1 h): api veraltet,
+    // der Preis kommt jetzt von „teuer“ (nach neuem Lauf dort).
+    let z3 = zeit(3);
+    einlesen(&mut d, "teuer", &liste(&[("T-1", "", "90,00", 5)]), &z3);
+    let e = berechnen(&mut d, "A-000001", &z3);
+    assert!(matches!(e, Ergebnis::Vorgeschlagen { .. }), "{e:?}"); // −10 % gegen Referenz
+    // Ohne aktuelle Quelle: derzeit nicht bestellbar.
+    let z9 = zeit(9);
+    assert_eq!(berechnen(&mut d, "A-000001", &z9), Ergebnis::KeineQuelle);
+    let p = d.als("ppc_core", |tx| {
+        db::preis_lesen(tx, "A-000001", z9.jetzt).unwrap().unwrap()
+    });
+    assert!(!p.bestellbar);
+    assert_eq!(p.sperrgrund, "keine_quelle");
+    // Neuer Lauf: wieder bestellbar.
+    let z10 = zeit(10);
+    einlesen(&mut d, "api", &liste(&[("D-1", "", "100,00", 5)]), &z10);
+    berechnen(&mut d, "A-000001", &z10);
+    let p = d.als("ppc_core", |tx| {
+        db::preis_lesen(tx, "A-000001", z10.jetzt).unwrap().unwrap()
+    });
+    assert!(p.bestellbar);
+}
+
+#[test]
+fn o_94_frist_und_mindestaufschlag() {
+    let mut d = db!();
+    stammdaten(&mut d);
+    let z = zeit(0);
+    d.als("ppc_core", |tx| {
+        db::artikel_anlegen(tx, &artikel("A-000001", None, "X1"), "w", &z).unwrap();
+        db::status_setzen(tx, "A-000001", "aktiv", "w", &z).unwrap();
+        db::lieferant_anlegen(tx, "dritter", "Dritter", 100, 60, Betrag(0), &format()).unwrap();
+    });
+    einlesen(&mut d, "api", &liste(&[("D-1", "", "100,00", 5)]), &z);
+    d.als("ppc_core", |tx| {
+        db::zuordnung_bestaetigen(tx, "api", "D-1", "A-000001", "w", &z).unwrap()
+    });
+    let Ergebnis::Vorgeschlagen { id, .. } = berechnen(&mut d, "A-000001", &z) else {
+        panic!()
+    };
+    d.als("ppc_core", |tx| {
+        db::vorschlag_freigeben(tx, id, &admin(), &z).unwrap()
+    });
+    // EK steigt auf 110: alter Preis 115 netto < 110 × 1,08 = 118,80.
+    let z1 = zeit(1);
+    einlesen(&mut d, "api", &liste(&[("D-1", "", "110,00", 5)]), &z1);
+    let Ergebnis::Vorgeschlagen { id, .. } = berechnen(&mut d, "A-000001", &z1) else {
+        panic!()
+    };
+    // Vor der Frist passiert nichts, danach ist der Artikel nicht bestellbar.
+    assert!(
+        d.als("ppc_core", |tx| db::fristen_pruefen(tx, &zeit(20)).unwrap())
+            .is_empty()
+    );
+    let gesperrt = d.als("ppc_core", |tx| db::fristen_pruefen(tx, &zeit(26)).unwrap());
+    assert_eq!(gesperrt, vec!["A-000001".to_string()]);
+    assert_eq!(anzahl(&mut d.client, "BESTELLBARKEIT_GEAENDERT"), 1);
+    // Freigabe hebt die Sperre auf.
+    d.als("ppc_core", |tx| {
+        db::vorschlag_freigeben(tx, id, &admin(), &zeit(27)).unwrap()
+    });
+    let p = d.als("ppc_core", |tx| {
+        db::preis_lesen(tx, "A-000001", zeit(27).jetzt)
+            .unwrap()
+            .unwrap()
+    });
+    assert!(p.bestellbar);
+    assert_eq!(p.brutto, Cent(15_180));
+}
+
+#[test]
+fn medien_grenzen_auch_in_der_datenbank() {
+    let mut d = db!();
+    stammdaten(&mut d);
+    let z = zeit(0);
+    let png = |w: u32| {
+        let mut v = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR".to_vec();
+        v.extend_from_slice(&w.to_be_bytes());
+        v.extend_from_slice(&600u32.to_be_bytes());
+        v.extend_from_slice(&[8, 6, 0, 0, 0]);
+        v
+    };
+    let mut glb = b"glTF".to_vec();
+    glb.extend_from_slice(&2u32.to_le_bytes());
+    glb.extend_from_slice(&12u32.to_le_bytes());
+    let mut m: Vec<Medium> = (1..=10)
+        .map(|p| Medium::aus_datei(Art::Bild, p, &png(400 + u32::from(p)), "Ansicht").unwrap())
+        .collect();
+    m.push(Medium::aus_datei(Art::Modell3d, 1, &glb, "3D-Ansicht").unwrap());
+    d.als("ppc_core", |tx| {
+        db::artikel_anlegen(tx, &artikel("A-000001", None, "X1"), "w", &z).unwrap();
+        db::medien_setzen(tx, "A-000001", &m, "w", &z).unwrap();
+    });
+    let docs: i32 = d
+        .client
+        .query_one(
+            "SELECT cardinality(doc_sha256) FROM journal.ereignis WHERE event_type = 'ARTIKEL_GEAENDERT'",
+            &[],
+        )
+        .unwrap()
+        .get(0);
+    assert_eq!(docs, 11);
+    // Direkt in der Datenbank: Bild 11 und zweite 3D-Ansicht scheitern.
+    let mut tx = d.client.transaction().unwrap();
+    tx.batch_execute("SET LOCAL ROLE ppc_core").unwrap();
+    let e = tx.batch_execute(
+        "INSERT INTO katalog.medium VALUES ('A-000001', 'bild', 11, sha256('x'), 'image/png', 1, 400, 400, 'x')",
+    );
+    assert!(e.is_err());
+    drop(tx);
+    let e = d.client.batch_execute(
+        "INSERT INTO katalog.medium VALUES ('A-000001', 'modell_3d', 2, sha256('x'), 'model/gltf-binary', 1, NULL, NULL, 'x')",
+    );
+    assert!(e.is_err());
+}
+
+#[test]
+fn rollen_trennen_feed_und_kern() {
+    let mut d = db!();
+    stammdaten(&mut d);
+    let versuch = |c: &mut Client, rolle: &str, sql: &str| {
+        let mut tx = c.transaction().unwrap();
+        tx.batch_execute(&format!("SET LOCAL ROLE {rolle}"))
+            .unwrap();
+        tx.batch_execute(sql).is_ok()
+    };
+    // ppc_feed sieht weder Katalog noch Preise und kann Lieferanten nicht ändern.
+    assert!(!versuch(
+        &mut d.client,
+        "ppc_feed",
+        "SELECT * FROM katalog.artikel"
+    ));
+    assert!(!versuch(
+        &mut d.client,
+        "ppc_feed",
+        "SELECT * FROM preis.aktuell"
+    ));
+    assert!(!versuch(
+        &mut d.client,
+        "ppc_feed",
+        "UPDATE einkauf.lieferant SET gesperrt = true"
+    ));
+    assert!(!versuch(
+        &mut d.client,
+        "ppc_feed",
+        "SELECT * FROM einkauf.zuordnung"
+    ));
+    // ppc_core schreibt kein Staging und löscht keine Preise.
+    assert!(!versuch(
+        &mut d.client,
+        "ppc_core",
+        "UPDATE einkauf.angebot SET ek_netto_e4 = 1"
+    ));
+    assert!(!versuch(
+        &mut d.client,
+        "ppc_core",
+        "DELETE FROM preis.verlauf"
+    ));
+    assert!(!versuch(
+        &mut d.client,
+        "ppc_core",
+        "DELETE FROM preis.vorschlag"
+    ));
+    assert!(versuch(
+        &mut d.client,
+        "ppc_verify",
+        "SELECT * FROM preis.verlauf"
+    ));
+}
+
+/// Mengengerüst: 1000 Artikel, 10 Preisupdates am Tag mit je 1000 Zeilen.
+#[test]
+fn mengengeruest_1000_artikel_10_updates() {
+    let mut d = db!();
+    stammdaten(&mut d);
+    let z = zeit(0);
+    let anfang = std::time::Instant::now();
+    d.als("ppc_core", |tx| {
+        for i in 1..=1000 {
+            let nr = format!("A-{i:06}");
+            db::artikel_anlegen(tx, &artikel(&nr, None, &format!("M{i}")), "w", &z).unwrap();
+            db::status_setzen(tx, &nr, "aktiv", "w", &z).unwrap();
+        }
+    });
+    let liste_mit = |faktor: i64| {
+        let mut s = KOPF.to_string();
+        for i in 1..=1000i64 {
+            // Grundpreis 100,00 + i; je Lauf ±1 % um die Mitte, gerundet auf Cent.
+            let ek = (10_000 + i * 100) * (1000 + faktor) / 1000;
+            s.push_str(&format!(
+                "D-{i};;M{i};Artikel {i};{},{:02};5;2\n",
+                ek / 100,
+                ek % 100
+            ));
+        }
+        s.into_bytes()
+    };
+    einlesen(&mut d, "api", &liste_mit(0), &z);
+    let n = d.als("ppc_core", |tx| {
+        db::zuordnungen_vorschlagen(tx, "api").unwrap()
+    });
+    assert_eq!(n, 1000);
+    d.client
+        .batch_execute("UPDATE einkauf.zuordnung SET bestaetigt = true, bestaetigt_von = 'w', bestaetigt_am = now()")
+        .unwrap();
+    // Erste Preise freigeben (je ein Vorschlag).
+    let e = d.als("ppc_core", |tx| {
+        db::preise_berechnen_lieferant(tx, "api", &Schwellen::default(), &z).unwrap()
+    });
+    assert_eq!(e.len(), 1000);
+    d.als("ppc_core", |tx| {
+        for (_, x) in &e {
+            let Ergebnis::Vorgeschlagen { id, .. } = x else {
+                panic!("{x:?}")
+            };
+            db::vorschlag_freigeben(tx, *id, &admin(), &z).unwrap();
+        }
+    });
+    let vorbereitung = anfang.elapsed();
+    let anfang = std::time::Instant::now();
+    let mut veroeffentlicht = 0;
+    for lauf in 1..=10i64 {
+        let zl = Zeit {
+            jetzt: z.jetzt + SignedDuration::from_mins(lauf * 50),
+            datum: z.datum,
+        };
+        let faktor = if lauf % 2 == 0 { 10 } else { -10 };
+        let l = einlesen(&mut d, "api", &liste_mit(faktor), &zl);
+        assert!(matches!(l, Lauf::Uebernommen { zeilen: 1000, .. }));
+        let e = d.als("ppc_core", |tx| {
+            db::preise_berechnen_lieferant(tx, "api", &Schwellen::default(), &zl).unwrap()
+        });
+        veroeffentlicht += e
+            .iter()
+            .filter(|(_, x)| matches!(x, Ergebnis::Veroeffentlicht { .. }))
+            .count();
+    }
+    let laeufe = anfang.elapsed();
+    eprintln!("Mengengerüst: Vorbereitung {vorbereitung:?}, 10 Läufe × 1000 Artikel {laeufe:?}");
+    assert_eq!(veroeffentlicht, 10_000);
+    // Großzügige Grenze für langsame CI-Rechner; Ziel sind Sekunden.
+    assert!(laeufe < std::time::Duration::from_secs(300), "{laeufe:?}");
+    let kette = ppc_db::journal::lesen(&mut d.client, 1).unwrap();
+    ppc_journal::kette::pruefen_ganz(&kette).unwrap();
+}

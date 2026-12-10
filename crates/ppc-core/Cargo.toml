@@ -1,6 +1,6 @@
 [package]
 name = "ppc-core"
-description = "Kerndienst von PPCShop (modularer Monolith, ADR-05). Stufe 0: Migrationen und Journal"
+description = "Kerndienst von PPCShop (modularer Monolith, ADR-05). Migrationen, Journal, Preisläufe"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,6 +10,7 @@ publish = false
 
 [dependencies]
 ppc-db.workspace = true
+ppc-katalog.workspace = true
 
 [lints]
 workspace = true
