@@ -1,6 +1,6 @@
 # Vertrag PPCShop ↔ CRADiPa (SD-04 bis SD-09)
 
-Fassung 1 · 10.12.2026 · PPCShop 0.4.0 · CRADiPa `main` 245668c (Workspace 0.9.0)
+Fassung 2 · 10.12.2026 · PPCShop 0.4.1 · CRADiPa `main` 245668c (Workspace 0.9.0)
 
 Dies ist der **gültige Vertrag** zwischen PPCShop und CRADiPa (Entscheidung O-105, ShopPlan Kap. 50). CRADiPa verweist in seinem Handbuch auf diese Datei. Jede Änderung bekommt eine neue Fassung hier und einen Eintrag im CHANGELOG beider Repositories. Umsetzung auf Shop-Seite: Crate `crates/ppc-cradipa`.
 
@@ -103,7 +103,18 @@ Abbildung Shop → CCE (Umsetzung `ppc_cradipa::abbildung`):
 
 ## 7 SD-08 Siegel und SD-09 MCP
 
-* SD-08 Weg 1: CCE-Hash, SBOM-Commitment, SD-JWT-Digest, EPR-Monatsbeleg und ENISA-Entwurf als Journal-Ereignisse → Tagessiegel → PPC-Seals → Repository `ppcshop-siegel`. Weg 2: `TransparencySealPort` mit `PpcSealServiceProxy` in CRADiPa (`POST https://seals.ppc.at/v1/hashes`). Aufbewahrung mindestens 10 Jahre.
+* SD-08 Weg 1 (umgesetzt in 0.4.1, `ppc_cradipa::journal`, Migration 0006): jeder Nachweis wird ein Journal-Ereignis, sein SHA-256 steht in `doc_sha256` und geht so in den Merkle-Baum des Tagessiegels → PPC-Seals → Repository `ppcshop-siegel`. Alle Typen sind reine Information (`nur_information`), Nutzlast kanonisch ohne Gleitkomma, `event_id` als UUID v5 aus Typ, Referenz und Inhalt (gleicher Nachweis = kein zweites Ereignis):
+
+| Typ | Referenz | Inhalt | `doc_sha256` |
+|---|---|---|---|
+| `COMPLIANCE_GEPRUEFT` | `ARTIKEL:{gtin}` | gtin, cce_hash, land, ampel (gruen/gelb/rot), regelstand, engine, regeln | CCE-Hash |
+| `VERPACKUNG_BEWERTET` | `SENDUNG:{nr}` | sendung, karton, leerraum_promille, art24_eingehalten, abweichung_begruendung | – |
+| `EPR_GEBUCHT` | `SENDUNG:{nr}` | sendung, land, material, gramm | – |
+| `EPR_MONATSBELEG` | `EPR:{JJJJ-MM}` | periode, beleg_sha256, summe_sha256 | Beleg, Summe |
+| `MELDUNG_ENTWURF` | `MELDUNG:{kennung}` | gtin, kennung, stufe, entwurf_sha256 | Entwurf |
+| `MELDUNG_ABGESCHICKT` | `MELDUNG:{kennung}` | gtin, kennung, stufe, gesendet_sha256, eingangsbestaetigung | gesendeter Inhalt |
+| `NACHWEIS_ERFASST` | `ARTIKEL:{gtin}` | gtin, art (sbom, sd_jwt, zk), sha256 | Nachweis |
+ Weg 2: `TransparencySealPort` mit `PpcSealServiceProxy` in CRADiPa (`POST https://seals.ppc.at/v1/hashes`). Aufbewahrung mindestens 10 Jahre.
 * SD-09: Der MCP-Server des Shops reicht `cradipa_validate_gtin`, `cradipa_evaluate_product`, `cradipa_assess_ppwr_carton`, `cradipa_generate_dpp_qr` nur lesend weiter, mit der Admin-Stufe des Aufrufers. Kein schreibender Aufruf über MCP.
 
 Beides wird mit der jeweiligen Stufe gebaut (Kap. 50 §7); die Pfade sind hier schon fest.
@@ -122,3 +133,4 @@ CR-03 bis CR-07 siehe ShopPlan Kap. 50 §5.
 ## 9 Fassungen
 
 * Fassung 1 (10.12.2026, PPCShop 0.4.0): erste Fassung nach Kap. 50 des Plans 1.0.26 und dem Memo 01 von Antigravity; gegen CRADiPa 245668c getestet.
+* Fassung 2 (10.12.2026, PPCShop 0.4.1): SD-08 Weg 1 mit den sieben Journal-Ereignistypen (§7).

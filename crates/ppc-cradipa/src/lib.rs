@@ -11,6 +11,7 @@
 //! * [`client`]: Aufrufe an `cradipa-edge` mit HMAC v1 (SD-04 bis SD-07),
 //! * [`antworten`]: Antworttypen (Ampel, Pass, PPWR, EPR, Meldungsentwurf),
 //! * [`zwischenspeicher`]: Rückfall auf den zuletzt gültigen Pass,
+//! * [`journal`]: Journal-Ereignisse für jeden Nachweis (SD-08 Weg 1),
 //! * [`katalog`]: die Gegenrichtung `GET /api/v1/compliance/katalog`
 //!   (Prüfung der Anmeldung von CRADiPa und Antwort mit `etag`).
 //!
@@ -20,6 +21,7 @@ pub mod abbildung;
 pub mod antworten;
 pub mod cce;
 pub mod client;
+pub mod journal;
 pub mod katalog;
 pub mod zwischenspeicher;
 

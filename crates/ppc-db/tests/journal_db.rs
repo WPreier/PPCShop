@@ -103,7 +103,7 @@ fn migration_ist_wiederholbar_und_protokolliert() {
     let mut d = db!();
     let lauf = migration::migrieren(&mut d.client).unwrap();
     assert!(lauf.angewendet.is_empty());
-    assert_eq!(lauf.schon_da, vec![1, 2, 3, 4, 5]);
+    assert_eq!(lauf.schon_da, vec![1, 2, 3, 4, 5, 6]);
     let n: i64 = d
         .client
         .query_one("SELECT count(*) FROM journal.typ", &[])
@@ -352,7 +352,8 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     let mut d = db!();
     let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde": "K-1"}));
     als_core_buchen(&mut d.client, &a).unwrap();
-    // 0005 bis 0002 sind leer und gehen zurück, 0001 nicht, weil das Journal Ereignisse hat.
+    // 0006 bis 0002 sind leer und gehen zurück, 0001 nicht, weil das Journal Ereignisse hat.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 6);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 5);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 4);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 3);
@@ -362,6 +363,7 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
 
     // Leere Datenbank: Rückbau und erneutes Anwenden gelingen (REL-Regel Kap. 36).
     let mut leer = db!();
+    assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 6);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 5);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 4);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 3);
@@ -378,8 +380,45 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     assert_eq!(n, 0);
     assert_eq!(
         migration::migrieren(&mut leer.client).unwrap().angewendet,
-        vec![1, 2, 3, 4, 5]
+        vec![1, 2, 3, 4, 5, 6]
     );
+}
+
+#[test]
+fn compliance_ereignisse_aus_cradipa() {
+    let mut d = db!();
+    // Echte Nutzlast aus ppc-cradipa (SD-04): kanonisch, ohne Gleitkomma.
+    let b = ppc_cradipa::journal::compliance_geprueft(
+        "4043619838691",
+        &"ab".repeat(32),
+        "AT",
+        &ppc_cradipa::antworten::Entscheidung {
+            engine_id: "regorus-0.15".into(),
+            policy_pack_version: "eu-core-2026.12".into(),
+            overall: ppc_cradipa::antworten::Ampel::Yellow,
+            findings: vec![],
+        },
+    )
+    .unwrap();
+    let a = Antrag {
+        event_id: b.event_id,
+        typ: b.typ.into(),
+        schema_version: b.schema_version,
+        business_date: jiff::civil::date(2027, 1, 4),
+        actor: "ppc-cradipa".into(),
+        payload_kanon: b.payload_kanon.clone(),
+        geschaefts_ref: b.geschaefts_ref.clone(),
+        vorgang_id: None,
+        refs_event_id: None,
+        doc_sha256: b.doc_sha256.clone(),
+    };
+    let g = als_core_buchen(&mut d.client, &a).unwrap();
+    assert!(g.neu);
+    // Gleicher Nachweis noch einmal: kein zweites Ereignis.
+    assert!(!als_core_buchen(&mut d.client, &a).unwrap().neu);
+    // Mit Ereignissen dieser Typen verweigert 0006 den Rückbau.
+    let e = migration::zuruecknehmen(&mut d.client).unwrap_err();
+    assert!(e.to_string().contains("Rückbau von 0006 verweigert"), "{e}");
 }
 
 fn zeile(g: &kette::Gespeichert) -> ppc_verify::Zeile {
