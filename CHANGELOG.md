@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.4.1 (10.12.2026)
+
+Wer: Claude im Auftrag von Wolfgang Preier („mach bitte weiter“, 10.12.2026 02:30). Was: SD-08 Weg 1, jeder CRADiPa-Nachweis kommt ins Journal und damit ins Tagessiegel (ShopPlan Kap. 50 §7 Schritt 4).
+
+* Migration 0006: Ereignistypen `COMPLIANCE_GEPRUEFT`, `VERPACKUNG_BEWERTET`, `EPR_GEBUCHT`, `EPR_MONATSBELEG`, `MELDUNG_ENTWURF`, `MELDUNG_ABGESCHICKT`, `NACHWEIS_ERFASST`, alle `nur_information`; Rückbau nur ohne solche Ereignisse.
+* `ppc_cradipa::journal`: Buchungsanträge mit kanonischer Nutzlast ohne Gleitkomma, Nachweis-Hashes in `doc_sha256`, `event_id` als UUID v5 (gleicher Nachweis = kein zweites Ereignis).
+* Datenbanktest bucht ein echtes `COMPLIANCE_GEPRUEFT` als `ppc_core` und prüft Wiederholung und Rückbau-Sperre.
+* Vertrag `docs/schnittstellen/cradipa.md` Fassung 2 (§7 Tabelle der Ereignisse).
+
 ## 0.4.0 (10.12.2026)
 
 Wer: Claude im Auftrag von Wolfgang Preier (Auftrag 10.12.2026, 01:34: CRADiPa per Schnittstelle einbauen, keine Doppelentwicklung; Entscheidungen O-104 bis O-106, Freigabe 02:00). Was: Anbindung von CRADiPa (ShopPlan Kap. 50).
