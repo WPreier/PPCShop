@@ -1,12 +1,12 @@
-# Sicherheitsbericht PPCShop 0.3.2
+# Sicherheitsbericht PPCShop 0.4.0
 
-Erstellt 2026-12-10T00:32:53Z aus Commit `463e46de2083`. Ampel: **GRÜN**.
+Erstellt 2026-12-10T01:22:51Z aus Commit `6245791f76c0`. Ampel: **GRÜN**.
 
 Grundlage: Cyber Resilience Act (Verordnung (EU) 2024/2847), Anhang I Teil II: Komponenten erfassen (SBOM), Schwachstellen erkennen, bewerten, zeitnah beheben und dokumentieren. Der Bericht entsteht automatisch; die Bewertungen stammen aus `sicherheit/bewertungen.toml`.
 
 | Prüfung | Ergebnis |
 |---|---|
-| Komponenten | 12 eigene, 184 fremde Rust-Pakete (vollständige SBOM als CycloneDX im CI-Lauf „Lieferkette“) |
+| Komponenten | 13 eigene, 184 fremde Rust-Pakete (vollständige SBOM als CycloneDX im CI-Lauf „Lieferkette“) |
 | Schwachstellen (RustSec) | 0 gemeldet, davon offen 0 |
 | nicht gepflegt / zurückgezogen / Hinweise | 0, davon unbewertet 0 |
 | Lizenzen und Quellen (cargo deny) | in Ordnung |
