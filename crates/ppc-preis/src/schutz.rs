@@ -25,7 +25,8 @@ use crate::{Betrag, Bp, Cent};
 pub struct Schwellen {
     /// Automatik nur innerhalb ± dieses Werts gegen den Referenzpreis (5 %).
     pub automatik: Bp,
-    /// Ab diesem Sprung gegen den aktuellen Preis ist es eine Anomalie (30 %).
+    /// Ab diesem Sprung gegen den aktuellen Preis ist es eine Anomalie und braucht
+    /// immer die manuelle Freigabe: über 20 % (Wolfgang Preier, 10.12.2026).
     pub sprung: Bp,
 }
 
@@ -33,7 +34,7 @@ impl Default for Schwellen {
     fn default() -> Self {
         Self {
             automatik: Bp(500),
-            sprung: Bp(3000),
+            sprung: Bp(2000),
         }
     }
 }
@@ -212,6 +213,40 @@ mod tests {
         };
         assert!(g.contains(&Grund::PreisNull));
         assert!(g.contains(&Grund::Mindestaufschlag));
+    }
+
+    #[test]
+    fn sprungschwelle_20_prozent() {
+        let s = Schwellen::default();
+        assert_eq!(s.sprung, Bp(2000));
+        // Genau 20 % ist noch kein Sprung (aber über 5 % gegen die Referenz).
+        assert_eq!(
+            entscheiden(&lage(12_000, Some(10_000), Some(10_000)), &s),
+            Entscheidung::Vorschlag(vec![Grund::UeberSchwelle {
+                abweichung_bp: 2000
+            }])
+        );
+        // +25 % und −21 % sind Sprünge.
+        let Entscheidung::Vorschlag(g) = entscheiden(&lage(12_500, Some(10_000), Some(12_500)), &s)
+        else {
+            panic!()
+        };
+        assert_eq!(
+            g,
+            vec![Grund::Preissprung {
+                abweichung_bp: 2500
+            }]
+        );
+        let Entscheidung::Vorschlag(g) = entscheiden(&lage(7_900, Some(10_000), Some(7_900)), &s)
+        else {
+            panic!()
+        };
+        assert_eq!(
+            g,
+            vec![Grund::Preissprung {
+                abweichung_bp: -2100
+            }]
+        );
     }
 
     #[test]

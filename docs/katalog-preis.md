@@ -68,9 +68,9 @@ ppc-core preise-berechnen <lieferant>       (Rolle ppc_core)
 
 **Lieferantenwahl:** Kandidaten sind nicht gesperrte Lieferanten mit bestätigter Zuordnung, Bestand > 0 oder bestätigter Lieferzeit und einer Meldung, die nicht älter ist als das doppelte Feed-Intervall (IMP-03). Zuerst die beste Kategorie, darin der niedrigste effektive EK (für die Kalkulation ohne Termin). Gibt es keinen Kandidaten, wird ein veröffentlichter Preis „derzeit nicht bestellbar“ (Sperrgrund `keine_quelle`) und mit dem nächsten passenden Lauf wieder bestellbar.
 
-**Kalkulation:** wie Kap. 07, Bruttopreis immer aufgerundet; Rundung je Artikelgruppe: `neun90` (…9,90, Standard laut Plan), `komma90` (…,90) oder `cent`. Wird der Mindestaufschlag unterschritten, wird auf den Mindestpreis angehoben.
+**Kalkulation:** wie Kap. 07, Bruttopreis immer aufgerundet; Rundung je Artikelgruppe: `neun90` (…9,90, Standard laut Plan), `komma90` (…,90) oder `cent`. **Entschieden 10.12.2026:** Zubehör und andere günstige Artikel bekommen eine eigene Gruppe mit `komma90`, damit z. B. ein Kabel um 3,20 € nicht 9,90 € kostet. Wird der Mindestaufschlag unterschritten, wird auf den Mindestpreis angehoben.
 
-**Schutzregel:** automatisch nur, wenn der neue Bruttopreis höchstens 5 % vom zuletzt manuell freigegebenen Referenzpreis abweicht, der Mindestaufschlag hält und keine Anomalie vorliegt (Preis 0, Sprung über 30 % gegen den aktuellen Preis). Der erste Preis eines Artikels ist immer ein Vorschlag. Derselbe Vorschlag wird nicht zweimal angelegt; ein neuer ersetzt den offenen, die 24-h-Frist läuft aber ab dem ersten weiter.
+**Schutzregel:** automatisch nur, wenn der neue Bruttopreis höchstens 5 % vom zuletzt manuell freigegebenen Referenzpreis abweicht, der Mindestaufschlag hält und keine Anomalie vorliegt (Preis 0, Sprung über 20 % gegen den aktuellen Preis, entschieden von Wolfgang Preier am 10.12.2026). Der erste Preis eines Artikels ist immer ein Vorschlag. Derselbe Vorschlag wird nicht zweimal angelegt; ein neuer ersetzt den offenen, die 24-h-Frist läuft aber ab dem ersten weiter.
 
 ## Ablauf A-26: Freigabe
 
@@ -83,7 +83,7 @@ ppc-core preise-berechnen <lieferant>       (Rolle ppc_core)
 ## Abweichungen und Auslegungen
 
 * **IMP-02** („Lauf angehalten, Vorschlag, alter Preis gilt“): Ein Preissprung hält nicht den ganzen Lauf an, sondern führt für den betroffenen Artikel zu einem Vorschlag; die übrigen Artikel laufen normal weiter. Ganz angehalten wird ein Lauf bei Fehlern in der Datei (Kap. 07 „Plausibilität“, A-25 FE).
-* **Sprungschwelle** 30 % gegen den aktuellen Preis (im Plan „über Schwelle“ ohne Zahl).
+* **Sprungschwelle** 20 % gegen den aktuellen Preis, nach oben wie nach unten; darüber immer manuelle Freigabe (Wolfgang Preier, 10.12.2026; in 0.5.0 waren es 30 %). Weil schon ab 5 % gegen den Referenzpreis ein Vorschlag entsteht, ist der Sprung vor allem ein eigener Grund in der Admin-App („Preissprung“) und gilt auch dann, wenn der Referenzpreis noch nahe liegt.
 * **PRE-01** („drei Preisschritte à +4 %, dritter Schritt über 5 %“): Schon der zweite Schritt liegt mit +8,16 % über 5 % gegen den Referenzpreis. Der Test prüft die Regel, wie Kap. 07 sie beschreibt.
 * **Feed-Intervall** als Minuten (`intervall_min`, 5 bis 10 080).
 * Zoll und Paketabgabe stehen je Artikel, Transport je Lieferant.

@@ -919,11 +919,11 @@ dependencies = [
 
 [[package]]
 name = "ppc-beleg"
-version = "0.5.0"
+version = "0.5.1"
 
 [[package]]
 name = "ppc-core"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "ppc-db",
  "ppc-katalog",
@@ -931,7 +931,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-cradipa"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "hex",
  "jiff",
@@ -947,7 +947,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-db"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "hex",
  "jiff",
@@ -966,7 +966,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-journal"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "hex",
  "jiff",
@@ -978,7 +978,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-katalog"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "csv",
  "hex",
@@ -996,7 +996,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-ledger"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "hex",
  "jiff",
@@ -1016,7 +1016,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-netz"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "rustls",
  "ureq",
@@ -1024,7 +1024,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-preis"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "jiff",
  "serde",
@@ -1032,7 +1032,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-siegel"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "aws-lc-rs",
  "hex",
@@ -1044,7 +1044,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-signer"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "hex",
  "hmac 0.12.1",
@@ -1059,14 +1059,14 @@ dependencies = [
 
 [[package]]
 name = "ppc-uhr"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "jiff",
 ]
 
 [[package]]
 name = "ppc-verify"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "ed25519-dalek",
  "hex",
@@ -1078,7 +1078,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-worm"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "hex",
  "hmac 0.12.1",
@@ -1089,7 +1089,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-zeitstempel"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "aws-lc-rs",
  "cmpv2",
