@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.5.1 (10.12.2026)
+
+Wer: Claude im Auftrag von Wolfgang Preier (Entscheidung 10.12.2026, 22:21: „Die Rundung ist ok. Preissprung max. 20 % sonst muss eine manuelle Freigabe erfolgen.“). Was: Schutzregel.
+
+* `ppc_preis::schutz::Schwellen::default().sprung` von 30 % auf 20 %: Ein Preis, der mehr als 20 % vom aktuellen Preis abweicht (nach oben oder unten), wird nie automatisch veröffentlicht, sondern immer als Vorschlag mit dem Grund „Preissprung“ zur Freigabe vorgelegt.
+* Neuer Test `sprungschwelle_20_prozent` (genau 20 % kein Sprung, +25 % und −21 % Sprung).
+* Doku `docs/katalog-preis.md`: Sprungschwelle 20 %; Rundung `…,90` für Zubehör bestätigt (eigene Artikelgruppe mit `komma90`).
+
 ## 0.5.0 (10.12.2026)
 
 Wer: Claude im Auftrag von Wolfgang Preier („Ja bitte fang an“, 10.12.2026 21:54, mit Katalog und Preisen). Was: Modulwoche 4 Katalog und Preise (ShopPlan Kap. 07, 35 SV-09, 47 A-25/A-26, 48 §4), Mengengerüst 1000 Artikel mit je bis zu 10 Bildern und einer 3D-Ansicht, bis 10 Preisupdates je Tag.
