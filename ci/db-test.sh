@@ -46,6 +46,7 @@ fi
 
 cargo test --locked -p ppc-db --test journal_db --test tls_db -- --test-threads=4 "$@"
 cargo test --locked -p ppc-ledger --test siegel_db -- --test-threads=4 "$@"
+cargo test --locked -p ppc-katalog --test katalog_db -- --test-threads=4 --nocapture "$@"
 
 # Rauchtest der Programme (nur mit der Wegwerf-Instanz über den Unix-Socket):
 # ppc-core migrieren → buchen → journal-export → ppc-verify kette → siegeln → ppc-verify siegel.
@@ -87,5 +88,18 @@ if [[ -n "${TMP:-}" ]]; then
   cargo run --locked -q -p ppc-core -- journal-export > "$TMP/journal.jsonl"
   cargo run --locked -q -p ppc-verify -- siegel "$TMP/siegel-repo/siegel" "$TMP/journal.jsonl" \
     "$TMP/schluessel/journal-rauch.oeffentlich.json"
-  echo "Rauchtest ppc-core/ppc-signer/ppc-ledger/ppc-verify/siegel-taeglich: in Ordnung"
+  # Preisliste (A-25): ppc-feed liest ein (0 = übernommen, 3 = verworfen), ppc-core rechnet.
+  psql -h "$TMP" -p "$PORT" -U postgres -d ppc_rauch -q -v ON_ERROR_STOP=1 -c \
+    "INSERT INTO einkauf.lieferant (id, name, format) VALUES ('rauch', 'Rauchtest',
+       '{\"spalten\": {\"haendlernummer\": \"Nr\", \"ek_netto\": \"EK\", \"bestand\": \"Lager\"}}')"
+  printf 'Nr;EK;Lager\nR-1;10,00;3\nR-2;20,50;0\n' > "$TMP/liste.csv"
+  cargo run --locked -q -p ppc-katalog --bin ppc-feed -- einlesen rauch "$TMP/liste.csv"
+  printf 'Nr;EK;Lager\nR-1;10,00;-3\n' > "$TMP/kaputt.csv"
+  rc=0; cargo run --locked -q -p ppc-katalog --bin ppc-feed -- einlesen rauch "$TMP/kaputt.csv" || rc=$?
+  [[ "$rc" == 3 ]] || { echo "kaputte Preisliste: erwartet Exit 3, bekommen $rc" >&2; exit 1; }
+  cargo run --locked -q -p ppc-core -- preise-berechnen rauch
+  cargo run --locked -q -p ppc-core -- preisfristen
+  cargo run --locked -q -p ppc-core -- journal-export > "$TMP/journal.jsonl"
+  cargo run --locked -q -p ppc-verify -- kette "$TMP/journal.jsonl"
+  echo "Rauchtest ppc-core/ppc-signer/ppc-ledger/ppc-verify/siegel-taeglich/ppc-feed: in Ordnung"
 fi

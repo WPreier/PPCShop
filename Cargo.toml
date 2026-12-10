@@ -14,10 +14,13 @@ members = [
     "crates/ppc-zeitstempel",
     "crates/ppc-worm",
     "crates/ppc-cradipa",
+    "crates/ppc-preis",
+    "crates/ppc-katalog",
+
 ]
 
 [workspace.package]
-version = "0.4.1"
+version = "0.5.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/WPreier/PPCShop"
@@ -45,6 +48,7 @@ x509-cert = "0.2"
 x509-tsp = "0.1"
 const-oid = { version = "0.9", features = ["db"] }
 hmac = "0.12"
+csv = "1.3"
 ppc-siegel = { path = "crates/ppc-siegel" }
 ppc-signer = { path = "crates/ppc-signer" }
 ppc-uhr = { path = "crates/ppc-uhr" }
@@ -56,6 +60,8 @@ ppc-netz = { path = "crates/ppc-netz" }
 ppc-zeitstempel = { path = "crates/ppc-zeitstempel" }
 ppc-worm = { path = "crates/ppc-worm" }
 ppc-cradipa = { path = "crates/ppc-cradipa" }
+ppc-preis = { path = "crates/ppc-preis" }
+ppc-katalog = { path = "crates/ppc-katalog" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

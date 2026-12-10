@@ -1,11 +1,14 @@
 //! `ppc-core`: Katalog, Preis, Kunde, Auftrag, Beleg, Zahlung … (ShopPlan Kap. 02).
 //!
-//! Stand Stufe 0 / Woche 1 (Fundament): Datenbank-Migrationen und Journal-Export.
+//! Stand 0.5.0: Datenbank-Migrationen, Journal-Export, Preisläufe (A-25)
+//! und Fristen der Preisfreigabe (A-26, O-94).
 //!
 //! ```text
 //! PPC_DATABASE_URL=postgres://… ppc-core migrieren
 //! PPC_DATABASE_URL=postgres://… ppc-core zuruecknehmen
 //! PPC_DATABASE_URL=postgres://… ppc-core journal-export > journal.jsonl
+//! PPC_DATABASE_URL=postgres://… ppc-core preise-berechnen <lieferant>
+//! PPC_DATABASE_URL=postgres://… ppc-core preisfristen
 //! ppc-core --version
 //! ```
 //!
@@ -26,9 +29,13 @@ fn main() -> ExitCode {
             println!("ppc-core {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
-        "migrieren" | "zuruecknehmen" | "journal-export" => mit_datenbank(&befehl),
+        "migrieren" | "zuruecknehmen" | "journal-export" | "preise-berechnen" | "preisfristen" => {
+            mit_datenbank(&befehl)
+        }
         _ => {
-            eprintln!("Aufruf: ppc-core migrieren | zuruecknehmen | journal-export | --version");
+            eprintln!(
+                "Aufruf: ppc-core migrieren | zuruecknehmen | journal-export | preise-berechnen <lieferant> | preisfristen | --version"
+            );
             ExitCode::from(2)
         }
     }
@@ -46,6 +53,9 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
             return ExitCode::from(1);
         }
     };
+    if befehl == "preise-berechnen" || befehl == "preisfristen" {
+        return preise(&mut c, befehl);
+    }
     if befehl == "journal-export" {
         // JSON Lines auf stdout, prüfbar mit `ppc-verify kette <datei>`.
         let mut aus = std::io::BufWriter::new(std::io::stdout().lock());
@@ -70,6 +80,44 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
     } else {
         migration::zuruecknehmen(&mut c).map(|n| format!("Migration {n:04} zurückgenommen"))
     };
+    match ergebnis {
+        Ok(t) => {
+            println!("{t}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+/// Preislauf nach einem Feed-Lauf bzw. Fristprüfung (systemd-Timer).
+fn preise(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
+    use ppc_katalog::db::{self, Zeit};
+    let z = Zeit::jetzt();
+    let lieferant = std::env::args().nth(2);
+    let ergebnis = c
+        .transaction()
+        .map_err(|e| e.to_string())
+        .and_then(|mut tx| {
+            let text = if befehl == "preisfristen" {
+                let gesperrt = db::fristen_pruefen(&mut tx, &z)?;
+                format!(
+                    "{} Artikel vorübergehend nicht bestellbar: {gesperrt:?}",
+                    gesperrt.len()
+                )
+            } else {
+                let l = lieferant.ok_or("Aufruf: ppc-core preise-berechnen <lieferant>")?;
+                let e = db::preise_berechnen_lieferant(&mut tx, &l, &Default::default(), &z)?;
+                e.iter()
+                    .map(|(nr, x)| format!("{nr}: {x:?}"))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            };
+            tx.commit().map_err(|e| e.to_string())?;
+            Ok(text)
+        });
     match ergebnis {
         Ok(t) => {
             println!("{t}");
