@@ -47,6 +47,7 @@ fi
 cargo test --locked -p ppc-db --test journal_db --test tls_db -- --test-threads=4 "$@"
 cargo test --locked -p ppc-ledger --test siegel_db -- --test-threads=4 "$@"
 cargo test --locked -p ppc-katalog --test katalog_db -- --test-threads=4 --nocapture "$@"
+cargo test --locked -p ppc-lager --test lager_db -- --test-threads=4 "$@"
 
 # Rauchtest der Programme (nur mit der Wegwerf-Instanz über den Unix-Socket):
 # ppc-core migrieren → buchen → journal-export → ppc-verify kette → siegeln → ppc-verify siegel.
@@ -99,6 +100,9 @@ if [[ -n "${TMP:-}" ]]; then
   [[ "$rc" == 3 ]] || { echo "kaputte Preisliste: erwartet Exit 3, bekommen $rc" >&2; exit 1; }
   cargo run --locked -q -p ppc-core -- preise-berechnen rauch
   cargo run --locked -q -p ppc-core -- preisfristen
+  cargo run --locked -q -p ppc-core -- reservierungen-ablaufen
+  cargo run --locked -q -p ppc-core -- offene-punkte
+  cargo run --locked -q -p ppc-core -- aufgabentypen | grep -q "Mindestlager unterschritten"
   cargo run --locked -q -p ppc-core -- journal-export > "$TMP/journal.jsonl"
   cargo run --locked -q -p ppc-verify -- kette "$TMP/journal.jsonl"
   echo "Rauchtest ppc-core/ppc-signer/ppc-ledger/ppc-verify/siegel-taeglich/ppc-feed: in Ordnung"

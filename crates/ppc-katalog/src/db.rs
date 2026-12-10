@@ -9,6 +9,7 @@
 use jiff::civil::Date;
 use jiff::{SignedDuration, Timestamp};
 use postgres::GenericClient;
+use ppc_aufgabe::{self as aufgabe, Abschluss, Meldung, Prioritaet, Typ};
 use ppc_db::journal::{self, Antrag};
 use ppc_db::protokoll::{self, AdminAktion, Bestaetigung};
 use ppc_journal::kanon;
@@ -42,7 +43,7 @@ impl Zeit {
     }
 }
 
-fn db(e: postgres::Error) -> String {
+pub(crate) fn db(e: postgres::Error) -> String {
     e.as_db_error()
         .map(|d| d.message().to_string())
         .unwrap_or_else(|| e.to_string())
@@ -53,7 +54,7 @@ fn cent_text(c: Cent) -> String {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn buchen<C: GenericClient>(
+pub(crate) fn buchen<C: GenericClient>(
     c: &mut C,
     typ: &str,
     referenz: &str,
@@ -79,7 +80,7 @@ fn buchen<C: GenericClient>(
     Ok(a.event_id)
 }
 
-fn artikel_ref(nr: &str) -> String {
+pub fn artikel_ref(nr: &str) -> String {
     format!("ARTIKEL:{nr}")
 }
 
@@ -213,6 +214,30 @@ pub fn status_setzen<C: GenericClient>(
     actor: &str,
     z: &Zeit,
 ) -> Result<Uuid, String> {
+    if status == "aktiv" {
+        // Kap. 48 §3.1: Ware ist erst veröffentlichbar, wenn für jedes
+        // Verkaufslager eine Lagerregel eingetragen ist.
+        let fehlt: Vec<String> = c
+            .query(
+                "SELECT l.id FROM lager.lager l
+                   JOIN katalog.artikel a ON a.artikelnummer = $1 AND a.art = 'ware'
+                  WHERE l.aktiv AND l.verkauf
+                    AND NOT EXISTS (SELECT 1 FROM lager.artikel_lagerregel r
+                                     WHERE r.artikelnummer = $1 AND r.lager_id = l.id)
+                  ORDER BY 1",
+                &[&nr],
+            )
+            .map_err(db)?
+            .iter()
+            .map(|r| r.get(0))
+            .collect();
+        if !fehlt.is_empty() {
+            return Err(format!(
+                "Artikel {nr} nicht veröffentlichbar: Lagerregel fehlt für {}",
+                fehlt.join(", ")
+            ));
+        }
+    }
     let n = c
         .execute(
             "UPDATE katalog.artikel SET status = $2, geaendert = $3 WHERE artikelnummer = $1",
@@ -574,7 +599,7 @@ fn artikel_regel<C: GenericClient>(
 
 /// Alle Angebote zugeordneter Händlerartikel (auch unbestätigte und
 /// veraltete; die Wahl filtert) mit Kosten je Lieferant.
-fn quellen<C: GenericClient>(c: &mut C, nr: &str) -> Result<Vec<(Quelle, Kosten)>, String> {
+pub fn quellen<C: GenericClient>(c: &mut C, nr: &str) -> Result<Vec<(Quelle, Kosten)>, String> {
     let zeilen = c
         .query(
             "SELECT z.lieferant_id, coalesce(ka.kategorie, l.kategorie), l.gesperrt, z.bestaetigt,
@@ -745,6 +770,18 @@ fn offenen_ersetzen<C: GenericClient>(
     Ok(Some((id, r.get(1), Cent(r.get(2)))))
 }
 
+fn punkt_hinfaellig<C: GenericClient>(c: &mut C, nr: &str, z: &Zeit) -> Result<(), String> {
+    aufgabe::hinfaellig_falls_offen(
+        c,
+        Typ::Preisfreigabe,
+        &artikel_ref(nr),
+        "Preis wieder innerhalb der Schutzregel",
+        z.jetzt,
+        z.datum,
+    )?;
+    Ok(())
+}
+
 /// Preislauf für einen Artikel (A-25): Lieferantenwahl, Kalkulation,
 /// Schutzregel, dann Veröffentlichung oder Vorschlag.
 pub fn preis_berechnen<C: GenericClient>(
@@ -792,6 +829,7 @@ pub fn preis_berechnen<C: GenericClient>(
     match schutz::entscheiden(&lage, s) {
         Entscheidung::Unveraendert => {
             offenen_ersetzen(c, nr, z)?;
+            punkt_hinfaellig(c, nr, z)?;
             if alt
                 .as_ref()
                 .is_some_and(|a| a.sperrgrund == "mindestaufschlag")
@@ -802,6 +840,7 @@ pub fn preis_berechnen<C: GenericClient>(
         }
         Entscheidung::Automatisch => {
             offenen_ersetzen(c, nr, z)?;
+            punkt_hinfaellig(c, nr, z)?;
             let referenz = alt.as_ref().map_or(k.brutto, |a| a.referenz);
             let version = veroeffentlichen(
                 c,
@@ -879,6 +918,24 @@ pub fn preis_berechnen<C: GenericClient>(
                 ],
             )
             .map_err(db)?;
+            // Kap. 48 §2: der offene Punkt „Preisfreigabe“ (einer je Artikel).
+            aufgabe::melden(
+                c,
+                &Meldung {
+                    typ: Typ::Preisfreigabe,
+                    bezug: artikel_ref(nr),
+                    satz: format!(
+                        "Neuer Preis {} für {nr} braucht Freigabe: {}",
+                        k.brutto,
+                        texte.join("; ")
+                    ),
+                    frist: Some(frist),
+                    prioritaet: Prioritaet::Normal,
+                    daten: json!({"vorschlag": id.to_string(), "brutto_cent": cent_text(k.brutto)}),
+                },
+                z.jetzt,
+                z.datum,
+            )?;
             Ok(Ergebnis::Vorgeschlagen {
                 id,
                 brutto: k.brutto,
@@ -950,6 +1007,30 @@ fn vorschlag_sperren<C: GenericClient>(c: &mut C, id: Uuid) -> Result<Vorschlag,
     })
 }
 
+fn punkt_erledigen<C: GenericClient>(
+    c: &mut C,
+    nr: &str,
+    entscheidung: &str,
+    a: &Admin,
+    admin_ev: Uuid,
+    z: &Zeit,
+) -> Result<(), String> {
+    if let Some(p) = aufgabe::offener(c, Typ::Preisfreigabe, &artikel_ref(nr))? {
+        aufgabe::abschliessen(
+            c,
+            &p.nummer,
+            &Abschluss::Erledigt {
+                entscheidung: entscheidung.into(),
+                admin: a.name.clone(),
+                admin_event: Some(admin_ev),
+            },
+            z.jetzt,
+            z.datum,
+        )?;
+    }
+    Ok(())
+}
+
 fn admin_buchen<C: GenericClient>(
     c: &mut C,
     a: &Admin,
@@ -964,6 +1045,12 @@ fn admin_buchen<C: GenericClient>(
     ) {
         return Err("Preisfreigabe ist Admin-Stufe 3: Passkey oder Freigabesitzung".into());
     }
+    // Die IT-Ticket-ID des offenen Punkts gehört zu jeder Admin-Aktion dazu (Kap. 48 §2.3).
+    let ticket = match &a.it_ticket_id {
+        Some(t) => Some(t.clone()),
+        None => aufgabe::offener(c, Typ::Preisfreigabe, &artikel_ref(&v.nr))?
+            .and_then(|p| p.it_ticket_id),
+    };
     let g = protokoll::admin_aktion_buchen(
         c,
         &AdminAktion {
@@ -972,7 +1059,7 @@ fn admin_buchen<C: GenericClient>(
             aktion: aktion.into(),
             grund: "A-26 Preisfreigabe".into(),
             bestaetigung: a.bestaetigung,
-            it_ticket_id: a.it_ticket_id.clone(),
+            it_ticket_id: ticket,
             business_date: z.datum,
             geschaefts_ref: artikel_ref(&v.nr),
             details: json!({"vorschlag": id.to_string(), "brutto_cent": cent_text(v.brutto)}),
@@ -997,6 +1084,7 @@ pub fn vorschlag_freigeben<C: GenericClient>(
     let v = vorschlag_sperren(c, id)?;
     let ust = artikel_regel(c, &v.nr)?.1.ust;
     let admin_ev = admin_buchen(c, a, "preis.freigeben", id, &v, z)?;
+    punkt_erledigen(c, &v.nr, "freigeben", a, admin_ev, z)?;
     let alt = aktuell_lesen(c, &v.nr)?;
     let version = veroeffentlichen(
         c,
@@ -1032,6 +1120,7 @@ pub fn vorschlag_verwerfen<C: GenericClient>(
     let v = vorschlag_sperren(c, id)?;
     let regel = artikel_regel(c, &v.nr)?.1;
     let admin_ev = admin_buchen(c, a, "preis.verwerfen", id, &v, z)?;
+    punkt_erledigen(c, &v.nr, "verwerfen", a, admin_ev, z)?;
     c.execute(
         "UPDATE preis.vorschlag SET status = 'verworfen', entschieden_am = $2, entschieden_von = $3 WHERE id = $1",
         &[&id, &z.jetzt, &a.name],
@@ -1086,6 +1175,25 @@ pub fn fristen_pruefen<C: GenericClient>(c: &mut C, z: &Zeit) -> Result<Vec<Stri
         );
         if folge == NachFrist::VoruebergehendNichtBestellbar {
             bestellbarkeit_setzen(c, &nr, false, "mindestaufschlag", "ppc-core", z)?;
+            // Kap. 48 §2.5 ZU: Frist abgelaufen → Priorität steigt.
+            if let Some(p) = aufgabe::offener(c, Typ::Preisfreigabe, &artikel_ref(&nr))? {
+                aufgabe::melden(
+                    c,
+                    &Meldung {
+                        typ: Typ::Preisfreigabe,
+                        bezug: p.bezug,
+                        satz: format!(
+                            "{} – Frist abgelaufen, vorübergehend nicht bestellbar",
+                            p.satz
+                        ),
+                        frist: p.frist,
+                        prioritaet: Prioritaet::Dringend,
+                        daten: p.daten,
+                    },
+                    z.jetzt,
+                    z.datum,
+                )?;
+            }
             gesperrt.push(nr);
         }
     }

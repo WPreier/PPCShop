@@ -16,11 +16,14 @@ members = [
     "crates/ppc-cradipa",
     "crates/ppc-preis",
     "crates/ppc-katalog",
+    "crates/ppc-kompat",
+    "crates/ppc-aufgabe",
+    "crates/ppc-lager",
 
 ]
 
 [workspace.package]
-version = "0.5.1"
+version = "0.6.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/WPreier/PPCShop"
@@ -62,6 +65,9 @@ ppc-worm = { path = "crates/ppc-worm" }
 ppc-cradipa = { path = "crates/ppc-cradipa" }
 ppc-preis = { path = "crates/ppc-preis" }
 ppc-katalog = { path = "crates/ppc-katalog" }
+ppc-kompat = { path = "crates/ppc-kompat" }
+ppc-aufgabe = { path = "crates/ppc-aufgabe" }
+ppc-lager = { path = "crates/ppc-lager" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

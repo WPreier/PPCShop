@@ -182,6 +182,17 @@ fn berechnen(d: &mut TestDb, nr: &str, z: &Zeit) -> Ergebnis {
     })
 }
 
+/// Lagerregel „extern genügt“ (Kap. 48 §3.1, Migration 0008), dann aktiv.
+fn aktivieren(tx: &mut Transaction<'_>, nr: &str, actor: &str, z: &Zeit) {
+    tx.execute(
+        "INSERT INTO lager.artikel_lagerregel (artikelnummer, lager_id, art, geaendert)
+         VALUES ($1, 'pilgersdorf', 'extern_genuegt', now())",
+        &[&nr],
+    )
+    .unwrap();
+    db::status_setzen(tx, nr, "aktiv", actor, z).unwrap();
+}
+
 fn admin() -> Admin {
     Admin {
         name: "wolfgang".into(),
@@ -212,7 +223,7 @@ fn a25_a26_ablauf_mit_schutzregel() {
             &z0,
         )
         .unwrap();
-        db::status_setzen(tx, "A-000001", "aktiv", "wolfgang", &z0).unwrap();
+        aktivieren(tx, "A-000001", "wolfgang", &z0);
     });
 
     // IMP-01: Lauf übernommen, Angebote im Staging.
@@ -368,9 +379,35 @@ fn a25_a26_ablauf_mit_schutzregel() {
     let kette = ppc_db::journal::lesen(&mut d.client, 1).unwrap();
     ppc_journal::kette::pruefen_ganz(&kette).unwrap();
 
-    // Mit Katalogereignissen verweigert 0007 den Rückbau.
+    // Kap. 48 §2: je Vorschlag ein offener Punkt „Preisfreigabe“ (einer je
+    // Artikel); Freigabe erledigt ihn, „unverändert“ macht ihn hinfällig.
+    assert_eq!(anzahl(&mut d.client, "AUFGABE_ANGELEGT"), 2);
+    assert_eq!(anzahl(&mut d.client, "AUFGABE_ABGESCHLOSSEN"), 2);
+    let punkte: Vec<(String, String, String)> = d
+        .client
+        .query(
+            "SELECT nummer, status, entscheidung FROM aufgabe.punkt WHERE typ = 'preisfreigabe' ORDER BY nummer",
+            &[],
+        )
+        .unwrap()
+        .iter()
+        .map(|r| (r.get(0), r.get(1), r.get(2)))
+        .collect();
+    assert_eq!(
+        punkte,
+        vec![
+            (
+                "OP-2027-000001".into(),
+                "erledigt".into(),
+                "freigeben".into()
+            ),
+            ("OP-2027-000002".into(), "hinfaellig".into(), String::new()),
+        ]
+    );
+
+    // Mit Lagerregeln verweigert 0008 den Rückbau.
     let e = migration::zuruecknehmen(&mut d.client).unwrap_err();
-    assert!(e.to_string().contains("Rückbau von 0007 verweigert"), "{e}");
+    assert!(e.to_string().contains("Rückbau von 0008 verweigert"), "{e}");
 }
 
 #[test]
@@ -431,7 +468,7 @@ fn imp_03_veraltet_und_kategorie_vor_preis() {
     let z = zeit(0);
     d.als("ppc_core", |tx| {
         db::artikel_anlegen(tx, &artikel("A-000001", None, "X1"), "w", &z).unwrap();
-        db::status_setzen(tx, "A-000001", "aktiv", "w", &z).unwrap();
+        aktivieren(tx, "A-000001", "w", &z);
     });
     // „teuer“ ist Kategorie „vermeiden“, aber billiger: zählt nur ohne bevorzugten.
     einlesen(&mut d, "api", &liste(&[("D-1", "", "100,00", 5)]), &z);
@@ -479,7 +516,7 @@ fn o_94_frist_und_mindestaufschlag() {
     let z = zeit(0);
     d.als("ppc_core", |tx| {
         db::artikel_anlegen(tx, &artikel("A-000001", None, "X1"), "w", &z).unwrap();
-        db::status_setzen(tx, "A-000001", "aktiv", "w", &z).unwrap();
+        aktivieren(tx, "A-000001", "w", &z);
         db::lieferant_anlegen(tx, "dritter", "Dritter", 100, 60, Betrag(0), &format()).unwrap();
     });
     einlesen(&mut d, "api", &liste(&[("D-1", "", "100,00", 5)]), &z);
@@ -630,7 +667,7 @@ fn mengengeruest_1000_artikel_10_updates() {
         for i in 1..=1000 {
             let nr = format!("A-{i:06}");
             db::artikel_anlegen(tx, &artikel(&nr, None, &format!("M{i}")), "w", &z).unwrap();
-            db::status_setzen(tx, &nr, "aktiv", "w", &z).unwrap();
+            aktivieren(tx, &nr, "w", &z);
         }
     });
     let liste_mit = |faktor: i64| {
@@ -693,4 +730,65 @@ fn mengengeruest_1000_artikel_10_updates() {
     assert!(laeufe < std::time::Duration::from_secs(300), "{laeufe:?}");
     let kette = ppc_db::journal::lesen(&mut d.client, 1).unwrap();
     ppc_journal::kette::pruefen_ganz(&kette).unwrap();
+}
+
+/// KOM-01 und KOM-02 mit Merkmalen aus der Datenbank (Migration 0008).
+#[test]
+fn kom_01_kom_02_mit_datenbank() {
+    use ppc_katalog::kompat;
+    use ppc_kompat::{Ergebnis as K, Kategorie, Merkmale};
+    let mut d = db!();
+    stammdaten(&mut d);
+    let z = zeit(0);
+    let m = |v: serde_json::Value| -> Merkmale { serde_json::from_value(v).unwrap() };
+    d.als("ppc_core", |tx| {
+        for (nr, k, merkmale) in [
+            ("A-000101", Kategorie::Mainboard, m(serde_json::json!({"sockel": "AM5",
+                "speichertypen": ["DDR5"], "speicherbauform": "DIMM", "speicherslots": 4,
+                "formfaktor": "ATX"}))),
+            ("A-000102", Kategorie::Arbeitsspeicher, m(serde_json::json!({"speichertyp": "DDR4",
+                "speicherbauform": "DIMM", "speichertakt": 3200, "module": 2, "kapazitaet_gb": 32}))),
+            ("A-000103", Kategorie::Arbeitsspeicher, m(serde_json::json!({"speichertyp": "DDR5",
+                "speicherbauform": "DIMM", "speichertakt": 5600, "module": 2, "kapazitaet_gb": 32}))),
+            ("A-000104", Kategorie::Arbeitsspeicher, m(serde_json::json!({"speichertyp": "DDR5",
+                "speicherbauform": "SO-DIMM", "speichertakt": 5600, "module": 1, "kapazitaet_gb": 16}))),
+        ] {
+            db::artikel_anlegen(tx, &artikel(nr, None, nr), "w", &z).unwrap();
+            kompat::merkmale_setzen(tx, nr, k, &merkmale, "w", &z).unwrap();
+            aktivieren(tx, nr, "w", &z);
+        }
+        // Vorlage weist Unsinn ab, bevor er gespeichert wird.
+        let e = kompat::merkmale_setzen(
+            tx,
+            "A-000101",
+            Kategorie::Mainboard,
+            &m(serde_json::json!({"sockel": "AM5"})),
+            "w",
+            &z,
+        )
+        .unwrap_err();
+        assert!(e.contains("Pflichtmerkmal"), "{e}");
+    });
+    // KOM-01: DDR4 zum DDR5-Mainboard → Warnung vor dem Warenkorb.
+    let r = d.als("ppc_core", |tx| {
+        kompat::pruefen(tx, &[("A-000101", 1), ("A-000102", 1)]).unwrap()
+    });
+    assert_eq!(r.ergebnis, K::PasstNicht);
+    assert_eq!(r.warnungen()[0].regel, "speichertyp");
+    // KOM-02: Zubehörvorschlag nur mit sicher passenden Teilen.
+    let passend = d.als("ppc_core", |tx| {
+        kompat::passende(tx, "A-000101", Kategorie::Arbeitsspeicher).unwrap()
+    });
+    assert_eq!(passend, vec!["A-000103".to_string()]);
+    // Merkmale sind über den GIN-Index filterbar (Kap. 05).
+    let n: i64 = d
+        .client
+        .query_one(
+            "SELECT count(*) FROM katalog.artikel WHERE merkmale @> '{\"speichertyp\": \"DDR5\"}'",
+            &[],
+        )
+        .unwrap()
+        .get(0);
+    assert_eq!(n, 2);
+    assert_eq!(anzahl(&mut d.client, "ARTIKEL_GEAENDERT"), 8);
 }
