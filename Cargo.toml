@@ -13,10 +13,11 @@ members = [
     "crates/ppc-netz",
     "crates/ppc-zeitstempel",
     "crates/ppc-worm",
+    "crates/ppc-cradipa",
 ]
 
 [workspace.package]
-version = "0.3.2"
+version = "0.4.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/WPreier/PPCShop"
@@ -54,6 +55,7 @@ ppc-beleg = { path = "crates/ppc-beleg" }
 ppc-netz = { path = "crates/ppc-netz" }
 ppc-zeitstempel = { path = "crates/ppc-zeitstempel" }
 ppc-worm = { path = "crates/ppc-worm" }
+ppc-cradipa = { path = "crates/ppc-cradipa" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

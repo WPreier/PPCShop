@@ -28,7 +28,10 @@ pub const ZEITFENSTER: i64 = 120;
 /// Mindestlänge eines Client-Geheimnisses in Bytes.
 pub const GEHEIMNIS_MIN: usize = 32;
 
-/// Die Zeile, über die der HMAC gebildet wird.
+/// Kennung des Signierprotokolls (erste Zeile der Signierzeile).
+pub const PROTOKOLL_SIGNER: &str = "PPC-SIGNER-v1";
+
+/// Die Zeile, über die der HMAC gebildet wird (Signierdienst SD-01).
 pub fn signierzeile(
     methode: &str,
     pfad: &str,
@@ -37,8 +40,31 @@ pub fn signierzeile(
     nonce: &str,
     koerper: &[u8],
 ) -> String {
+    signierzeile_fuer(
+        PROTOKOLL_SIGNER,
+        methode,
+        pfad,
+        client,
+        zeit,
+        nonce,
+        koerper,
+    )
+}
+
+/// Dieselbe Signierzeile für einen anderen Dienst mit eigener Protokollkennung
+/// (z. B. `PPC-CRADIPA-v1`, SD-04 bis SD-09). Die Kennung trennt die Dienste:
+/// eine Signatur für den einen gilt nie beim anderen, auch bei gleichem Geheimnis.
+pub fn signierzeile_fuer(
+    protokoll: &str,
+    methode: &str,
+    pfad: &str,
+    client: &str,
+    zeit: i64,
+    nonce: &str,
+    koerper: &[u8],
+) -> String {
     format!(
-        "PPC-SIGNER-v1\n{methode}\n{pfad}\n{client}\n{zeit}\n{nonce}\n{}",
+        "{protokoll}\n{methode}\n{pfad}\n{client}\n{zeit}\n{nonce}\n{}",
         hex::encode(Sha256::digest(koerper))
     )
 }

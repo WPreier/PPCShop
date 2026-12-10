@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.4.0 (10.12.2026)
+
+Wer: Claude im Auftrag von Wolfgang Preier (Auftrag 10.12.2026, 01:34: CRADiPa per Schnittstelle einbauen, keine Doppelentwicklung; Entscheidungen O-104 bis O-106, Freigabe 02:00). Was: Anbindung von CRADiPa (ShopPlan Kap. 50).
+
+* Neues Crate `ppc-cradipa`: Datenumschlag CCE v0.1 (verlustfrei gegen die 5 Referenzvektoren von CRADiPa), Abbildung Shop-Artikel → CCE, CCE-Hash v1 für Journal und Siegel, Client für `cradipa-edge` mit HMAC v1 (SD-04 Produktdaten und Ampel, SD-05 PPWR und EPR, SD-06 Monitoring und ENISA-Entwurf, SD-07 Pass), Wiederholung mit Wartezeit, Rückfall auf den zuletzt gespeicherten Pass, Katalog-API `GET /api/v1/compliance/katalog` mit Anmeldeprüfung und `etag`.
+* Vertrag `docs/schnittstellen/cradipa.md` (Fassung 1, gültig nach O-105) mit Testvektor der Anmeldung.
+* `ppc-signer::protokoll::signierzeile_fuer`: Signierzeile mit eigener Protokollkennung je Dienst (`PPC-CRADIPA-v1`); SD-01 unverändert.
+* `ci/cradipa-test.sh` und CI-Job `cradipa`: baut das echte CRADiPa auf festem Commit (245668c) und spielt den Vertrag durch.
+* Neue Befunde an CRADiPa: CR-08 (EPR-Buchung ohne Idempotenz, doppelte Masse bei Wiederholung; der Shop wiederholt sie deshalb nie), CR-09 (PPWR-Antwort ohne Volumina).
+
 ## 0.3.2 (10.12.2026)
 
 Wer: Claude im Auftrag von Wolfgang Preier (Entscheidung 10.12.2026, 01:26: statt NLnet nur FLOSS/fund). Was: Förderangaben.

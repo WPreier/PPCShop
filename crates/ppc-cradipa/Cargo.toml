@@ -1,0 +1,24 @@
+[package]
+name = "ppc-cradipa"
+description = "Anbindung von CRADiPa (Produktpass, CRA, PPWR, EPR, Meldungen) an PPCShop: CCE v0.1, Abbildung, Client mit HMAC v1, Rückfall (ShopPlan Kap. 50, SD-04 bis SD-09)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+ppc-signer.workspace = true
+ppc-netz.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+jiff.workspace = true
+
+[dev-dependencies]
+tiny_http.workspace = true
+
+[lints]
+workspace = true

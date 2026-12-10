@@ -7,7 +7,7 @@ Simulatoren für Bank und Paketdienst: Repository [ShopTest](https://github.com/
 
 ## Stand
 
-**Version 0.3.2. Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise mit Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite `/siegel/`, Zeitstempel, WORM und Signierdienst; echte Anbieter noch offen, geprüft gegen die ShopTest-Simulatoren).**
+**Version 0.4.0. Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise mit Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite `/siegel/`, Zeitstempel, WORM und Signierdienst; echte Anbieter noch offen, geprüft gegen die ShopTest-Simulatoren). Dazu die Anbindung von CRADiPa (`ppc-cradipa`, Vertrag SD-04 bis SD-09, getestet gegen das echte CRADiPa).**
 Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). Befund zu `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Täglicher Siegellauf: [docs/betrieb-siegel.md](docs/betrieb-siegel.md).
 
 | Crate | Pfad | Zweck |
@@ -24,6 +24,7 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 | `ppc-netz` | `crates/ppc-netz` | gemeinsamer HTTP-Client (rustls mit AWS-LC) |
 | `ppc-zeitstempel` | `crates/ppc-zeitstempel` | RFC-3161-Zeitstempel holen und prüfen |
 | `ppc-worm` | `crates/ppc-worm` | WORM-Ablage über S3 Object Lock (SigV4) |
+| `ppc-cradipa` | `crates/ppc-cradipa` | Anbindung von CRADiPa (CCE v0.1, HMAC v1, Rückfall, Katalog-API), Vertrag `docs/schnittstellen/cradipa.md` |
 
 | Ordner | Inhalt |
 |---|---|
@@ -44,6 +45,7 @@ ci/pruefen.sh          # Format, Clippy, Tests, Testvektoren mit ppc-verify, Geh
 ci/db-test.sh          # Datenbank- und TLS-Tests gegen eine Wegwerf-PostgreSQL (ab 16) oder PPC_TEST_DATABASE_URL, dazu Rauchtest
 ci/sicherheitsbericht.sh # Sicherheitsbericht nach CRA (Ampel, Markdown + JSON), online auf dem Zweig sicherheitsberichte
 ci/sim-test.sh         # Siegellauf gegen die ShopTest-Simulatoren (SHOPTEST=../shoptest), mit Störungen
+ci/cradipa-test.sh     # Vertrag SD-04 bis SD-07 gegen das echte CRADiPa (CRADIPA=../cradipa, fester Commit)
 ci/tls-zertifikate.sh  # Test-CA und Serverzertifikat für die TLS-Tests
 ci/lieferkette.sh      # cargo-deny, eingebettete SBOM (cargo auditable), CycloneDX
 ci/reproduzierbar.sh   # zwei Builds in getrennten Verzeichnissen, Prüfsummen müssen gleich sein
