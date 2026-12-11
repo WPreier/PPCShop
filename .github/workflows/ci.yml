@@ -65,6 +65,30 @@ jobs:
         env:
           SHOPTEST: ${{ github.workspace }}/shoptest
 
+  belege:
+    name: Belege (veraPDF PDF/A-3b, ebInterface 6.1, EN 16931, Peppol BIS 3)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ppc-belegpruefung
+          key: belegpruefung-${{ hashFiles('ci/belege/pom.xml') }}
+      - run: ci/belege-pruefen.sh
+        env:
+          PPC_BELEGE_AUSGABE: ${{ github.workspace }}/ziel/belege
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: belege
+          path: ziel/belege/
+
   cradipa:
     name: Vertrag SD-04 bis SD-07 gegen echtes CRADiPa (Kap. 50)
     runs-on: ubuntu-24.04

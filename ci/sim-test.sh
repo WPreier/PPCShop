@@ -3,7 +3,8 @@
 #   signier-sim (Signier-VM, Protokoll v1), tsa-sim (RFC 3161), worm-sim (S3 Object Lock).
 #
 # Ablauf: frische PostgreSQL-Instanz → migrieren → buchen → siegeln über den
-# entfernten Signierdienst → zeitstempeln → worm-ablegen → ppc-verify siegel
+# entfernten Signierdienst → zeitstempeln → worm-ablegen → ppc-verify siegel;
+# dazu eine Rechnung erzeugen und mit ihren E-Rechnungen ins WORM legen (BEL-02)
 # mit dem öffentlichen Schlüssel des Simulators (zweite, unabhängige Umsetzung).
 # Danach Störungen: falsche Signatur, fremder TSA-Schlüssel, vergessene WORM-Sperre
 # müssen jeweils erkannt werden.
@@ -29,6 +30,7 @@ trap aufraeumen EXIT
 
 cargo build --locked -q --manifest-path "$SHOPTEST/Cargo.toml" -p tsa-sim -p worm-sim -p signier-sim
 cargo build --locked -q -p ppc-core -p ppc-ledger -p ppc-verify
+cargo build --locked -q -p ppc-docgen --examples
 SIM="$SHOPTEST/target/debug"; BIN="$PWD/target/debug"
 
 B=$((20000 + RANDOM % 20000))
@@ -82,6 +84,16 @@ q() { psql -h "$TMP" -p "$PORT" -U postgres -d ppc_sim -tA -c "$1"; }
 [[ "$(q "SELECT count(*) FROM journal.export WHERE art = 'worm'")" == 1 ]] \
   || { q "SELECT art, ziel FROM journal.export"; echo "WORM-Ablage fehlt" >&2; exit 1; }
 
+# Belege (BEL-02): Rechnung erzeugen, PDF und E-Rechnungen in den WORM-Speicher,
+# Wiederholung legt nichts doppelt ab, Siegel deckt den Beleg-Hash.
+"$BIN/examples/beispiele" "$TMP/belege" >/dev/null
+"$BIN/ppc-core" beleg-erzeugen "$TMP/belege/RE-2027-000001.modell.json" "$TMP/re.pdf"
+"$BIN/ppc-core" belege-archivieren
+"$BIN/ppc-core" belege-archivieren | grep -q "^0 Belegdateien"
+[[ "$(q "SELECT count(*) FROM beleg.archiv")" == 3 ]] \
+  || { q "SELECT * FROM beleg.archiv"; echo "Belege nicht im WORM-Speicher" >&2; exit 1; }
+[[ "$(q "SELECT encode(pdf_sha256, 'hex') FROM beleg.beleg")" == "$(sha256sum "$TMP/re.pdf" | cut -d' ' -f1)" ]]
+
 # Störung 1: Signierdienst liefert falsche Signatur → Siegel wird nicht gespeichert.
 buchen 3
 steuer "http://127.0.0.1:$SIGN/steuer/stoerung" '{"art":"falsche_signatur","anzahl":1}'
@@ -97,4 +109,7 @@ erwarte_fehler "$BIN/ppc-ledger" zeitstempeln "$TMP/siegel"
 steuer "http://127.0.0.1:$WORM/steuer/stoerung" '{"art":"sperre_vergessen","anzahl":2}'
 erwarte_fehler "$BIN/ppc-ledger" worm-ablegen "$TMP/siegel"
 [[ "$(q "SELECT count(*) FROM journal.export WHERE art = 'worm'")" == 1 ]]
-echo "Simulatortest Signierdienst/Zeitstempel/WORM: in Ordnung"
+# Alle Siegel samt dem Beleg-Hash der Rechnung (Merkle-Baum) ohne Shop prüfen.
+"$BIN/ppc-core" journal-export > "$TMP/journal.jsonl"
+"$BIN/ppc-verify" siegel "$TMP/siegel" "$TMP/journal.jsonl" "$TMP/journal-sim-1.oeffentlich.json"
+echo "Simulatortest Signierdienst/Zeitstempel/WORM/Belege: in Ordnung"

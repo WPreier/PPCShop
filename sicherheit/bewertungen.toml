@@ -7,3 +7,20 @@
 # id = "RUSTSEC-2026-0000"
 # status = "nicht_betroffen"
 # begruendung = "Funktion X wird nicht aufgerufen (geprüft in crates/…)."
+
+# quick-xml 0.38 kommt nur über typst-library → hayagriva → citationberg
+# (Literaturverzeichnisse, CSL-Stile). Die Belegvorlage nutzt kein
+# Literaturverzeichnis und liest kein fremdes XML; Typst sieht nur die von
+# ppc-docgen selbst erzeugten Dateien (crates/ppc-docgen/src/pdf.rs, Welt::file).
+# Wird mit der nächsten Typst-Fassung (quick-xml ≥ 0.41) behoben.
+[[bewertung]]
+id = "RUSTSEC-2026-0194"
+status = "nicht_betroffen"
+begruendung = "quick-xml nur über typst → hayagriva/citationberg (CSL); ppc-docgen setzt kein Literaturverzeichnis und gibt Typst nur selbst erzeugte Daten."
+frist = "2027-03-31"
+
+[[bewertung]]
+id = "RUSTSEC-2026-0195"
+status = "nicht_betroffen"
+begruendung = "NsReader nur in citationberg (CSL-Stile) über typst; in ppc-docgen nicht erreichbar, kein fremdes XML."
+frist = "2027-03-31"

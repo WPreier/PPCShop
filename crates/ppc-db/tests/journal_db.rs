@@ -103,7 +103,7 @@ fn migration_ist_wiederholbar_und_protokolliert() {
     let mut d = db!();
     let lauf = migration::migrieren(&mut d.client).unwrap();
     assert!(lauf.angewendet.is_empty());
-    assert_eq!(lauf.schon_da, vec![1, 2, 3, 4, 5, 6, 7, 8]);
+    assert_eq!(lauf.schon_da, vec![1, 2, 3, 4, 5, 6, 7, 8, 9]);
     let n: i64 = d
         .client
         .query_one("SELECT count(*) FROM journal.typ", &[])
@@ -352,7 +352,8 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     let mut d = db!();
     let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde": "K-1"}));
     als_core_buchen(&mut d.client, &a).unwrap();
-    // 0008 bis 0002 sind leer und gehen zurück, 0001 nicht, weil das Journal Ereignisse hat.
+    // 0009 bis 0002 sind leer und gehen zurück, 0001 nicht, weil das Journal Ereignisse hat.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 9);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 8);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 7);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 6);
@@ -365,6 +366,7 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
 
     // Leere Datenbank: Rückbau und erneutes Anwenden gelingen (REL-Regel Kap. 36).
     let mut leer = db!();
+    assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 9);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 8);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 7);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 6);
@@ -384,7 +386,7 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     assert_eq!(n, 0);
     assert_eq!(
         migration::migrieren(&mut leer.client).unwrap().angewendet,
-        vec![1, 2, 3, 4, 5, 6, 7, 8]
+        vec![1, 2, 3, 4, 5, 6, 7, 8, 9]
     );
 }
 
@@ -420,7 +422,8 @@ fn compliance_ereignisse_aus_cradipa() {
     assert!(g.neu);
     // Gleicher Nachweis noch einmal: kein zweites Ereignis.
     assert!(!als_core_buchen(&mut d.client, &a).unwrap().neu);
-    // Mit Ereignissen dieser Typen verweigert 0006 den Rückbau (0008 und 0007 sind leer).
+    // Mit Ereignissen dieser Typen verweigert 0006 den Rückbau (0009 bis 0007 sind leer).
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 9);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 8);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 7);
     let e = migration::zuruecknehmen(&mut d.client).unwrap_err();

@@ -405,7 +405,8 @@ fn a25_a26_ablauf_mit_schutzregel() {
         ]
     );
 
-    // Mit Lagerregeln verweigert 0008 den Rückbau.
+    // Mit Lagerregeln verweigert 0008 (nach dem leeren 0009) den Rückbau.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 9);
     let e = migration::zuruecknehmen(&mut d.client).unwrap_err();
     assert!(e.to_string().contains("Rückbau von 0008 verweigert"), "{e}");
 }
