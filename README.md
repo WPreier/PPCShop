@@ -16,7 +16,7 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 | `ppc-journal` | `crates/ppc-journal` | Hash-Vertrag v1, kanonisches JSON (RFC 8785), Kettenprüfung, Merkle-Baum (RFC 9162) |
 | `ppc-verify` | `crates/ppc-verify` | unabhängiges Prüfprogramm für Journal und Siegel, **getrennt geschrieben**, ohne Abhängigkeit zu `ppc-journal`, Signaturprüfung mit RustCrypto |
 | `ppc-db` | `crates/ppc-db` | Migrationslauf mit Protokoll, Prüfsumme und Rückwärtsskript; Buchen über `journal.buchen()`; Journal-Export; Exporte und Admin-Aktionen (Stufen, IT-Ticket); TLS 1.3 mit X25519MLKEM768 zur Datenbank, gezählter Rückfall |
-| `ppc-core` | `crates/ppc-core` | Kerndienst; derzeit `migrieren`, `zuruecknehmen`, `journal-export`, `preise-berechnen`, `preisfristen` |
+| `ppc-core` | `crates/ppc-core` | Kerndienst; derzeit `migrieren`, `zuruecknehmen`, `journal-export`, `preise-berechnen`, `preisfristen`, `beleg-erzeugen`, `belege-archivieren` |
 | `ppc-siegel` | `crates/ppc-siegel` | Siegelformat v1, Schlüsselpaare je Zweck, Signatur Ed25519 + ML-DSA-65 (AWS-LC) |
 | `ppc-signer` | `crates/ppc-signer` | Signierdienst: signiert nur lückenlos anschließende Siegel, Protokoll; CLI für Schlüssel und Siegel |
 | `ppc-ledger` | `crates/ppc-ledger` | siegelt das Journal (Merkle-Wurzel der Belege), legt Siegel ab, schreibt `siegel-NNNNNN.json` und die Seite `/siegel/`, holt Zeitstempel, legt im WORM ab, bucht SIEGEL_VEROEFFENTLICHT |
@@ -30,26 +30,29 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 | `ppc-kompat` | `crates/ppc-kompat` | Merkmalsvorlagen und Regel-Engine der Kompatibilitätsprüfung (KOM-01, KOM-02) |
 | `ppc-aufgabe` | `crates/ppc-aufgabe` | Seite „Offene Punkte“: Typenkatalog, ein Punkt je Typ und Bezug, IT-Ticket-ID |
 | `ppc-lager` | `crates/ppc-lager` | Läger, Lagerorte, Bestand, Reservierungen, Umlagerung, Lagerregel, Verfügbarkeit K-07, Nachbestellvorschlag |
+| `ppc-docgen` | `crates/ppc-docgen` | Belege als PDF/A-3b mit Typst, E-Rechnung ebInterface 6.1 und Factur-X eingebettet, Peppol-UBL, EPC-QR, Ablage mit Hash im Journal und WORM ([docs/belege.md](docs/belege.md)) |
 
 | Ordner | Inhalt |
 |---|---|
-| `migrationen/` | SQL-Migrationen `NNNN_name.sql` mit Rückwärtsskript `NNNN_name.zurueck.sql` (0001 Journal, 0002 Siegel und Nummernkreise, 0003 Exporte und Admin-Aktionen, 0004 Belegnummer 6-stellig und Zahlungsreferenz, 0005 Zeitstempel, 0006 CRADiPa-Nachweise, 0007 Katalog, Einkauf, Preis, 0008 Läger, Merkmale, offene Punkte) |
+| `migrationen/` | SQL-Migrationen `NNNN_name.sql` mit Rückwärtsskript `NNNN_name.zurueck.sql` (0001 Journal, 0002 Siegel und Nummernkreise, 0003 Exporte und Admin-Aktionen, 0004 Belegnummer 6-stellig und Zahlungsreferenz, 0005 Zeitstempel, 0006 CRADiPa-Nachweise, 0007 Katalog, Einkauf, Preis, 0008 Läger, Merkmale, offene Punkte, 0009 Belege) |
 | `journal/vektoren-v1.json` | 20 feste Testvektoren des Hash-Vertrags (Kap. 40); alle Umsetzungen müssen sie bestehen |
 | `ci/` | alle Prüfungen als Skripte, unabhängig von GitHub (ADR-26) |
 | `betrieb/` | täglicher Siegellauf (`siegel-taeglich.sh`) mit systemd-Dienst und -Timer |
 | `oeffentlich/` | Transparenz- und CRA-Seite, Grundgerüst (`security.txt`); Shop-FAQ (`faq/`) |
 | `sicherheit/` | Bewertungen von Sicherheitsmeldungen, Audits ([Verfahren](docs/sicherheitsaudit.md), [SECURITY.md](SECURITY.md)) |
+| `vorlagen/` | Typst-Vorlage der Belege (`belege/beleg.typ`) und Schrift Source Sans 3 (`schriften/`) |
 | `docs/schnittstellen/` | Verträge SD-01 bis SD-03 zu Signierdienst, Zeitstempel und WORM |
 
 ## Bauen und prüfen
 
-Rust ab 1.88 (Edition 2024), kein `unsafe`, keine Gleitkommazahlen bei Beträgen (Clippy verbietet `float_arithmetic`).
+Rust ab 1.88 (Edition 2024; `ppc-docgen` und damit `ppc-core` wegen Typst ab 1.92), kein `unsafe`, keine Gleitkommazahlen bei Beträgen (Clippy verbietet `float_arithmetic`).
 
 ```sh
 ci/pruefen.sh          # Format, Clippy, Tests, Testvektoren mit ppc-verify, Geheimnissuche
 ci/db-test.sh          # Datenbank- und TLS-Tests gegen eine Wegwerf-PostgreSQL (ab 16) oder PPC_TEST_DATABASE_URL, dazu Rauchtest
 ci/sicherheitsbericht.sh # Sicherheitsbericht nach CRA (Ampel, Markdown + JSON), online auf dem Zweig sicherheitsberichte
 ci/sim-test.sh         # Siegellauf gegen die ShopTest-Simulatoren (SHOPTEST=../shoptest), mit Störungen
+ci/belege-pruefen.sh   # Belege: veraPDF PDF/A-3b, XML-Schema, Schematron EN 16931 und Peppol (Java, Maven)
 ci/cradipa-test.sh     # Vertrag SD-04 bis SD-07 gegen das echte CRADiPa (CRADIPA=../cradipa, fester Commit)
 ci/tls-zertifikate.sh  # Test-CA und Serverzertifikat für die TLS-Tests
 ci/lieferkette.sh      # cargo-deny, eingebettete SBOM (cargo auditable), CycloneDX
@@ -76,6 +79,7 @@ GitHub Actions (`.github/workflows/ci.yml`) ruft nur diese Skripte auf.
 | Teil | Lizenz |
 |---|---|
 | Programmcode (Rust, C#, Swift, Kotlin, JavaScript, Skripte) | [Apache-2.0](LICENSES/Apache-2.0.txt) (auch `LICENSE`) |
+| Schrift Source Sans 3 (`vorlagen/schriften/`) | [SIL OFL 1.1](vorlagen/schriften/LICENSE-SourceSans3.md) |
 | Dokumentation, CRA- und Transparenzseite (`oeffentlich/`), Rechtshinweise | [CC0 1.0](LICENSES/CC0-1.0.txt), gemeinfrei |
 
 Entscheidung von Wolfgang Preier am 6.12.2026 (ShopPlan, offener Punkt O-44).

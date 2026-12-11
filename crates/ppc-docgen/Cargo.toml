@@ -1,0 +1,35 @@
+[package]
+name = "ppc-docgen"
+description = "Belege von PPCShop: Rechnungsmodell beleg/1, Rechenprüfung, Pflichtangaben § 11 UStG, PDF/A-3b mit Typst, E-Rechnung ebInterface 6.1, Factur-X (CII EN 16931) und Peppol UBL, Ablage mit Hash im Journal (ShopPlan Kap. 12, 40)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+# Typst 0.15 braucht Rust 1.92 (der übrige Workspace 1.88).
+rust-version = "1.92"
+publish = false
+
+[dependencies]
+ppc-beleg.workspace = true
+ppc-db.workspace = true
+ppc-journal.workspace = true
+ppc-worm.workspace = true
+ppc-netz.workspace = true
+postgres.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+uuid.workspace = true
+jiff = { workspace = true, features = ["serde"] }
+typst = "0.15.1"
+typst-pdf = "0.15.1"
+typst-layout = "0.15.1"
+qrcodegen = "1.8"
+
+[dev-dependencies]
+lopdf = { version = "0.48", default-features = false }
+roxmltree = "0.20"
+
+[lints]
+workspace = true
