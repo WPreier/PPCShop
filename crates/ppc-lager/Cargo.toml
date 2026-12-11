@@ -1,0 +1,24 @@
+[package]
+name = "ppc-lager"
+description = "Läger von PPCShop: Lagerorte, Bestand, Reservierungen mit Ablauf, Umlagerung, Lagerregel je Artikel und Lager, Verfügbarkeit K-07, Nachbestellvorschlag (ShopPlan Kap. 05, 38, 47 G-04, 48 §3)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+ppc-preis.workspace = true
+ppc-db.workspace = true
+ppc-journal.workspace = true
+ppc-katalog.workspace = true
+ppc-aufgabe.workspace = true
+postgres.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+jiff.workspace = true
+
+[lints]
+workspace = true

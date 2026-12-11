@@ -1,5 +1,19 @@
 # Änderungen
 
+## 0.6.0 (11.12.2026)
+
+Wer: Claude im Auftrag von Wolfgang Preier („mach im Plan weiter“, 10.12.2026 23:38). Was: Modulwoche 4 zweiter Teil: Kompatibilitätsprüfung, Läger, offene Punkte (ShopPlan Kap. 05, 07, 38, 47 G-04, 48 §2 und §3).
+
+* Neues Crate `ppc-kompat` (ohne Datenbank): Merkmalsvorlagen für 14 Kategorien (SV-11) und Regel-Engine mit „passt“, „passt nicht“ oder „unbekannt“ samt Begründung: Sockel, Speichertyp, -bauform, -takt, Steckplätze, Höchstspeicher, Formfaktor, Grafikkartenlänge, Netzteilleistung (75 W Grundlast, 20 % Reserve), Laufwerksschächte, Anschlüsse (Thunderbolt ⊇ USB-C), Betriebssystem. KOM-01 und KOM-02.
+* Neues Crate `ppc-aufgabe`: Seite „Offene Punkte“ (Kap. 48 §2) mit dem Typenkatalog als Aufzählung, Nummern `OP-<Jahr>-<laufend>`, höchstens einem offenen Punkt je Typ und Bezug, Zurückstellen, Abschluss mit Dauer und IT-Ticket-ID, Warteschlange zum Ticketsystem.
+* Neues Crate `ppc-lager`: Lagerregel je Artikel und Lager (Mindestlager oder „extern genügt“), Verfügbarkeit K-07, Lagerorte, Bestand, Wareneingang (auch zu einer Bestellung), Bestandskorrektur und Lagerregel als Admin-Aktion Stufe 2, Umlagerung mit Transit (LAG-01), Reservierungen mit Ablauf und feste Zuordnungen (G-04), Fristenlauf, offener Punkt „Mindestlager unterschritten“ mit Nachbestellvorschlag, Bestätigung legt eine Lieferantenbestellung an (keine automatische Nachbestellung, O-101).
+* `ppc-katalog`: Art des Artikels (Ware, Dienstleistung, Abo, Paket), Kategorie und Merkmale (`kompat`), Ware nur mit Lagerregel für jedes Verkaufslager veröffentlichbar (Kap. 48 §3.1), offener Punkt „Preisfreigabe“ zu jedem Preisvorschlag (A-26) samt IT-Ticket-ID bei der Freigabe.
+* Migration 0008: Schemas `lager` und `aufgabe`, Tabelle `einkauf.bestellung`, Spalten `art`, `kategorie`, `merkmale` (GIN-Index) in `katalog.artikel`, Lager `pilgersdorf`; 4 neue Ereignistypen; kein DELETE; Rückbau nur ohne Lager-, Merkmals- und Aufgabendaten.
+* `ppc-core reservierungen-ablaufen`, `offene-punkte`, `aufgabentypen`; `preise-berechnen` frischt danach die Nachbestellvorschläge auf.
+* Tests: 14 neue Einheitentests, 4 neue Datenbanktests (K-07, RF-29, G-04, LAG-01, KOM-01/02, Mindestlager, Nachbestellung, Rechte), Preisfreigabe-Test prüft die offenen Punkte; Rauchtest erweitert.
+* Doku `docs/lager-kompat.md` mit Auslegungen (Netzteil-Reserve, Lieferspanne, Mindestlager-Punkt erst, wenn nicht schon bestellt).
+* Keine neuen externen Abhängigkeiten; Sicherheitsbericht GRÜN.
+
 ## 0.5.1 (10.12.2026)
 
 Wer: Claude im Auftrag von Wolfgang Preier (Entscheidung 10.12.2026, 22:21: „Die Rundung ist ok. Preissprung max. 20 % sonst muss eine manuelle Freigabe erfolgen.“). Was: Schutzregel.

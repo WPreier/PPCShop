@@ -92,7 +92,7 @@ ppc-core preise-berechnen <lieferant>       (Rolle ppc_core)
 
 * Abruf der Preislisten über HTTPS, SFTP und REST mit systemd-Timer je Lieferant und Rohdatei-Archiv; dafür braucht es die Zugänge und Formate der Distributoren (V-10). Heute liest `ppc-feed` eine Datei.
 * Weitere Formate: XML, JSON, EDIFACT PRICAT; der „zweite Feed“ aus dem Plan kommt mit dem echten Format des zweiten Distributors und dem virtuellen Distributor in ShopTest.
-* Kompatibilitätsmerkmale (KOM-01), Lieferzeit-Historie, Läger und Lagerorte (SV-16), Lagerregel je Artikel, Zusatzleistungen je Gruppe (SV-17).
+* Kompatibilitätsmerkmale (KOM-01), Läger und Lagerorte (SV-16), Lagerregel je Artikel: in 0.6.0 umgesetzt ([lager-kompat.md](lager-kompat.md)). Offen: Lieferzeit-Historie, Zusatzleistungen je Gruppe (SV-17).
 * Pflichtangaben-Felder (Warnhinweise, Energieetikett, Batterie usw.) kommen mit der Herstellerakte (H1) und gehen über `ppc-cradipa` an CRADiPa.
 * Offener Punkt mit IT-Ticket für jeden Vorschlag (Seite „Offene Punkte“, Kap. 48) kommt mit dem Aufgabenmodul; bis dahin steht der Vorschlag in `preis.vorschlag` und im Journal.
 * Umsatzsteuer je Bestimmungsland (OSS) für Privatkunden in der EU.

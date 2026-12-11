@@ -70,6 +70,12 @@ pub const MIGRATIONEN: &[Migration] = &[
         vorwaerts: include_str!("../../../migrationen/0007_katalog_preis.sql"),
         zurueck: include_str!("../../../migrationen/0007_katalog_preis.zurueck.sql"),
     },
+    Migration {
+        nummer: 8,
+        name: "lager_kompat_aufgaben",
+        vorwaerts: include_str!("../../../migrationen/0008_lager_kompat_aufgaben.sql"),
+        zurueck: include_str!("../../../migrationen/0008_lager_kompat_aufgaben.zurueck.sql"),
+    },
 ];
 
 /// Schlüssel der Advisory-Sperre für Migrationen ('PPCM').

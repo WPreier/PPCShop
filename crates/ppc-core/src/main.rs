@@ -9,6 +9,9 @@
 //! PPC_DATABASE_URL=postgres://… ppc-core journal-export > journal.jsonl
 //! PPC_DATABASE_URL=postgres://… ppc-core preise-berechnen <lieferant>
 //! PPC_DATABASE_URL=postgres://… ppc-core preisfristen
+//! PPC_DATABASE_URL=postgres://… ppc-core reservierungen-ablaufen
+//! PPC_DATABASE_URL=postgres://… ppc-core offene-punkte
+//! ppc-core aufgabentypen
 //! ppc-core --version
 //! ```
 //!
@@ -29,12 +32,21 @@ fn main() -> ExitCode {
             println!("ppc-core {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
-        "migrieren" | "zuruecknehmen" | "journal-export" | "preise-berechnen" | "preisfristen" => {
-            mit_datenbank(&befehl)
+        "aufgabentypen" => {
+            // Kap. 48 §2.4: die Tabelle im Plan wird aus dem Code erzeugt.
+            print!("{}", ppc_aufgabe::katalog_markdown());
+            ExitCode::SUCCESS
         }
+        "migrieren"
+        | "zuruecknehmen"
+        | "journal-export"
+        | "preise-berechnen"
+        | "preisfristen"
+        | "reservierungen-ablaufen"
+        | "offene-punkte" => mit_datenbank(&befehl),
         _ => {
             eprintln!(
-                "Aufruf: ppc-core migrieren | zuruecknehmen | journal-export | preise-berechnen <lieferant> | preisfristen | --version"
+                "Aufruf: ppc-core migrieren | zuruecknehmen | journal-export | preise-berechnen <lieferant> | preisfristen | reservierungen-ablaufen | offene-punkte | aufgabentypen | --version"
             );
             ExitCode::from(2)
         }
@@ -53,7 +65,10 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    if befehl == "preise-berechnen" || befehl == "preisfristen" {
+    if matches!(
+        befehl,
+        "preise-berechnen" | "preisfristen" | "reservierungen-ablaufen" | "offene-punkte"
+    ) {
         return preise(&mut c, befehl);
     }
     if befehl == "journal-export" {
@@ -101,7 +116,26 @@ fn preise(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
         .transaction()
         .map_err(|e| e.to_string())
         .and_then(|mut tx| {
-            let text = if befehl == "preisfristen" {
+            let text = if befehl == "reservierungen-ablaufen" {
+                // G-04: Fristenlauf für Reservierungen (systemd-Timer, jede Minute).
+                let frei = ppc_lager::db::reservierungen_ablaufen(&mut tx, &z)?;
+                format!("{} Reservierungen abgelaufen und frei", frei.len())
+            } else if befehl == "offene-punkte" {
+                ppc_aufgabe::offene(&mut tx)?
+                    .iter()
+                    .map(|p| {
+                        format!(
+                            "{} [{}] {} {}: {}",
+                            p.nummer,
+                            p.prioritaet.als_text(),
+                            p.typ.als_text(),
+                            p.bezug,
+                            p.satz
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            } else if befehl == "preisfristen" {
                 let gesperrt = db::fristen_pruefen(&mut tx, &z)?;
                 format!(
                     "{} Artikel vorübergehend nicht bestellbar: {gesperrt:?}",
@@ -110,6 +144,10 @@ fn preise(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
             } else {
                 let l = lieferant.ok_or("Aufruf: ppc-core preise-berechnen <lieferant>")?;
                 let e = db::preise_berechnen_lieferant(&mut tx, &l, &Default::default(), &z)?;
+                // Neue Lieferantenlage: Nachbestellvorschläge auffrischen (Kap. 48 §3.3).
+                for (nr, _) in &e {
+                    ppc_lager::db::mindestlager_pruefen(&mut tx, nr, &z)?;
+                }
                 e.iter()
                     .map(|(nr, x)| format!("{nr}: {x:?}"))
                     .collect::<Vec<_>>()

@@ -1,0 +1,16 @@
+[package]
+name = "ppc-kompat"
+description = "Kompatibilitätsprüfung von PPCShop: Merkmalsvorlagen je Kategorie und Regel-Engine mit Ergebnis passt, passt nicht oder unbekannt samt Begründung (ShopPlan Kap. 07, KOM-01, KOM-02). Ohne Datenbank"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

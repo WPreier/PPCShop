@@ -7,7 +7,9 @@
 //!   aus den Bytes erkannt, inhaltsadressiert,
 //! * [`feed`]: Preislisten der Distributoren (CSV mit Format je Lieferant)
 //!   mit Plausibilitätsprüfung,
-//! * [`db`]: die Abläufe mit Datenbank und Journal (Migration 0007).
+//! * [`db`]: die Abläufe mit Datenbank und Journal (Migration 0007),
+//! * [`kompat`]: Kategorie, Merkmale und Kompatibilitätsprüfung mit der
+//!   Datenbank (Migration 0008, Regeln in `ppc-kompat`).
 //!
 //! Die Rechenregeln selbst stehen in `ppc-preis`; die GTIN-Prüfung und der
 //! Datenumschlag für CRADiPa in `ppc-cradipa`.
@@ -15,4 +17,5 @@
 pub mod artikel;
 pub mod db;
 pub mod feed;
+pub mod kompat;
 pub mod medien;
