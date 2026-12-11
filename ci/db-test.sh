@@ -48,6 +48,7 @@ cargo test --locked -p ppc-db --test journal_db --test tls_db -- --test-threads=
 cargo test --locked -p ppc-ledger --test siegel_db -- --test-threads=4 "$@"
 cargo test --locked -p ppc-katalog --test katalog_db -- --test-threads=4 --nocapture "$@"
 cargo test --locked -p ppc-lager --test lager_db -- --test-threads=4 "$@"
+cargo test --locked -p ppc-admin --test admin_db -- --test-threads=4 "$@"
 
 # Rauchtest der Programme (nur mit der Wegwerf-Instanz über den Unix-Socket):
 # ppc-core migrieren → buchen → journal-export → ppc-verify kette → siegeln → ppc-verify siegel.
@@ -56,6 +57,10 @@ if [[ -n "${TMP:-}" ]]; then
   export PPC_DATABASE_URL="host=$TMP port=$PORT user=postgres dbname=ppc_rauch"
   cargo run --locked -q -p ppc-core -- migrieren
   cargo run --locked -q -p ppc-core -- migrieren | grep -q "angewendet \[\]"
+  # Erstzugang der Admin-API über die Konsole (ppc-admin einrichten), zweiter Aufruf
+  # ohne Passkey nimmt dasselbe Konto (neuer Code).
+  cargo run --locked -q -p ppc-admin -- einrichten wolfgang "Rauchtest" | grep -q "Einrichtungscode"
+  cargo run --locked -q -p ppc-admin -- --version
   psql -h "$TMP" -p "$PORT" -U postgres -d ppc_rauch -q -v ON_ERROR_STOP=1 -c \
     "SET ROLE ppc_core; SELECT * FROM journal.buchen(gen_random_uuid(), 'KUNDE_ANGELEGT', 1::smallint, current_date, 'rauchtest', convert_to('{\"kunde\":\"K-1\"}', 'UTF8'));" >/dev/null
   cargo run --locked -q -p ppc-core -- journal-export > "$TMP/journal.jsonl"

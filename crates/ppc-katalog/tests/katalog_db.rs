@@ -406,6 +406,8 @@ fn a25_a26_ablauf_mit_schutzregel() {
     );
 
     // Mit Lagerregeln verweigert 0008 den Rückbau.
+    // 0010 (Admin-Zugang) ist leer und geht zuerst zurück.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 10);
     let e = migration::zuruecknehmen(&mut d.client).unwrap_err();
     assert!(e.to_string().contains("Rückbau von 0008 verweigert"), "{e}");
 }

@@ -918,6 +918,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "ppc-admin"
+version = "0.6.0"
+dependencies = [
+ "aws-lc-rs",
+ "hex",
+ "jiff",
+ "postgres",
+ "ppc-db",
+ "ppc-journal",
+ "ppc-netz",
+ "ppc-signer",
+ "ppc-uhr",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tiny_http",
+ "uuid",
+]
+
+[[package]]
 name = "ppc-aufgabe"
 version = "0.6.0"
 dependencies = [

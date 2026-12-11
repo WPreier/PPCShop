@@ -1,5 +1,17 @@
 # Änderungen
 
+## Unveröffentlicht: AP-3 Admin-API Kern (Version wird beim Merge vergeben)
+
+Wer: Claude im Auftrag von Wolfgang Preier (Freigabe der Arbeitspakete AP-0 bis AP-9 am 11.12.2026, 23:07; WebAuthn-Grundlage „Eigene Prüfung auf aws-lc-rs“ am 11.12.2026, 23:21). Wann: 11./12.12.2026. Was: Modulwoche 5, Teil a (ShopPlan Kap. 13, 14, 41 §4 / O-82, 48 §2.3, O-30).
+
+* Neues Crate und Programm `ppc-admin`: Anmeldung mit Passkey (WebAuthn Level 3, ES256/EdDSA/RS256, UV Pflicht, Zählerprüfung), eigene schmale Prüfung auf AWS-LC mit strengem CBOR-Leser; Sitzungen (Leerlauf 30 min, höchstens 12 h, Token nur als SHA-256 gespeichert); vier Admin-Stufen mit höchster Stufe je Konto; Stufe 3 mit Einzelbestätigung (an Pfad und Körper gebunden) oder Freigabesitzung 15 min; Stufe 4 als Vorgang mit Anzeige am zweiten Gerät, Hardware-Schlüssel und 24 h Wartezeit; nur Büronetz; Maschinenzugriff mit Protokoll v1 (`PPC-ADMIN-v1`) nur lesend; Sperre nach 5 Fehlversuchen; jede schreibende Aktion als ADMIN_AKTION mit Grund und IT-Ticket-ID.
+* Erstzugang `ppc-admin einrichten <konto> <name>` über die Server-Konsole, nur solange kein gültiger Passkey existiert.
+* Migration 0010 (reserviert für AP-3): Schema `admin` (Konten, Passkeys, Einrichtungscodes, Sitzungen, Challenges, Vorgänge, Mitteilungen, Anmeldeprotokoll), Ereignistyp `ADMIN_PASSKEY_REGISTRIERT`, Bestätigung `server_konsole` in `journal.admin_aktion` nur für `admin.einrichten`; kein DELETE; Rückbau nur ohne Konten. 0009 bleibt für AP-2 frei.
+* `ppc-db`: `Bestaetigung::ServerKonsole`.
+* Tests: 11 Einheitentests (CBOR nach RFC 8949, base64url, WebAuthn, Netze, Stufen, Zufallseingaben), Datenbanktest ADM-01 mit Software-Authenticator, Rechte von `ppc_verify`; Rauchtest `ppc-admin einrichten`; bestehende Rückbau-Tests um 0010 ergänzt.
+* Doku `docs/admin-api.md` mit OpenAPI und sieben Auslegungen A-ADM-01 bis A-ADM-07 zur Bestätigung (u. a. keine MDS3-Prüfung der Attestierung, TLS vor dem Dienst noch offen).
+* Keine neuen externen Abhängigkeiten (`cargo deny` grün).
+
 ## 0.6.0 (11.12.2026)
 
 Wer: Claude im Auftrag von Wolfgang Preier („mach im Plan weiter“, 10.12.2026 23:38). Was: Modulwoche 4 zweiter Teil: Kompatibilitätsprüfung, Läger, offene Punkte (ShopPlan Kap. 05, 07, 38, 47 G-04, 48 §2 und §3).
