@@ -19,6 +19,7 @@ members = [
     "crates/ppc-kompat",
     "crates/ppc-aufgabe",
     "crates/ppc-lager",
+    "crates/ppc-admin",
 
 ]
 
@@ -68,6 +69,7 @@ ppc-katalog = { path = "crates/ppc-katalog" }
 ppc-kompat = { path = "crates/ppc-kompat" }
 ppc-aufgabe = { path = "crates/ppc-aufgabe" }
 ppc-lager = { path = "crates/ppc-lager" }
+ppc-admin = { path = "crates/ppc-admin" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -8,7 +8,7 @@ Simulatoren für Bank und Paketdienst: Repository [ShopTest](https://github.com/
 ## Stand
 
 **Version 0.6.0. Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise mit Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite `/siegel/`, Zeitstempel, WORM und Signierdienst; echte Anbieter noch offen, geprüft gegen die ShopTest-Simulatoren). Dazu die Anbindung von CRADiPa (`ppc-cradipa`, Vertrag SD-04 bis SD-09, getestet gegen das echte CRADiPa) und Modulwoche 4 Katalog und Preise (Artikel mit bis zu 10 Bildern und einer 3D-Ansicht, Preislisten der Distributoren, Kalkulation, Schutzregeln, Freigabe) mit Kompatibilitätsprüfung, Lägern, Verfügbarkeit K-07 und der Seite „Offene Punkte“.**
-Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). Befund zu `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Täglicher Siegellauf: [docs/betrieb-siegel.md](docs/betrieb-siegel.md). Katalog und Preise: [docs/katalog-preis.md](docs/katalog-preis.md). Läger, Kompatibilität, offene Punkte: [docs/lager-kompat.md](docs/lager-kompat.md).
+Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). Befund zu `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Täglicher Siegellauf: [docs/betrieb-siegel.md](docs/betrieb-siegel.md). Katalog und Preise: [docs/katalog-preis.md](docs/katalog-preis.md). Läger, Kompatibilität, offene Punkte: [docs/lager-kompat.md](docs/lager-kompat.md). Admin-API: [docs/admin-api.md](docs/admin-api.md).
 
 | Crate | Pfad | Zweck |
 |---|---|---|
@@ -30,6 +30,7 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 | `ppc-kompat` | `crates/ppc-kompat` | Merkmalsvorlagen und Regel-Engine der Kompatibilitätsprüfung (KOM-01, KOM-02) |
 | `ppc-aufgabe` | `crates/ppc-aufgabe` | Seite „Offene Punkte“: Typenkatalog, ein Punkt je Typ und Bezug, IT-Ticket-ID |
 | `ppc-lager` | `crates/ppc-lager` | Läger, Lagerorte, Bestand, Reservierungen, Umlagerung, Lagerregel, Verfügbarkeit K-07, Nachbestellvorschlag |
+| `ppc-admin` | `crates/ppc-admin` | Admin-API: Passkey-Anmeldung (WebAuthn), vier Admin-Stufen, Sitzungen, Vorgänge der Stufe 4, nur Büronetz |
 
 | Ordner | Inhalt |
 |---|---|
