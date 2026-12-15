@@ -1,16 +1,16 @@
 {
   "format": "ppc-sicherheitsbericht/1",
   "produkt": "PPCShop",
-  "version": "0.6.0",
-  "commit": "5c73d6d2a07c9aaa2a4f45232225654e72bb03a7",
-  "erstellt": "2026-12-14T20:55:50Z",
+  "version": "0.7.0",
+  "commit": "acd76b44e1660baac51b5afc9338766a2475a4aa",
+  "erstellt": "2026-12-15T22:38:38Z",
   "ampel": "GRÜN",
   "werkzeuge": {
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "cargo-deny": "cargo-deny 0.22.3"
   },
   "komponenten": {
-    "eigene": 18,
+    "eigene": 19,
     "fremde": 187
   },
   "lizenzen_ok": true,
