@@ -32,5 +32,5 @@ find crates -name 'sbom.json' -exec sh -c 'cp "$1" "'"$AUS"'/$(basename "$(dirna
 find crates -name 'sbom.json' -delete
 
 echo "== Prüfsummen der Programme =="
-( cd target/release && sha256sum ppc-core ppc-ledger ppc-signer ppc-verify ) | tee "$AUS/SHA256SUMS"
+( cd target/release && sha256sum ppc-core ppc-ledger ppc-signer ppc-verify ppc-admin ) | tee "$AUS/SHA256SUMS"
 echo "SBOMs und Prüfsummen in $AUS"

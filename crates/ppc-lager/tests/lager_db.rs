@@ -460,6 +460,8 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
     ppc_journal::kette::pruefen_ganz(&kette).unwrap();
 
     // Mit Lagerdaten verweigert 0008 den Rückbau.
+    // 0010 (Admin-Zugang) ist leer und geht zuerst zurück.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 10);
     let e = migration::zuruecknehmen(&mut d.client).unwrap_err();
     assert!(e.to_string().contains("Rückbau von 0008 verweigert"), "{e}");
 }
