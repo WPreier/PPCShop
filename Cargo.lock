@@ -919,7 +919,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-admin"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "aws-lc-rs",
  "hex",
@@ -939,7 +939,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-aufgabe"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "jiff",
  "postgres",
@@ -952,11 +952,11 @@ dependencies = [
 
 [[package]]
 name = "ppc-beleg"
-version = "0.6.0"
+version = "0.7.0"
 
 [[package]]
 name = "ppc-core"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "ppc-aufgabe",
  "ppc-db",
@@ -966,7 +966,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-cradipa"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "hex",
  "jiff",
@@ -982,7 +982,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-db"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "hex",
  "jiff",
@@ -1001,7 +1001,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-journal"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "hex",
  "jiff",
@@ -1013,7 +1013,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-katalog"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "csv",
  "hex",
@@ -1033,7 +1033,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-kompat"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1041,7 +1041,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-lager"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "jiff",
  "postgres",
@@ -1057,7 +1057,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-ledger"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "hex",
  "jiff",
@@ -1077,7 +1077,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-netz"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "rustls",
  "ureq",
@@ -1085,7 +1085,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-preis"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "jiff",
  "serde",
@@ -1093,7 +1093,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-siegel"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "aws-lc-rs",
  "hex",
@@ -1105,7 +1105,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-signer"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "hex",
  "hmac 0.12.1",
@@ -1120,14 +1120,14 @@ dependencies = [
 
 [[package]]
 name = "ppc-uhr"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "jiff",
 ]
 
 [[package]]
 name = "ppc-verify"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "ed25519-dalek",
  "hex",
@@ -1139,7 +1139,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-worm"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "hex",
  "hmac 0.12.1",
@@ -1150,7 +1150,7 @@ dependencies = [
 
 [[package]]
 name = "ppc-zeitstempel"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "aws-lc-rs",
  "cmpv2",
