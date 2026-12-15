@@ -1,6 +1,6 @@
 # Belege (ppc-docgen)
 
-Modulwoche 3, Arbeitspaket AP-2 (ShopPlan Kap. 08, 12, 17, 40; Tests BEL-01 bis BEL-07). Umsetzung: `crates/ppc-docgen`, Vorlage `vorlagen/belege/beleg.typ`, Migration 0009, Prüfung `ci/belege-pruefen.sh`.
+Modulwoche 3, Arbeitspaket AP-2 (ShopPlan Kap. 08, 12, 17, 40; Tests BEL-01, BEL-02, BEL-06, Vorstufe BEL-07/08). Umsetzung: `crates/ppc-docgen`, Vorlage `vorlagen/belege/beleg.typ`, Migration 0009, Prüfung `ci/belege-pruefen.sh`.
 
 ## Ablauf
 
@@ -68,13 +68,13 @@ ci/belege-pruefen.sh                                                # veraPDF, X
 
 | Szenario | Test |
 |---|---|
-| BEL-01 Nummern lückenlos und eindeutig, auch parallel | `belege_db::bel_01_parallele_rechnungen_lueckenlos_und_eindeutig` (50 Threads) |
-| BEL-02 jede Belegart als PDF/A-3 mit Hash im Journal | `belege::bel_02_alle_belegarten_entstehen_als_pdf_a3`, `belege_db::bel_02_…`, veraPDF in CI |
-| BEL-03 Pflichtangaben | `belege::pflichtangaben_fehlen_kein_beleg`, `belege_db::pflichtmangel_verbraucht_keine_nummer` |
-| BEL-04 Steuer und Rundung | `belege::steuer_je_satz_und_rundung`, `skonto_und_vorauszahlung`, Einheitentests in `rechnen` |
-| BEL-05 Unveränderlichkeit und Nachprüfung | `belege_db::belege_sind_unveraenderlich`, `gleiche_daten_gleiche_bytes` |
-| BEL-06 E-Rechnung ebInterface/CII, PDF und XML gleich | `belege::bel_06_…`, XSD ebInterface 6.1 und CII, Schematron EN 16931 in CI |
-| BEL-07 Peppol UBL | `belege::bel_07_…`, XSD UBL 2.1, Schematron EN 16931 + Peppol BIS 3 in CI |
+| BEL-01 Rechnungsnummern lückenlos und eindeutig bei 50 parallelen Bestellungen | `belege_db::bel_01_parallele_rechnungen_lueckenlos_und_eindeutig` (50 Threads) |
+| BEL-02 Rechnung: PDF/A gültig, Pflichtangaben § 11 UStG, im WORM-Archiv, Hash im Journal | `belege::bel_02_alle_belegarten_entstehen_als_pdf_a3`, `belege_db::bel_02_…`, `pflichtangaben_fehlen_kein_beleg`, `pflichtmangel_verbraucht_keine_nummer`, veraPDF in CI, WORM im Simulatortest |
+| BEL-03 bis BEL-05 (Mails, Papierausnahme) | offen, kommen mit dem Mailversand (M-Con) |
+| BEL-06 E-Rechnung an Firmenkunden: Factur-X und ebInterface eingebettet, Inhalt gleich dem sichtbaren PDF | `belege::bel_06_…`, XSD ebInterface 6.1 und CII, Schematron EN 16931 in CI |
+| BEL-07, BEL-08 Peppol (Bund, ecosio) | Vorstufe: UBL wird erzeugt und gegen Schema, EN 16931 und Peppol BIS 3 geprüft (`belege::bel_07_…`, CI); Übermittlung über ecosio offen |
+
+Zusätzlich ohne eigene Szenarionummer: Steuer und Rundung (`steuer_je_satz_und_rundung`, `skonto_und_vorauszahlung`, Einheitentests in `rechnen`), Unveränderlichkeit und Nachprüfung (`belege_sind_unveraenderlich`, `gleiche_daten_gleiche_bytes`), Mahnstufen, ig. Lieferung.
 
 Die CI (Job `belege`) holt veraPDF 1.28, Saxon-HE 12, die Schemas und die Regeln (EN 16931 1.3.17, OpenPeppol 2026.11) in festen Fassungen aus Maven Central (`ci/belege/pom.xml`). Ein Gegentest (falscher Zahlbetrag) muss von BR-CO-16 erkannt werden. Die Beispielbelege liegen danach als CI-Artefakt `belege` bereit.
 
@@ -88,7 +88,7 @@ Alle zehn Auslegungen hat Wolfgang Preier am 16.12.2026 um 00:52 bestätigt.
 4. **UID des Empfängers** ab 10.000 € brutto Pflicht (§ 11 Abs. 1 Z 2 UStG) und immer bei ig. Lieferung und Reverse Charge. Steuerfreie Umsätze (Kategorie E) erst mit Befreiungsgrund im Modell.
 5. **Mahnung:** Mahnspesen und Zinsen ohne Umsatzsteuer (Schadenersatz). Stufe 1 heißt „Zahlungserinnerung“, ab Stufe 2 „Mahnung“.
 6. **Peppol:** UBL nur, wenn ein Bestellzeichen des Kunden (BuyerReference) und ein Peppol- oder E-Mail-Endpunkt bekannt sind; UBL wird nicht eingebettet, nur CII und ebInterface.
-7. **Szenarien BEL-03 bis BEL-05:** Der Plan nennt nur BEL-01, -06 und -07 genau; die Zuordnung oben ist ein Vorschlag.
+7. **Szenarien BEL-03 bis BEL-05:** Die ursprüngliche Zuordnung war falsch begründet: ShopPlan `tests/szenarien.md` legt BEL-03 bis BEL-05 schon fest (Mails, Papierausnahme). Berichtigt am 16.12.2026: Die Szenarionummern bleiben wie im Plan, die Prüfungen von Pflichtangaben, Steuer und Unveränderlichkeit stehen ohne eigene Nummer bei BEL-02 bzw. als Zusatz (Tabelle „Tests“).
 8. **Rust 1.92** für `ppc-docgen` und damit für `ppc-core` (Typst 0.15 braucht das); die anderen Crates bleiben bei 1.88. Die CI baut ohnehin mit der aktuellen stabilen Fassung.
 9. **Beispieldaten:** echte Firmenangaben von PPC, aber eine Beispiel-IBAN (AT61 1904 3002 3457 3201) und erfundene Kunden. Die echte Bankverbindung kommt aus der Konfiguration.
 10. **Sicherheitsmeldungen:** Zwei Meldungen zu `quick-xml` (RUSTSEC-2026-0194/0195) kommen über Typst → hayagriva → citationberg. Literaturverzeichnisse und CSL-Dateien nutzt die Vorlage nicht und es kommen keine fremden XML-Dateien in Typst, deshalb „nicht betroffen“, Nachprüfung bis 31.3.2027 (`sicherheit/bewertungen.toml`).

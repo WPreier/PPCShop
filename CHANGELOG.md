@@ -6,6 +6,7 @@ Wer: Claude im Auftrag von Wolfgang Preier (Bestätigung 16.12.2026, 00:52: alle
 
 * `docs/belege.md`: Auslegungen 1 bis 10 als bestätigt gekennzeichnet (Gestaltung mit Wortmarke, Farbe und Schrift; eigene Ereignistypen; Zahlungsreferenz auf jedem Beleg; UID-Grenze; Mahnstufen; Peppol; BEL-03 bis BEL-05; Rust 1.92; Beispieldaten; quick-xml-Bewertung).
 * `docs/admin-api.md`: Auslegungen A-ADM-01 bis A-ADM-07 als bestätigt gekennzeichnet.
+* `docs/belege.md`, Tests: Zuordnung der Szenarien berichtigt. ShopPlan legt BEL-03 bis BEL-05 schon als Mail-Szenarien fest; sie bleiben offen bis zum Mailversand, BEL-07/08 (Peppol über ecosio) sind nur als Vorstufe (UBL erzeugt und geprüft) gebaut. Auslegung 7 entsprechend berichtigt.
 * `docs/stufe-0.md`: Modulwoche 3 (Belege) als gebaut in 0.8.0 eingetragen, Bestätigungen vermerkt.
 
 ## 0.8.0 (15.12.2026): AP-2 Belege
