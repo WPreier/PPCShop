@@ -78,7 +78,9 @@ ci/belege-pruefen.sh                                                # veraPDF, X
 
 Die CI (Job `belege`) holt veraPDF 1.28, Saxon-HE 12, die Schemas und die Regeln (EN 16931 1.3.17, OpenPeppol 2026.11) in festen Fassungen aus Maven Central (`ci/belege/pom.xml`). Ein Gegentest (falscher Zahlbetrag) muss von BR-CO-16 erkannt werden. Die Beispielbelege liegen danach als CI-Artefakt `belege` bereit.
 
-## Auslegungen (zur Bestätigung durch Wolfgang)
+## Auslegungen (bestätigt)
+
+Alle zehn Auslegungen hat Wolfgang Preier am 16.12.2026 um 00:52 bestätigt.
 
 1. **Gestaltung:** Statt eines Logos steht oben rechts die Wortmarke „PPC“ mit „Penguin Power Communication“. Eine Logo-Datei liegt nicht im Repository und kann später ersetzt werden. Akzentfarbe Dunkelblau `#1f4e79`, Schrift Source Sans 3 (OFL 1.1, im Programm eingebettet), Anschriftfeld nach DIN 5008 (Fensterkuvert), Fußzeile mit Firmenangaben, Bank und UID in drei Spalten.
 2. **Ereignistypen:** Statt eines gemeinsamen BELEG_ERSTELLT hat jede Belegart ihr eigenes Ereignis (die vier aus Migration 0001 plus zwei neue). So bleibt der Typenkatalog eindeutig für die Prüfung.

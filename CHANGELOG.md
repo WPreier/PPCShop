@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.8.1 (16.12.2026): Auslegungen bestätigt
+
+Wer: Claude im Auftrag von Wolfgang Preier (Bestätigung 16.12.2026, 00:52: alle zehn Auslegungen der Belege und A-ADM-01 bis A-ADM-07 „ok“, „Plan bitte nachziehen, alles dokumentieren“). Was: nur Doku, kein Code geändert.
+
+* `docs/belege.md`: Auslegungen 1 bis 10 als bestätigt gekennzeichnet (Gestaltung mit Wortmarke, Farbe und Schrift; eigene Ereignistypen; Zahlungsreferenz auf jedem Beleg; UID-Grenze; Mahnstufen; Peppol; BEL-03 bis BEL-05; Rust 1.92; Beispieldaten; quick-xml-Bewertung).
+* `docs/admin-api.md`: Auslegungen A-ADM-01 bis A-ADM-07 als bestätigt gekennzeichnet.
+
 ## 0.8.0 (15.12.2026): AP-2 Belege
 
 Wer: Claude im Auftrag von Wolfgang Preier (Freigabe der Arbeitspakete AP-0 bis AP-9, 11.12.2026 23:07; Merge freigegeben 15.12.2026 23:33). Was: Arbeitspaket AP-2, Modulwoche 3 Belege (ShopPlan Kap. 08, 12, 17, 40; BEL-01 bis BEL-07).
