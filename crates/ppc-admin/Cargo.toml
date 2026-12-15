@@ -1,0 +1,30 @@
+[package]
+name = "ppc-admin"
+description = "Admin-API von PPCShop: Anmeldung mit Passkey (WebAuthn), vier Admin-Stufen, Sitzungen, Vorgänge der Stufe 4, nur Büronetz (ShopPlan Kap. 13, 41 §4, O-30, O-82)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+ppc-db.workspace = true
+ppc-journal.workspace = true
+ppc-signer.workspace = true
+ppc-uhr.workspace = true
+aws-lc-rs.workspace = true
+postgres.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+uuid.workspace = true
+jiff.workspace = true
+tiny_http.workspace = true
+
+[dev-dependencies]
+ppc-netz.workspace = true
+
+[lints]
+workspace = true

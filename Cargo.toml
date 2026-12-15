@@ -20,11 +20,12 @@ members = [
     "crates/ppc-aufgabe",
     "crates/ppc-lager",
     "crates/ppc-docgen",
+    "crates/ppc-admin",
 
 ]
 
 [workspace.package]
-version = "0.6.0"
+version = "0.8.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/WPreier/PPCShop"
@@ -70,6 +71,7 @@ ppc-kompat = { path = "crates/ppc-kompat" }
 ppc-aufgabe = { path = "crates/ppc-aufgabe" }
 ppc-lager = { path = "crates/ppc-lager" }
 ppc-docgen = { path = "crates/ppc-docgen" }
+ppc-admin = { path = "crates/ppc-admin" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

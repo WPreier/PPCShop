@@ -1,0 +1,787 @@
+//! ADM-01: Anmeldung mit Passkey, vier Admin-Stufen, Ablehnungen (Migration
+//! 0010; ShopPlan Kap. 13, 41 §4, O-30, O-82).
+//!
+//! Ein Software-Authenticator (ES256 und Ed25519 über AWS-LC) spielt Windows
+//! Hello bzw. den FIDO2-Schlüssel. Braucht `PPC_TEST_DATABASE_URL`
+//! (Superuser), sonst übersprungen; mit `PPC_DB_PFLICHT=1` Pflicht.
+
+#![allow(clippy::unwrap_used)]
+
+use std::net::IpAddr;
+use std::sync::Arc;
+
+use aws_lc_rs::rand::SystemRandom;
+use aws_lc_rs::signature::{self, EcdsaKeyPair, Ed25519KeyPair, KeyPair};
+use jiff::{SignedDuration, Timestamp};
+use postgres::{Client, NoTls};
+use ppc_admin::b64;
+use ppc_admin::cbor::{Wert, schreiben};
+use ppc_admin::dienst::{self, Anfrage, Antwort, Dienst, Einstellung, Maschine, PROTOKOLL_ADMIN};
+use ppc_admin::netz::Netz;
+use ppc_admin::webauthn::Partei;
+use ppc_db::migration;
+use ppc_signer::protokoll as hmac_v1;
+use ppc_uhr::{TestUhr, Uhr};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use uuid::Uuid;
+
+const RP: &str = "admin.ppcshop.online";
+const ORIGIN: &str = "https://admin.ppcshop.online";
+const BUERO: &str = "10.0.10.20";
+
+struct Geteilt(Arc<TestUhr>);
+impl Uhr for Geteilt {
+    fn jetzt(&self) -> Timestamp {
+        self.0.jetzt()
+    }
+}
+
+enum Schluessel {
+    Es(EcdsaKeyPair),
+    Ed(Ed25519KeyPair),
+}
+
+/// Software-Authenticator.
+struct Authenticator {
+    cred: Vec<u8>,
+    k: Schluessel,
+    zaehler: u32,
+    synchron: bool,
+}
+
+impl Authenticator {
+    fn es256(synchron: bool) -> Self {
+        let rng = SystemRandom::new();
+        let pkcs8 =
+            EcdsaKeyPair::generate_pkcs8(&signature::ECDSA_P256_SHA256_ASN1_SIGNING, &rng).unwrap();
+        let k =
+            EcdsaKeyPair::from_pkcs8(&signature::ECDSA_P256_SHA256_ASN1_SIGNING, pkcs8.as_ref())
+                .unwrap();
+        Self {
+            cred: Uuid::new_v4().as_bytes().repeat(2),
+            k: Schluessel::Es(k),
+            zaehler: 0,
+            synchron,
+        }
+    }
+
+    fn ed25519() -> Self {
+        let k = Ed25519KeyPair::generate().unwrap();
+        Self {
+            cred: Uuid::new_v4().as_bytes().to_vec(),
+            k: Schluessel::Ed(k),
+            zaehler: 1,
+            synchron: false,
+        }
+    }
+
+    fn cose(&self) -> Vec<u8> {
+        let z = Wert::Zahl;
+        let w = match &self.k {
+            Schluessel::Es(k) => {
+                let p = k.public_key().as_ref();
+                Wert::Tabelle(vec![
+                    (z(1), z(2)),
+                    (z(3), z(-7)),
+                    (z(-1), z(1)),
+                    (z(-2), Wert::Bytes(p[1..33].to_vec())),
+                    (z(-3), Wert::Bytes(p[33..65].to_vec())),
+                ])
+            }
+            Schluessel::Ed(k) => Wert::Tabelle(vec![
+                (z(1), z(1)),
+                (z(3), z(-8)),
+                (z(-1), z(6)),
+                (z(-2), Wert::Bytes(k.public_key().as_ref().to_vec())),
+            ]),
+        };
+        schreiben::bytes(&w)
+    }
+
+    fn auth_daten(&self, at: bool) -> Vec<u8> {
+        let mut d = Sha256::digest(RP).to_vec();
+        let mut flags = 0x01 | 0x04;
+        if self.synchron {
+            flags |= 0x08 | 0x10;
+        }
+        if at {
+            flags |= 0x40;
+        }
+        d.push(flags);
+        d.extend(self.zaehler.to_be_bytes());
+        if at {
+            d.extend([0xaa; 16]);
+            d.extend((self.cred.len() as u16).to_be_bytes());
+            d.extend(&self.cred);
+            d.extend(self.cose());
+        }
+        d
+    }
+
+    fn client_data(typ: &str, challenge: &str) -> Vec<u8> {
+        json!({"type": typ, "challenge": challenge, "origin": ORIGIN, "crossOrigin": false})
+            .to_string()
+            .into_bytes()
+    }
+
+    /// Antwort auf `registrierung/start`.
+    fn registrieren(&self, optionen: &Value, bezeichnung: &str) -> Value {
+        let ch = optionen["publicKey"]["challenge"].as_str().unwrap();
+        let att = Wert::Tabelle(vec![
+            (Wert::Text("fmt".into()), Wert::Text("none".into())),
+            (Wert::Text("attStmt".into()), Wert::Tabelle(vec![])),
+            (
+                Wert::Text("authData".into()),
+                Wert::Bytes(self.auth_daten(true)),
+            ),
+        ]);
+        json!({
+            "challenge_id": optionen["challenge_id"],
+            "client_data_json": b64::encode(&Self::client_data("webauthn.create", ch)),
+            "attestation_object": b64::encode(&schreiben::bytes(&att)),
+            "bezeichnung": bezeichnung,
+        })
+    }
+
+    /// Antwort auf eine Challenge zum Anmelden oder Bestätigen.
+    fn signieren(&mut self, optionen: &Value) -> Value {
+        self.zaehler += 1;
+        let ch = optionen["publicKey"]["challenge"].as_str().unwrap();
+        let cd = Self::client_data("webauthn.get", ch);
+        let ad = self.auth_daten(false);
+        let mut m = ad.clone();
+        m.extend(Sha256::digest(&cd));
+        let sig = match &self.k {
+            Schluessel::Es(k) => k.sign(&SystemRandom::new(), &m).unwrap().as_ref().to_vec(),
+            Schluessel::Ed(k) => k.sign(&m).as_ref().to_vec(),
+        };
+        json!({
+            "challenge_id": optionen["challenge_id"],
+            "credential_id": b64::encode(&self.cred),
+            "client_data_json": b64::encode(&cd),
+            "authenticator_data": b64::encode(&ad),
+            "signatur": b64::encode(&sig),
+        })
+    }
+}
+
+struct Umgebung {
+    c: Client,
+    d: Dienst,
+    uhr: Arc<TestUhr>,
+}
+
+impl Umgebung {
+    fn neu() -> Option<Self> {
+        let Ok(url) = std::env::var("PPC_TEST_DATABASE_URL") else {
+            assert!(
+                std::env::var("PPC_DB_PFLICHT").is_err(),
+                "PPC_DB_PFLICHT gesetzt, aber PPC_TEST_DATABASE_URL fehlt"
+            );
+            eprintln!("übersprungen: PPC_TEST_DATABASE_URL nicht gesetzt");
+            return None;
+        };
+        let name = format!("ppc_test_{}", Uuid::new_v4().simple());
+        let mut admin = Client::connect(&url, NoTls).unwrap();
+        admin
+            .batch_execute(&format!("CREATE DATABASE {name}"))
+            .unwrap();
+        let mut cfg: postgres::Config = url.parse().unwrap();
+        cfg.dbname(&name);
+        let mut c = cfg.connect(NoTls).unwrap();
+        migration::migrieren(&mut c).unwrap();
+        // Der Dienst läuft als ppc_core: so prüft der Test auch die Rechte.
+        c.batch_execute("SET ROLE ppc_core").unwrap();
+        let uhr = Arc::new(TestUhr::neu("2027-03-01T08:00:00Z".parse().unwrap()));
+        let e = Einstellung {
+            partei: Partei {
+                rp_id: RP.into(),
+                origins: vec![ORIGIN.into()],
+            },
+            netze: Netz::liste("10.0.10.0/24").unwrap(),
+            maschinen: vec![Maschine {
+                id: "admin-mcp".into(),
+                geheimnis: vec![7; 32],
+            }],
+        };
+        let d = Dienst::neu(e, Box::new(Geteilt(uhr.clone())));
+        Some(Self { c, d, uhr })
+    }
+
+    fn rufen(
+        &mut self,
+        methode: &str,
+        pfad: &str,
+        koepfe: &[(&str, &str)],
+        koerper: &Value,
+    ) -> Antwort {
+        let k = if koerper.is_null() {
+            Vec::new()
+        } else {
+            koerper.to_string().into_bytes()
+        };
+        self.roh(methode, pfad, koepfe, &k, BUERO)
+    }
+
+    fn roh(
+        &mut self,
+        methode: &str,
+        pfad: &str,
+        koepfe: &[(&str, &str)],
+        k: &[u8],
+        von: &str,
+    ) -> Antwort {
+        let koepfe: Vec<(String, String)> = koepfe
+            .iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect();
+        let adresse: IpAddr = von.parse().unwrap();
+        self.d.bearbeiten(
+            &mut self.c,
+            &Anfrage {
+                methode,
+                pfad,
+                koepfe: &koepfe,
+                koerper: k,
+                adresse,
+            },
+        )
+    }
+
+    fn mit(&mut self, token: &str, methode: &str, pfad: &str, koerper: &Value) -> Antwort {
+        let h = format!("Bearer {token}");
+        self.rufen(methode, pfad, &[("Authorization", &h)], koerper)
+    }
+
+    fn anmelden(&mut self, konto: &str, a: &mut Authenticator) -> String {
+        let o = self
+            .rufen("POST", "/v1/anmeldung/start", &[], &json!({"konto": konto}))
+            .json();
+        let r = self.rufen("POST", "/v1/anmeldung/abschluss", &[], &a.signieren(&o));
+        assert_eq!(r.status, 200, "{}", r.koerper);
+        r.json()["token"].as_str().unwrap().to_string()
+    }
+
+    fn registrieren(&mut self, code: &str, a: &Authenticator, name: &str) -> Antwort {
+        let o = self.rufen(
+            "POST",
+            "/v1/passkey/registrierung/start",
+            &[],
+            &json!({"einrichtungscode": code}),
+        );
+        if o.status != 200 {
+            return o;
+        }
+        let o = o.json();
+        self.rufen(
+            "POST",
+            "/v1/passkey/registrierung/abschluss",
+            &[],
+            &a.registrieren(&o, name),
+        )
+    }
+
+    fn freigabe(&mut self, token: &str, a: &mut Authenticator) {
+        let o = self
+            .mit(
+                token,
+                "POST",
+                "/v1/bestaetigung/start",
+                &json!({"art": "freigabesitzung"}),
+            )
+            .json();
+        let r = self.mit(
+            token,
+            "POST",
+            "/v1/bestaetigung/abschluss",
+            &a.signieren(&o),
+        );
+        assert_eq!(r.status, 200, "{}", r.koerper);
+    }
+
+    fn vor(&self, d: SignedDuration) {
+        self.uhr.vorstellen(d).unwrap();
+    }
+
+    fn eine<T: postgres::types::FromSqlOwned>(&mut self, sql: &str) -> T {
+        self.c.query_one(sql, &[]).unwrap().get(0)
+    }
+}
+
+macro_rules! umgebung {
+    () => {
+        match Umgebung::neu() {
+            Some(u) => u,
+            None => return,
+        }
+    };
+}
+
+#[test]
+fn adm01_anmeldung_stufen_ablehnung() {
+    let mut u = umgebung!();
+    let jetzt = u.uhr.jetzt();
+
+    // --- Erstzugang über die Konsole
+    let code = dienst::einrichten(&mut u.c, "wolfgang", "Wolfgang Preier", jetzt).unwrap();
+    let mut hw = Authenticator::es256(false);
+    // Nur aus dem Büronetz (O-30)
+    let r = u.roh("GET", "/v1/gesund", &[], b"", "8.8.8.8");
+    assert_eq!(r.status, 403);
+    assert_eq!(u.rufen("GET", "/v1/gesund", &[], &Value::Null).status, 200);
+    let r = u.registrieren(&code, &hw, "YubiKey 5 NFC");
+    assert_eq!(r.status, 201, "{}", r.koerper);
+    assert_eq!(r.json()["hardware"], true);
+    // Code nur einmal; Konsole verweigert weiteren Erstzugang.
+    assert_eq!(u.registrieren(&code, &hw, "nochmal").status, 401);
+    assert!(dienst::einrichten(&mut u.c, "mallory", "M", jetzt).is_err());
+    assert_eq!(
+        u.eine::<String>(
+            "SELECT bestaetigung FROM journal.admin_aktion WHERE aktion = 'admin.einrichten'"
+        ),
+        "server_konsole"
+    );
+    assert_eq!(
+        u.eine::<i64>(
+            "SELECT count(*) FROM journal.ereignis WHERE event_type = 'ADMIN_PASSKEY_REGISTRIERT'"
+        ),
+        1
+    );
+
+    // --- Anmeldung
+    let token = u.anmelden("wolfgang", &mut hw);
+    let ich = u.mit(&token, "GET", "/v1/ich", &Value::Null);
+    assert_eq!(ich.status, 200);
+    assert_eq!(ich.json()["hoechste_stufe"], 4);
+    assert_eq!(u.rufen("GET", "/v1/ich", &[], &Value::Null).status, 401);
+    assert_eq!(u.mit("AAAA", "GET", "/v1/ich", &Value::Null).status, 401);
+
+    // Falsche Signatur, Wiederholung, fremder Schlüssel: abgelehnt und protokolliert.
+    let o = u
+        .rufen(
+            "POST",
+            "/v1/anmeldung/start",
+            &[],
+            &json!({"konto": "wolfgang"}),
+        )
+        .json();
+    let mut x = hw.signieren(&o);
+    x["signatur"] = json!(b64::encode(&[
+        0x30, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01
+    ]));
+    assert_eq!(
+        u.rufen("POST", "/v1/anmeldung/abschluss", &[], &x).status,
+        401
+    );
+    let gut = hw.signieren(&o);
+    assert_eq!(
+        u.rufen("POST", "/v1/anmeldung/abschluss", &[], &gut).status,
+        401,
+        "Challenge schon verbraucht"
+    );
+    let mut fremd = Authenticator::es256(false);
+    let o = u
+        .rufen(
+            "POST",
+            "/v1/anmeldung/start",
+            &[],
+            &json!({"konto": "wolfgang"}),
+        )
+        .json();
+    assert_eq!(
+        u.rufen("POST", "/v1/anmeldung/abschluss", &[], &fremd.signieren(&o))
+            .status,
+        401
+    );
+    assert_eq!(
+        u.eine::<i64>("SELECT count(*) FROM admin.anmeldung WHERE ergebnis = 'abgelehnt' AND konto_id = 'wolfgang'"),
+        2
+    );
+    // Zähler: alte Assertion mit kleinerem Zähler (geklonter Schlüssel).
+    let o = u
+        .rufen(
+            "POST",
+            "/v1/anmeldung/start",
+            &[],
+            &json!({"konto": "wolfgang"}),
+        )
+        .json();
+    let gespeichert: i64 = u.eine("SELECT zaehler FROM admin.passkey");
+    hw.zaehler = u32::try_from(gespeichert).unwrap() - 1; // signieren zählt +1 → gleich, nicht gestiegen
+    let alt = hw.signieren(&o);
+    assert_eq!(
+        u.rufen("POST", "/v1/anmeldung/abschluss", &[], &alt).status,
+        401
+    );
+    hw.zaehler = 10;
+
+    // --- Maschine (Protokoll v1): nur Stufe 1
+    let zeit = u.uhr.jetzt().as_second();
+    let nonce = "ab".repeat(16);
+    let zeile = hmac_v1::signierzeile_fuer(
+        PROTOKOLL_ADMIN,
+        "GET",
+        "/v1/konten",
+        "admin-mcp",
+        zeit,
+        &nonce,
+        b"",
+    );
+    let sig = hmac_v1::hmac_hex(&[7; 32], &zeile);
+    let zeit_s = zeit.to_string();
+    let koepfe = [
+        ("PPC-Client", "admin-mcp"),
+        ("PPC-Zeit", zeit_s.as_str()),
+        ("PPC-Nonce", nonce.as_str()),
+        ("PPC-Signatur", sig.as_str()),
+    ];
+    let r = u.rufen("GET", "/v1/konten", &koepfe, &Value::Null);
+    assert_eq!(r.status, 200, "{}", r.koerper);
+    assert_eq!(
+        u.rufen("GET", "/v1/konten", &koepfe, &Value::Null).status,
+        401,
+        "Nonce nur einmal"
+    );
+    let k = json!({"name": "X", "grund": "Test"});
+    let zeile = hmac_v1::signierzeile_fuer(
+        PROTOKOLL_ADMIN,
+        "POST",
+        "/v1/konten/wolfgang/name",
+        "admin-mcp",
+        zeit,
+        &"cd".repeat(16),
+        k.to_string().as_bytes(),
+    );
+    let sig = hmac_v1::hmac_hex(&[7; 32], &zeile);
+    let n2 = "cd".repeat(16);
+    let koepfe = [
+        ("PPC-Client", "admin-mcp"),
+        ("PPC-Zeit", zeit_s.as_str()),
+        ("PPC-Nonce", n2.as_str()),
+        ("PPC-Signatur", sig.as_str()),
+    ];
+    assert_eq!(
+        u.rufen("POST", "/v1/konten/wolfgang/name", &koepfe, &k)
+            .status,
+        403
+    );
+
+    // --- Stufe 2: ohne Bestätigung, ADMIN_AKTION mit IT-Ticket
+    let r = u.mit(
+        &token,
+        "POST",
+        "/v1/konten/wolfgang/name",
+        &json!({"name": "Wolfgang P.", "grund": "Anzeigename", "it_ticket_id": "IT-4711"}),
+    );
+    assert_eq!(r.status, 200, "{}", r.koerper);
+    let z = u.c.query_one(
+        "SELECT stufe, bestaetigung, it_ticket_id, admin FROM journal.admin_aktion WHERE aktion = 'admin.konto_name'", &[]).unwrap();
+    assert_eq!(
+        (
+            z.get::<_, i16>(0),
+            z.get::<_, String>(1),
+            z.get::<_, String>(2),
+            z.get::<_, String>(3)
+        ),
+        (2, "keine".into(), "IT-4711".into(), "wolfgang".into())
+    );
+    // ohne Grund abgelehnt
+    assert_eq!(
+        u.mit(
+            &token,
+            "POST",
+            "/v1/konten/wolfgang/name",
+            &json!({"name": "Y", "grund": " "})
+        )
+        .status,
+        400
+    );
+
+    // --- Stufe 4: Vorgang neues Konto „technik“ (Stufe 2)
+    assert_eq!(u.mit(&token, "POST", "/v1/vorgaenge",
+        &json!({"aktion": "admin.konto_anlegen", "inhalt": {"konto": "technik", "name": "Technik", "hoechste_stufe": 2}, "grund": "neuer Zugang"})).status,
+        403, "ohne Freigabesitzung");
+    u.freigabe(&token, &mut hw);
+    let v = u.mit(&token, "POST", "/v1/vorgaenge",
+        &json!({"aktion": "admin.konto_anlegen", "inhalt": {"konto": "technik", "name": "Technik", "hoechste_stufe": 2}, "grund": "neuer Zugang", "it_ticket_id": "IT-4712"}));
+    assert_eq!(v.status, 201, "{}", v.koerper);
+    let v = v.json();
+    let vid = v["id"].as_str().unwrap().to_string();
+    let anzeige = v["anzeige"].as_str().unwrap().to_string();
+    // Anzeige am zweiten Gerät: zeigt den festgelegten Inhalt
+    let a = u.rufen("GET", &anzeige, &[], &Value::Null);
+    assert_eq!(a.status, 200, "{}", a.koerper);
+    let a = a.json();
+    assert_eq!(a["vorgang"]["inhalt"]["konto"], "technik");
+    assert_eq!(
+        u.rufen(
+            "GET",
+            &format!("/v1/vorgang/{vid}/anzeige?k=falsch"),
+            &[],
+            &Value::Null
+        )
+        .status,
+        404
+    );
+    let kk = anzeige.split("k=").nth(1).unwrap().to_string();
+    // Ausführen vor der Bestätigung geht nicht
+    assert_eq!(
+        u.mit(
+            &token,
+            "POST",
+            &format!("/v1/vorgaenge/{vid}/ausfuehren"),
+            &Value::Null
+        )
+        .status,
+        409
+    );
+    let mut b = hw.signieren(&a);
+    b["k"] = json!(kk);
+    let r = u.rufen("POST", &format!("/v1/vorgang/{vid}/bestaetigen"), &[], &b);
+    assert_eq!(r.status, 200, "{}", r.koerper);
+    // Wartezeit 24 h
+    assert_eq!(
+        u.mit(
+            &token,
+            "POST",
+            &format!("/v1/vorgaenge/{vid}/ausfuehren"),
+            &Value::Null
+        )
+        .status,
+        409
+    );
+    u.vor(SignedDuration::from_hours(24));
+    // Sitzung nach Leerlauf beendet, Beenden bleibt gespeichert
+    assert_eq!(u.mit(&token, "GET", "/v1/ich", &Value::Null).status, 401);
+    assert_eq!(
+        u.eine::<String>("SELECT beendet_grund FROM admin.sitzung"),
+        "ablauf"
+    );
+    let token = u.anmelden("wolfgang", &mut hw);
+    assert_eq!(
+        u.mit(
+            &token,
+            "POST",
+            &format!("/v1/vorgaenge/{vid}/ausfuehren"),
+            &Value::Null
+        )
+        .status,
+        403,
+        "Freigabe fehlt"
+    );
+    u.freigabe(&token, &mut hw);
+    let r = u.mit(
+        &token,
+        "POST",
+        &format!("/v1/vorgaenge/{vid}/ausfuehren"),
+        &Value::Null,
+    );
+    assert_eq!(r.status, 200, "{}", r.koerper);
+    let code_t = r.json()["einrichtungscode"].as_str().unwrap().to_string();
+    let z = u.c.query_one(
+        "SELECT stufe, bestaetigung, it_ticket_id FROM journal.admin_aktion WHERE aktion = 'admin.konto_anlegen'", &[]).unwrap();
+    assert_eq!(
+        (
+            z.get::<_, i16>(0),
+            z.get::<_, String>(1),
+            z.get::<_, String>(2)
+        ),
+        (4, "transaktionsbestaetigung".into(), "IT-4712".into())
+    );
+    assert_eq!(u.eine::<i64>("SELECT count(*) FROM admin.mitteilung"), 2);
+    assert_eq!(
+        u.mit(
+            &token,
+            "POST",
+            &format!("/v1/vorgaenge/{vid}/ausfuehren"),
+            &Value::Null
+        )
+        .status,
+        409,
+        "nur einmal"
+    );
+
+    // technik registriert einen synchronisierten Passkey (kein Hardware-Schlüssel)
+    let mut sync = Authenticator::es256(true);
+    let r = u.registrieren(&code_t, &sync, "Windows Hello");
+    assert_eq!(r.status, 201, "{}", r.koerper);
+    assert_eq!(r.json()["hardware"], false);
+    let t_token = u.anmelden("technik", &mut sync);
+    // Stufe 3 über der Kontostufe
+    assert_eq!(
+        u.mit(
+            &t_token,
+            "POST",
+            "/v1/konten/wolfgang/sperren",
+            &json!({"grund": "x"})
+        )
+        .status,
+        403
+    );
+    assert_eq!(
+        u.mit(
+            &t_token,
+            "POST",
+            "/v1/bestaetigung/start",
+            &json!({"art": "freigabesitzung"})
+        )
+        .status,
+        403
+    );
+
+    // --- Stufe 3 einzeln bestätigt: Passkey von technik widerrufen
+    let cid = b64::encode(&sync.cred);
+    let pfad = format!("/v1/passkeys/{cid}/widerrufen");
+    // Freigabesitzung läuft noch (15 min) → zuerst ablaufen lassen
+    u.vor(SignedDuration::from_mins(16));
+    let token = u.anmelden("wolfgang", &mut hw);
+    let koerper = json!({"grund": "Gerät verloren", "it_ticket_id": "IT-4713"});
+    assert_eq!(
+        u.mit(&token, "POST", &pfad, &koerper).status,
+        403,
+        "Stufe 3 ohne Bestätigung"
+    );
+    let o = u
+        .mit(
+            &token,
+            "POST",
+            "/v1/bestaetigung/start",
+            &json!({"art": "aktion", "pfad": pfad, "koerper": koerper}),
+        )
+        .json();
+    let r = u.mit(
+        &token,
+        "POST",
+        "/v1/bestaetigung/abschluss",
+        &hw.signieren(&o),
+    );
+    assert_eq!(r.status, 200, "{}", r.koerper);
+    let bid = r.json()["bestaetigung_id"].as_str().unwrap().to_string();
+    let auth = format!("Bearer {token}");
+    let h = [
+        ("Authorization", auth.as_str()),
+        ("PPC-Bestaetigung", bid.as_str()),
+    ];
+    // anderer Körper: Bestätigung gilt nicht
+    assert_eq!(
+        u.rufen("POST", &pfad, &h, &json!({"grund": "anders"}))
+            .status,
+        403
+    );
+    let r = u.rufen("POST", &pfad, &h, &koerper);
+    assert_eq!(r.status, 200, "{}", r.koerper);
+    assert_eq!(
+        u.rufen("POST", &pfad, &h, &koerper).status,
+        403,
+        "Bestätigung nur einmal"
+    );
+    assert_eq!(
+        u.eine::<String>("SELECT bestaetigung FROM journal.admin_aktion WHERE aktion = 'admin.passkey_widerrufen'"),
+        "passkey"
+    );
+    // Sitzung von technik mit dem widerrufenen Passkey ist beendet
+    assert_eq!(u.mit(&t_token, "GET", "/v1/ich", &Value::Null).status, 401);
+
+    // --- Synchronisierter Schlüssel kann Stufe 4 nicht bestätigen
+    u.freigabe(&token, &mut hw);
+    let v = u.mit(&token, "POST", "/v1/vorgaenge",
+        &json!({"aktion": "admin.passkey_hinzufuegen", "inhalt": {"konto": "wolfgang", "hardware": true}, "grund": "Ersatzschlüssel"})).json();
+    let anzeige = v["anzeige"].as_str().unwrap().to_string();
+    let vid2 = v["id"].as_str().unwrap().to_string();
+    // Ed25519-Schlüssel registrieren wir nicht: unbekannter Schlüssel wird abgelehnt
+    let mut fremd_ed = Authenticator::ed25519();
+    let a = u.rufen("GET", &anzeige, &[], &Value::Null).json();
+    let mut b = fremd_ed.signieren(&a);
+    b["k"] = json!(anzeige.split("k=").nth(1).unwrap());
+    assert_eq!(
+        u.rufen("POST", &format!("/v1/vorgang/{vid2}/bestaetigen"), &[], &b)
+            .status,
+        401
+    );
+    // Abbrechen (Stufe 2)
+    let r = u.mit(
+        &token,
+        "POST",
+        &format!("/v1/vorgaenge/{vid2}/abbrechen"),
+        &json!({"grund": "doch nicht"}),
+    );
+    assert_eq!(r.status, 200, "{}", r.koerper);
+    assert_eq!(u.rufen("GET", &anzeige, &[], &Value::Null).status, 409);
+
+    // --- Sperren (Stufe 3 in der Freigabesitzung) beendet Sitzungen
+    let r = u.mit(
+        &token,
+        "POST",
+        "/v1/konten/technik/sperren",
+        &json!({"grund": "Test"}),
+    );
+    assert_eq!(r.status, 200, "{}", r.koerper);
+    assert_eq!(
+        u.eine::<String>(
+            "SELECT bestaetigung FROM journal.admin_aktion WHERE aktion = 'admin.konto_sperren'"
+        ),
+        "freigabesitzung"
+    );
+
+    // --- Leerlauf 30 min
+    u.vor(SignedDuration::from_mins(31));
+    assert_eq!(u.mit(&token, "GET", "/v1/ich", &Value::Null).status, 401);
+
+    // --- Sperre nach 5 Fehlversuchen
+    for _ in 0..5 {
+        let o = u
+            .rufen(
+                "POST",
+                "/v1/anmeldung/start",
+                &[],
+                &json!({"konto": "wolfgang"}),
+            )
+            .json();
+        let mut x = hw.signieren(&o);
+        x["signatur"] = json!("AAAA");
+        assert_eq!(
+            u.rufen("POST", "/v1/anmeldung/abschluss", &[], &x).status,
+            401
+        );
+    }
+    assert_eq!(
+        u.rufen(
+            "POST",
+            "/v1/anmeldung/start",
+            &[],
+            &json!({"konto": "wolfgang"})
+        )
+        .status,
+        429
+    );
+    u.vor(SignedDuration::from_mins(16));
+    let _ = u.anmelden("wolfgang", &mut hw);
+
+    // --- Protokolle sind unveränderlich, Rückbau verweigert
+    assert!(u.c.batch_execute("DELETE FROM admin.anmeldung").is_err());
+    assert!(u.c.batch_execute("DELETE FROM admin.konto").is_err());
+    u.c.batch_execute("RESET ROLE").unwrap();
+    assert!(migration::zuruecknehmen(&mut u.c).is_err());
+    // Journal-Kette bleibt gültig
+    let n: i64 = u.eine("SELECT count(*) FROM journal.admin_aktion");
+    assert_eq!(n, 6);
+}
+
+#[test]
+fn ppc_verify_sieht_keine_token() {
+    let mut u = umgebung!();
+    u.c.batch_execute("RESET ROLE; SET ROLE ppc_verify")
+        .unwrap();
+    assert!(u.c.batch_execute("SELECT * FROM admin.sitzung").is_err());
+    u.c.batch_execute("RESET ROLE; SET ROLE ppc_verify")
+        .unwrap();
+    assert!(
+        u.c.batch_execute("SELECT * FROM admin.einrichtung")
+            .is_err()
+    );
+    u.c.batch_execute("RESET ROLE; SET ROLE ppc_verify")
+        .unwrap();
+    u.c.batch_execute("SELECT * FROM admin.konto, admin.passkey, admin.anmeldung")
+        .unwrap();
+}

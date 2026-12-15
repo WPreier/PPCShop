@@ -77,6 +77,8 @@ pub enum Bestaetigung {
     Freigabesitzung,
     /// Stufe 4: servergebundene Transaktionsbestätigung am zweiten Gerät.
     Transaktionsbestaetigung,
+    /// Nur Erstzugang `admin.einrichten` über die Server-Konsole (Migration 0010).
+    ServerKonsole,
 }
 
 impl Bestaetigung {
@@ -86,6 +88,7 @@ impl Bestaetigung {
             Self::Passkey => "passkey",
             Self::Freigabesitzung => "freigabesitzung",
             Self::Transaktionsbestaetigung => "transaktionsbestaetigung",
+            Self::ServerKonsole => "server_konsole",
         }
     }
 }

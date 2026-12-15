@@ -1,8 +1,8 @@
 # Änderungen
 
-## unveröffentlicht (Version wird beim Merge vergeben)
+## 0.8.0 (15.12.2026): AP-2 Belege
 
-Wer: Claude im Auftrag von Wolfgang Preier (Freigabe der Arbeitspakete AP-0 bis AP-9, 11.12.2026 23:07). Was: Arbeitspaket AP-2, Modulwoche 3 Belege (ShopPlan Kap. 08, 12, 17, 40; BEL-01 bis BEL-07).
+Wer: Claude im Auftrag von Wolfgang Preier (Freigabe der Arbeitspakete AP-0 bis AP-9, 11.12.2026 23:07; Merge freigegeben 15.12.2026 23:33). Was: Arbeitspaket AP-2, Modulwoche 3 Belege (ShopPlan Kap. 08, 12, 17, 40; BEL-01 bis BEL-07).
 
 * Neues Crate `ppc-docgen`: Belegmodell `beleg/1` (Cent, Tausendstel, keine Gleitkommazahlen), Rechnung mit Steuer je Kategorie und Satz, Pflichtangaben nach § 11 UStG, E-Rechnung ebInterface 6.1 und Factur-X (CII D16B, EN 16931) eingebettet in PDF/A-3b, Peppol BIS Billing 3.0 (UBL 2.1) getrennt, EPC-QR-Code mit der Zahlungsreferenz, Typst-Vorlage für Rechnung, Gutschrift, Lieferschein, Auftragsbestätigung, Mahnung und Angebot; gleiche Daten ergeben dasselbe PDF Byte für Byte; Ablage mit Nummer aus `ppc-beleg`, Hash ins Journal und WORM-Archiv.
 * Migration 0009: Tabellen `beleg.beleg`, `beleg.datei`, `beleg.archiv`, unveränderlich (kein UPDATE, DELETE, TRUNCATE), Prüfung von Hash, Zahlungsreferenz und Summen in der Datenbank; Ereignistypen LIEFERSCHEIN_ERSTELLT und AUFTRAGSBESTAETIGUNG_ERSTELLT.
@@ -11,6 +11,17 @@ Wer: Claude im Auftrag von Wolfgang Preier (Freigabe der Arbeitspakete AP-0 bis 
 * Tests: 11 ohne und 5 mit Datenbank (u. a. 50 parallele Rechnungen lückenlos).
 * Doku `docs/belege.md` mit zehn Auslegungen (u. a. Gestaltung ohne Logo, Farbe, Schrift).
 * Neue Abhängigkeiten: Typst 0.15.1 (Apache-2.0, braucht Rust 1.92 für dieses Crate), qrcodegen 1.8 (MIT), Schrift Source Sans 3 (OFL 1.1); nur für Tests lopdf 0.48 und roxmltree. Zwei Meldungen zu quick-xml über Typst bewertet: nicht betroffen.
+## 0.7.0 (15.12.2026): AP-3 Admin-API Kern
+
+Wer: Claude im Auftrag von Wolfgang Preier (Freigabe der Arbeitspakete AP-0 bis AP-9 am 11.12.2026, 23:07; WebAuthn-Grundlage „Eigene Prüfung auf aws-lc-rs“ am 11.12.2026, 23:21). Wann: 11./12.12.2026, Merge freigegeben von Wolfgang am 15.12.2026, 22:33. Was: Modulwoche 5, Teil a (ShopPlan Kap. 13, 14, 41 §4 / O-82, 48 §2.3, O-30).
+
+* Neues Crate und Programm `ppc-admin`: Anmeldung mit Passkey (WebAuthn Level 3, ES256/EdDSA/RS256, UV Pflicht, Zählerprüfung), eigene schmale Prüfung auf AWS-LC mit strengem CBOR-Leser; Sitzungen (Leerlauf 30 min, höchstens 12 h, Token nur als SHA-256 gespeichert); vier Admin-Stufen mit höchster Stufe je Konto; Stufe 3 mit Einzelbestätigung (an Pfad und Körper gebunden) oder Freigabesitzung 15 min; Stufe 4 als Vorgang mit Anzeige am zweiten Gerät, Hardware-Schlüssel und 24 h Wartezeit; nur Büronetz; Maschinenzugriff mit Protokoll v1 (`PPC-ADMIN-v1`) nur lesend; Sperre nach 5 Fehlversuchen; jede schreibende Aktion als ADMIN_AKTION mit Grund und IT-Ticket-ID.
+* Erstzugang `ppc-admin einrichten <konto> <name>` über die Server-Konsole, nur solange kein gültiger Passkey existiert.
+* Migration 0010 (reserviert für AP-3): Schema `admin` (Konten, Passkeys, Einrichtungscodes, Sitzungen, Challenges, Vorgänge, Mitteilungen, Anmeldeprotokoll), Ereignistyp `ADMIN_PASSKEY_REGISTRIERT`, Bestätigung `server_konsole` in `journal.admin_aktion` nur für `admin.einrichten`; kein DELETE; Rückbau nur ohne Konten. 0009 bleibt für AP-2 frei.
+* `ppc-db`: `Bestaetigung::ServerKonsole`.
+* Tests: 11 Einheitentests (CBOR nach RFC 8949, base64url, WebAuthn, Netze, Stufen, Zufallseingaben), Datenbanktest ADM-01 mit Software-Authenticator, Rechte von `ppc_verify`; Rauchtest `ppc-admin einrichten`; bestehende Rückbau-Tests um 0010 ergänzt.
+* Doku `docs/admin-api.md` mit OpenAPI und sieben Auslegungen A-ADM-01 bis A-ADM-07 zur Bestätigung (u. a. keine MDS3-Prüfung der Attestierung, TLS vor dem Dienst noch offen).
+* Keine neuen externen Abhängigkeiten (`cargo deny` grün).
 
 ## 0.6.0 (11.12.2026)
 

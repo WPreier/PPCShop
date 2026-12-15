@@ -86,7 +86,7 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 | 2 | Rest siehe „Offen in Woche 2“ oben |
 | 3 | `ppc-docgen` (Typst, PDF/A-3, ebInterface 6.1, UBL) |
 | 4 | Katalog, Import, Preis: **Kern in 0.5.0** ([katalog-preis.md](katalog-preis.md)); **Kompatibilität, Läger, Verfügbarkeit K-07, offene Punkte in 0.6.0** ([lager-kompat.md](lager-kompat.md)); offen Abruf über HTTPS/SFTP (wartet auf Zugangsdaten der Distributoren), weitere Formate, Lieferzeit-Historie |
-| 5 | Admin-API, Admin-MCP, Passkeys |
+| 5 | Admin-API, Admin-MCP, Passkeys: **Kern in 0.7.0** ([admin-api.md](admin-api.md): Passkey-Anmeldung, vier Admin-Stufen, Sitzungen, Vorgänge der Stufe 4, nur Büronetz); offen Fachendpunkte (AP-6), Admin-MCP, TLS vor dem Dienst, MDS3-Prüfung |
 | 6 | `ppc-buerf`, `ppc-bank`, Testimport bei der Steuerberatung |
 
 **Bestätigt von Wolfgang Preier am 9.12.2026:** Im Typenverzeichnis sind 21 Typen als `nur_information` markiert (z. B. MAIL_ZUGESTELLT, SIEGEL_VEROEFFENTLICHT, BEWERTUNG_ABGEGEBEN, AUFGABE_ANGELEGT). Alle Typen, die Bestände, Forderungen oder Guthaben ändern, stehen auf `false`; bei ihnen verweigert eine ältere Programmversion den Start (Kap. 40). Liste: `SELECT name FROM journal.typ WHERE nur_information`.
