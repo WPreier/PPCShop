@@ -5,7 +5,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-rust-version.workspace = true
+rust-version = "1.92"
 publish = false
 
 [dependencies]
@@ -13,6 +13,12 @@ ppc-db.workspace = true
 ppc-katalog.workspace = true
 ppc-lager.workspace = true
 ppc-aufgabe.workspace = true
+ppc-docgen.workspace = true
+ppc-worm.workspace = true
+ppc-netz.workspace = true
+serde_json.workspace = true
+hex.workspace = true
+jiff.workspace = true
 
 [lints]
 workspace = true

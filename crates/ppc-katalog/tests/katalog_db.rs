@@ -405,9 +405,10 @@ fn a25_a26_ablauf_mit_schutzregel() {
         ]
     );
 
-    // Mit Lagerregeln verweigert 0008 den Rückbau.
-    // 0010 (Admin-Zugang) ist leer und geht zuerst zurück.
+    // Leere 0010 (Admin-Zugang) und 0009 (Belege) gehen zuerst zurück,
+    // dann verweigert 0008 wegen der Lagerdaten den Rückbau.
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 10);
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 9);
     let e = migration::zuruecknehmen(&mut d.client).unwrap_err();
     assert!(e.to_string().contains("Rückbau von 0008 verweigert"), "{e}");
 }

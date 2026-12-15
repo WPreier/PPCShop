@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.8.0 (15.12.2026): AP-2 Belege
+
+Wer: Claude im Auftrag von Wolfgang Preier (Freigabe der Arbeitspakete AP-0 bis AP-9, 11.12.2026 23:07; Merge freigegeben 15.12.2026 23:33). Was: Arbeitspaket AP-2, Modulwoche 3 Belege (ShopPlan Kap. 08, 12, 17, 40; BEL-01 bis BEL-07).
+
+* Neues Crate `ppc-docgen`: Belegmodell `beleg/1` (Cent, Tausendstel, keine Gleitkommazahlen), Rechnung mit Steuer je Kategorie und Satz, Pflichtangaben nach § 11 UStG, E-Rechnung ebInterface 6.1 und Factur-X (CII D16B, EN 16931) eingebettet in PDF/A-3b, Peppol BIS Billing 3.0 (UBL 2.1) getrennt, EPC-QR-Code mit der Zahlungsreferenz, Typst-Vorlage für Rechnung, Gutschrift, Lieferschein, Auftragsbestätigung, Mahnung und Angebot; gleiche Daten ergeben dasselbe PDF Byte für Byte; Ablage mit Nummer aus `ppc-beleg`, Hash ins Journal und WORM-Archiv.
+* Migration 0009: Tabellen `beleg.beleg`, `beleg.datei`, `beleg.archiv`, unveränderlich (kein UPDATE, DELETE, TRUNCATE), Prüfung von Hash, Zahlungsreferenz und Summen in der Datenbank; Ereignistypen LIEFERSCHEIN_ERSTELLT und AUFTRAGSBESTAETIGUNG_ERSTELLT.
+* `ppc-core beleg-erzeugen` und `belege-archivieren`.
+* `ci/belege-pruefen.sh` und CI-Job `belege`: veraPDF (PDF/A-3b), XML-Schema ebInterface/CII/UBL, Schematron EN 16931 und Peppol mit Gegentest; Rauchtest gegen den WORM-Simulator erweitert.
+* Tests: 11 ohne und 5 mit Datenbank (u. a. 50 parallele Rechnungen lückenlos).
+* Doku `docs/belege.md` mit zehn Auslegungen (u. a. Gestaltung ohne Logo, Farbe, Schrift).
+* Neue Abhängigkeiten: Typst 0.15.1 (Apache-2.0, braucht Rust 1.92 für dieses Crate), qrcodegen 1.8 (MIT), Schrift Source Sans 3 (OFL 1.1); nur für Tests lopdf 0.48 und roxmltree. Zwei Meldungen zu quick-xml über Typst bewertet: nicht betroffen.
 ## 0.7.0 (15.12.2026): AP-3 Admin-API Kern
 
 Wer: Claude im Auftrag von Wolfgang Preier (Freigabe der Arbeitspakete AP-0 bis AP-9 am 11.12.2026, 23:07; WebAuthn-Grundlage „Eigene Prüfung auf aws-lc-rs“ am 11.12.2026, 23:21). Wann: 11./12.12.2026, Merge freigegeben von Wolfgang am 15.12.2026, 22:33. Was: Modulwoche 5, Teil a (ShopPlan Kap. 13, 14, 41 §4 / O-82, 48 §2.3, O-30).

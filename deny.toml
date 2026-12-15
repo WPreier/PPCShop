@@ -6,6 +6,11 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
+# Bewertet in sicherheit/bewertungen.toml (nicht betroffen, Frist für das Update).
+ignore = [
+    { id = "RUSTSEC-2026-0194", reason = "quick-xml nur über typst/citationberg (CSL), in ppc-docgen nicht erreichbar" },
+    { id = "RUSTSEC-2026-0195", reason = "quick-xml NsReader nur über typst/citationberg (CSL), in ppc-docgen nicht erreichbar" },
+]
 
 [licenses]
 version = 2

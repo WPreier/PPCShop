@@ -76,8 +76,12 @@ pub const MIGRATIONEN: &[Migration] = &[
         vorwaerts: include_str!("../../../migrationen/0008_lager_kompat_aufgaben.sql"),
         zurueck: include_str!("../../../migrationen/0008_lager_kompat_aufgaben.zurueck.sql"),
     },
-    // 0009 ist für die Belege (AP-2) reserviert; Lücken sind zulässig, der Lauf
-    // wendet jede fehlende Migration in Listenreihenfolge an.
+    Migration {
+        nummer: 9,
+        name: "belege",
+        vorwaerts: include_str!("../../../migrationen/0009_belege.sql"),
+        zurueck: include_str!("../../../migrationen/0009_belege.zurueck.sql"),
+    },
     Migration {
         nummer: 10,
         name: "admin_zugang",
