@@ -1,6 +1,8 @@
 # Stufe 0: Stand der Umsetzung
 
-Aktuelle Version: 0.3.0 (Modulwoche 1 ohne Staging und Let's Encrypt; Modulwoche 2 Siegel, Nummernkreise mit 6 Stellen und Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite /siegel/, Zeitstempel, WORM und Signierdienst im Netz gegen Simulatoren; echte Anbieter offen).
+Aktuelle Version 0.8.1 · [Abnahmeaufträge](abnahme.md)
+
+Historischer Ausgangsstand 0.3.0 (Modulwoche 1 ohne Staging und Let's Encrypt; Modulwoche 2 Siegel, Nummernkreise mit 6 Stellen und Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite /siegel/, Zeitstempel, WORM und Signierdienst im Netz gegen Simulatoren; echte Anbieter offen).
 
 Bezug: ShopPlan 1.0.20, Kap. 17 (Stufe 0 „Fundament und interne Auftragsabwicklung“, Modulwochen 1 bis 6), Kap. 06 (Journal), Kap. 36 (Release und Rückfall), Kap. 40 (Hash-Vertrag), Kap. 46 (Lieferkette).
 
@@ -90,3 +92,5 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 | 6 | `ppc-buerf`, `ppc-bank`, Testimport bei der Steuerberatung |
 
 **Bestätigt von Wolfgang Preier am 9.12.2026:** Im Typenverzeichnis sind 21 Typen als `nur_information` markiert (z. B. MAIL_ZUGESTELLT, SIEGEL_VEROEFFENTLICHT, BEWERTUNG_ABGEGEBEN, AUFGABE_ANGELEGT). Alle Typen, die Bestände, Forderungen oder Guthaben ändern, stehen auf `false`; bei ihnen verweigert eine ältere Programmversion den Start (Kap. 40). Liste: `SELECT name FROM journal.typ WHERE nur_information`.
+
+Co-Autor: OpenAI Codex
