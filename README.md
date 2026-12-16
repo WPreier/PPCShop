@@ -2,7 +2,7 @@
 
 PPC Webshop nach ShopPlan erstellt.
 
-Planung und Spezifikation: Repository [ShopPlan](https://github.com/wpreier/shopplan) (Stand dieses Codes: Plan 1.0.34, [Abnahmeaufträge](docs/abnahme.md)).
+Planung und Spezifikation: Repository [ShopPlan](https://github.com/wpreier/shopplan) (Stand dieses Codes: Plan 1.0.35, [Abnahmeaufträge](docs/abnahme.md)).
 Simulatoren für Bank und Paketdienst: Repository [ShopTest](https://github.com/wpreier/shoptest).
 
 ## Stand
@@ -87,4 +87,4 @@ Entscheidung von Wolfgang Preier am 6.12.2026 (ShopPlan, offener Punkt O-44).
 
 Name „PPC“, „Penguin Power Communication“ und das Pinguin-Logo sind von keiner der beiden Lizenzen erfasst (Apache-2.0 Abschnitt 6).
 
-Co-Autor: OpenAI Codex
+Co-Autoren: OpenAI Codex, Google Antigravity (Gemini)
