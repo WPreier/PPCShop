@@ -21,17 +21,21 @@ X="$ZWISCHEN/x"
 POM_SUMME="$(sha256sum ci/belege/pom.xml | cut -d' ' -f1)"
 if [[ "$(cat "$ZWISCHEN/fertig" 2>/dev/null)" != "$POM_SUMME" ]]; then
   rm -rf "$ZWISCHEN" && mkdir -p "$LIB" "$X"
-  # Plugin voll angegeben: Die Auflösung des Kürzels „dependency:“ braucht die
-  # Gruppen-Metadaten aus Maven Central und schlug in der CI mehrfach nach
-  # drei Minuten fehl. Bis zu drei Versuche bei Netzfehlern.
+  # Plugin voll angegeben und in bewährter Fassung: Das Kürzel „dependency:“
+  # löst Maven zur neuesten Fassung auf (3.11.0); deren JAR lieferte
+  # repo.maven.apache.org den GitHub-Läufern im Dezember 2026 nicht aus (404),
+  # obwohl die Metadaten sie schon nennen. Bis zu drei Versuche, ab dem zweiten
+  # mit -U, damit Maven einen zwischengespeicherten Fehlschlag neu prüft.
+  NEU=()
   for versuch in 1 2 3; do
-    mvn -q -B -f ci/belege/pom.xml \
+    mvn -q -B "${NEU[@]}" -f ci/belege/pom.xml \
       -Dmaven.wagon.http.retryHandler.count=3 -Dmaven.wagon.httpconnectionManager.ttlSeconds=25 \
-      org.apache.maven.plugins:maven-dependency-plugin:3.11.0:copy-dependencies \
+      org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies \
       -DoutputDirectory="$LIB" && break
     [[ "$versuch" == 3 ]] && { echo "Maven: Abhängigkeiten nicht ladbar" >&2; exit 1; }
     echo "Maven: Versuch $versuch gescheitert, neuer Versuch in 20 s" >&2
     sleep 20
+    NEU=(-U)
   done
   for j in "$LIB"/ph-*.jar "$LIB"/phive-*.jar; do
     unzip -q -o "$j" 'external/*' 'schemas/*' -d "$X" 2>/dev/null || true
