@@ -2,8 +2,8 @@
   "format": "ppc-sicherheitsbericht/1",
   "produkt": "PPCShop",
   "version": "0.8.1",
-  "commit": "d85b878517f4aefa68bdbab192183dccaa13798c",
-  "erstellt": "2026-12-16T00:05:26Z",
+  "commit": "de7e431567cf425ed0de795e495880d00c094c52",
+  "erstellt": "2026-12-16T00:44:40Z",
   "ampel": "GRÜN",
   "werkzeuge": {
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
