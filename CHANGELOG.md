@@ -1,5 +1,9 @@
 # Änderungen
 
+## Dokumentation zu 0.8.1 (16.12.2026)
+
+Co-Autor: OpenAI Codex. Standübersicht aktualisiert und Abnahmeaufträge mit ShopPlan 1.0.31 verknüpft. Kein neuer Binärstand.
+
 ## 0.8.1 (16.12.2026): Auslegungen bestätigt
 
 Wer: Claude im Auftrag von Wolfgang Preier (Bestätigung 16.12.2026, 00:52: alle zehn Auslegungen der Belege und A-ADM-01 bis A-ADM-07 „ok“, „Plan bitte nachziehen, alles dokumentieren“). Was: nur Doku, kein Code geändert.
