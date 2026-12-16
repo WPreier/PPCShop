@@ -26,9 +26,12 @@ if [[ "$(cat "$ZWISCHEN/fertig" 2>/dev/null)" != "$POM_SUMME" ]]; then
   # repo.maven.apache.org den GitHub-Läufern im Dezember 2026 nicht aus (404),
   # obwohl die Metadaten sie schon nennen. Bis zu drei Versuche, ab dem zweiten
   # mit -U, damit Maven einen zwischengespeicherten Fehlschlag neu prüft.
+  # Geladen wird über den Google-Spiegel (ci/belege/settings.xml), weil
+  # repo.maven.apache.org die GitHub-Läufer drosselt (HTTP 429).
+  # Strenge Prüfsummen: -C bricht bei falscher SHA-1 ab.
   NEU=()
   for versuch in 1 2 3; do
-    mvn -q -B "${NEU[@]}" -f ci/belege/pom.xml \
+    mvn -q -B -C "${NEU[@]}" -s ci/belege/settings.xml -f ci/belege/pom.xml \
       -Dmaven.wagon.http.retryHandler.count=3 -Dmaven.wagon.httpconnectionManager.ttlSeconds=25 \
       org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies \
       -DoutputDirectory="$LIB" && break

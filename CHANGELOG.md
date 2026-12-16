@@ -4,7 +4,7 @@
 
 Wer: Claude (Fehlerbehebung nach rotem CI-Job auf main d85b878; Regel von Wolfgang Preier: Fehler in allen Repos melden und beheben). Was: nur `ci/belege-pruefen.sh`, kein Programmcode.
 
-* Maven ruft `maven-dependency-plugin` jetzt voll angegeben in der bewährten Fassung 3.8.1 auf statt über das Kürzel `dependency:`. Ursache des Fehlers: Das Kürzel löst Maven zur neuesten Fassung 3.11.0 auf, deren JAR `repo.maven.apache.org` den GitHub-Läufern nicht auslieferte (404), obwohl die Metadaten sie schon nennen. In der CI schlug das dreimal fehl („No plugin found for prefix 'dependency'“), ein erster Versuch mit fest 3.11.0 ebenso. Dazu bis zu drei Versuche, ab dem zweiten mit `-U`.
+* Maven ruft `maven-dependency-plugin` jetzt voll angegeben in der bewährten Fassung 3.8.1 auf statt über das Kürzel `dependency:`. Ursache des Fehlers: Das Kürzel löst Maven zur neuesten Fassung 3.11.0 auf, deren JAR `repo.maven.apache.org` den GitHub-Läufern nicht auslieferte (404), obwohl die Metadaten sie schon nennen. In der CI schlug das dreimal fehl („No plugin found for prefix 'dependency'“), ein erster Versuch mit fest 3.11.0 ebenso. Eigentliche Ursache laut drittem CI-Lauf: `repo.maven.apache.org` drosselt die GitHub-Läufer (HTTP 429). Deshalb lädt das Skript jetzt über den öffentlichen Google-Spiegel von Maven Central (`ci/belege/settings.xml`) mit strenger Prüfsummenprüfung (`-C`). Dazu bis zu drei Versuche, ab dem zweiten mit `-U`.
 * Der Zwischenspeicher der Prüfwerkzeuge gilt jetzt nach Prüfsumme der `pom.xml` statt nach Dateizeit. Bisher war die `pom.xml` nach jedem frischen Checkout neuer als der Cache, der Cache in der CI also wirkungslos.
 
 ## 0.8.1 (16.12.2026): Auslegungen bestätigt
