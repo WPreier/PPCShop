@@ -1,31 +1,31 @@
-# Freigabe eines Geschäftsablaufs
+# Abnahme eines Geschäftsablaufs
 
-Co-Autor: OpenAI Codex · 16.12.2026 · Dokumentationsnachtrag zum Code 0.8.1
+Erstfassung: OpenAI Codex, 16.12.2026 (zu 0.8.1). Überarbeitet: Claude, 16.12.2026 (0.8.3), nach den Vorgaben von Wolfgang Preier vom 16.12.2026: **keine Prüfprotokolle von Hand, ein automatischer Test prüft alles selbst und meldet nur Abweichungen.**
 
-Bezug [ShopPlan 51](https://github.com/WPreier/ShopPlan/blob/main/docs/51-abnahme.md) und [52](https://github.com/WPreier/ShopPlan/blob/main/docs/52-beratung-terminplan.md). Dies sind Abnahmeaufträge für die kommenden PRs. Bestehende Modulprüfungen allein schließen keinen Auftrag ab.
+Bezug: [ShopPlan 51](https://github.com/WPreier/ShopPlan/blob/main/docs/51-abnahme.md), [52](https://github.com/WPreier/ShopPlan/blob/main/docs/52-beratung-terminplan.md) (automatischer Gesamttest) und [53](https://github.com/WPreier/ShopPlan/blob/main/docs/53-vertriebsphasen.md) (Vertriebsphasen). Das sind Aufträge für die kommenden PRs. Bestehende Modultests allein schließen keinen Auftrag ab.
 
-## Vor dem ersten Firmenauftrag
+## Regel für jeden PR
 
-| Baustein im Repository | Was die KI im nächsten PR nachweisen soll | Menschliche Kontrolle |
-|---|---|---|
-| ppc-katalog, ppc-kompat, ppc-lager, ppc-cradipa | AP-5 bindet Revision, Bezugsquelle, Menge, Land und Prüfentscheidung. Letztes Stück in zwei Browsern und Sperre nach Angebot testen. | Auftrag und Ersatzangebot vergleichen, abgelaufenen Nachweis ablehnen. |
-| ppc-aufgabe, Ticket-Client AP-4 | RF-30 und RF-33 mit fehlender Quittung und später Antwort. Ticketabschluss allein ändert keine Fachentscheidung. | Als Interessent Anfrage absenden, als Admin lösen, als Kunde Antwort abrufen. |
-| ppc-admin, Migration 0010 | AP-6 prüft jede Fachoperation auf Stufe und Objektzugriff. Zugang mit TLS und Metadatenprüfung nachweisen. | Zweitgerät und Hardware-Schlüssel testen. Bei Stufe 4 vor und nach 24 Stunden prüfen. |
-| ppc-docgen, Migration 0009 | AP-7 gleicht Zahlungsreferenz und Betrag mit Auftrag ab. Teilzahlung, zweiter Import und Korrektur testen. BEL-03 bis BEL-05 und echte Peppol-Zustellung getrennt verfolgen. | PDF, eingebettete Daten, Partnerquittung und BMD-Testimport derselben Rechnung vergleichen. |
-| ppc-journal, ppc-verify, WORM | F3-Wiederaufbau auf getrenntem System mit gesperrtem Versand. Alte Rechnung und Löschregister nachprüfen. | Letzte wiederhergestellte Transaktion, Differenzliste und Zeit bis Freigabe dokumentieren. |
+1. Jede neue oder geänderte Funktion gehört zu Szenario-IDs aus `ShopPlan/tests/szenarien.md`. Die ID steht im Test (Kommentar oder Testname), z. B. `// Szenario ZAH-13`.
+2. Der PR bringt die automatischen Tests für seine IDs mit: Erfolg, Abbruch, unberechtigte Rolle, Wiederholung, Ausfall und Wiederaufnahme. Fehlt ein Fall im Katalog, wird er vorher im ShopPlan ergänzt.
+3. `node ../ShopPlan/tests/abdeckung.mjs . ../ShopTest --nur-fehlend` zeigt, welche IDs noch keinen Test haben. Die Zahl der abgedeckten A-Fälle steht im CHANGELOG des PRs.
+4. CI läuft grün. Der volle Gesamttest (ShopTest) läuft nachts und vor jeder Freigabe gegen Staging. Wolfgang bekommt nur bei Rot oder neuer Lücke einen Bericht (ID, Soll, Ist, Log, verursachender Commit).
+5. Menschlich bleiben nur echte Partnerproben mit Kleinbeträgen (T3) und die Freigabeentscheidung selbst. Keine automatische Produktivsetzung durch KI.
+
+## Aufträge vor dem ersten Kundenauftrag (Phase 1)
+
+| Baustein im Repository | Was der nächste PR automatisch nachweisen soll |
+|---|---|
+| ppc-katalog, ppc-kompat, ppc-lager, ppc-cradipa | AP-5 bindet je Auftragsposition Revision, Bezugsquelle, Menge, Land und Prüfentscheidung. Letztes Stück aus zwei Browserprofilen gleichzeitig: genau eine Reservierung. Abgelaufener Nachweis sperrt die Position. |
+| ppc-aufgabe, Ticket-Client AP-4 | RF-30 und RF-33 mit fehlender Quittung und später Antwort; erneuter Versuch erzeugt kein zweites Ticket. Ticketabschluss allein ändert keine Fachentscheidung. |
+| ppc-admin, Migration 0010 | AP-6 prüft jede Fachoperation auf Stufe und Objektzugriff, auch mit fremder Rolle. Zugang mit TLS und Metadatenprüfung. Stufe 4 vor und nach 24 Stunden mit Testuhr und virtuellem Zweitgerät. |
+| ppc-docgen, Migration 0009 | AP-7 gleicht Zahlungsreferenz und Betrag mit dem Auftrag ab: Teilzahlung, zweiter Import desselben Auszugs, Korrektur. PDF, eingebettete Daten und BMD-Testimport derselben Rechnung werden maschinell verglichen. BEL-03 bis BEL-05 (Mails) und echte Peppol-Zustellung getrennt verfolgen. |
+| ppc-journal, ppc-verify, WORM | F3-Wiederaufbau auf getrenntem System mit gesperrtem Versand; alte Rechnung und Löschregister werden automatisch nachgeprüft, Differenzliste als Bericht. |
+
+## Zahlungen nach Vertriebsphase (ShopPlan 53)
+
+Noch kein Zahlungscode im Repository. Für Modul 12a und 12b gilt: Phase 1 nur Rechnung, ohne jedes Zahlungs-Plugin lauffähig. Phase 2 Firmen mit Rechnung, Direktüberweisung, SEPA-Lastschrift und Kreditkarte über `pay-mpay24`. Phase 3 Private zusätzlich mit Direktüberweisung und SEPA-Lastschrift ohne Online-Limit sowie Karte, Klarna und PayPal über ein Plugin `pay-stripe` bis 1.000 € brutto je Bestellung. Tests PH-01 bis PH-18.
 
 ## Vertragslücke SD-06
 
-Der [bisherige Vertrag](schnittstellen/cradipa.md) kennt im Entwurf final_report14d. Für P-01 gemeinsam mit CRADiPa einen versionierten Vertrag vereinbaren. Keine neuen Enum-Werte an den bisherigen Dienst senden. Bis zur Freigabe separaten manuellen Weg für schwere Vorfälle vorhalten.
-
-* Fallart, Produktrevision, Kenntniszeit, Korrekturzeit, Meldungszeit, zuständige Rolle, Fristgrund und externe Quittung getrennt führen. Gleicher Ursprung kann zwei Verfahren erzeugen.
-* Testuhr über Wochenende und Monatsende. Fehlende Korrekturzeit hält den Abschluss der Schwachstelle offen. Fehlende Vorfallmeldung löst Eskalation aus. Wiederholte Scans verschieben keine Frist.
-* Der Test gegen den festgelegten CRADiPa-Stand prüft die technische Kommunikation. Einen tatsächlichen Eingang bei der Meldestelle kann nur deren Empfangsbeleg bestätigen.
-
-## Vorlage für jede Freigabe
-
-1. PR, Commit, Planversion, Akzeptanzkriterien und Szenario-IDs angeben. Im ShopPlan mit `node tests/protokoll.mjs P-02` eine leere Vorlage ausgeben. Je Rolle und Variante eine Kopie.
-2. KI erstellt Tests, Gegenbeispiele und Rückfallanweisung. Wolfgang prüft vorab erwartete Beträge, Berechtigungen und Sperren unabhängig vom erzeugten Code. Bei Änderung an Datenformaten alte und neue Version zusammen testen.
-3. Build und CI-Lauf verlinken. Staging über echte Bedienoberfläche durchlaufen. Welche Schritte waren simuliert, welche physisch ausgeführt, welche vom Partner bestätigt? Nur bereinigte Nachweisreferenzen eintragen.
-4. Abbruchkriterien sind unter anderem eine doppelte Buchung, ungeklärte Differenz, falscher Mandant oder verlorene Erklärung. Funktion sperren, laufende Vorgänge sichern, Rückkehr zur kompatiblen Version oder Vorwärtskorrektur testen und betroffene IDs wiederholen.
-5. Menschliche Entscheidung mit Zeitpunkt, Restpunkten und geprüfter Commit-ID festhalten. Änderungen nach Freigabe benötigen erneute Prüfung. Keine automatische Produktivsetzung durch KI.
+Der [Vertrag mit CRADiPa](schnittstellen/cradipa.md) kennt nur `final_report14d` (Schwachstelle). Der Abschluss eines schweren Sicherheitsvorfalls (ein Monat nach Meldung) fehlt. Laut Entscheidung von Wolfgang Preier vom 16.12.2026 wird der Meldeweg P-01 erst bis 11.12.2027 aufgebaut; bis dahin keine neuen Enum-Werte an den bisherigen Dienst senden und den Vertrag gemeinsam mit CRADiPa versioniert erweitern.

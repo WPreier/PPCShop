@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.8.3 (16.12.2026): Doku nach ShopPlan 1.0.33
+
+Wer: Claude im Auftrag von Wolfgang Preier (Antworten vom 16.12.2026 auf die Prüfung der Codex-Überarbeitung: „alles in main mergen“). Was: nur Doku und Versionsnummer, kein Programmcode.
+
+* `docs/abnahme.md` umgestellt: keine Prüfprotokolle von Hand, jede Szenario-ID bekommt einen automatischen Test, Abdeckungsbericht über `ShopPlan/tests/abdeckung.mjs`, Bericht an Wolfgang nur bei Abweichung. Zahlungen nach Vertriebsphase (ShopPlan 53, Stand 1.0.33). SD-06: Meldeweg bis 11.12.2027.
+* README und `docs/stufe-0.md`: Version 0.8.3 und Bezug ShopPlan 1.0.33 (vorher stand nach dem Zusammenführen von PR 17 und 18 noch 0.8.1 bzw. Plan 1.0.20).
+* Der Eintrag „Dokumentation zu 0.8.1“ (PR 18, Codex) hatte keine eigene Version; er ist in 0.8.3 aufgegangen und steht unten an seinem zeitlichen Platz.
+
 ## 0.8.2 (16.12.2026): CI-Job Belege robust
 
 Wer: Claude (Fehlerbehebung nach rotem CI-Job auf main d85b878; Regel von Wolfgang Preier: Fehler in allen Repos melden und beheben). Was: nur `ci/belege-pruefen.sh`, kein Programmcode.
