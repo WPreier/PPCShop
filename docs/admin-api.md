@@ -57,7 +57,9 @@ Weitere Passkeys und Konten entstehen nur über Vorgänge der Stufe 4 (`admin.pa
 * **Rechte:** Der Dienst meldet sich als `ppc_core` an. `ppc_verify` liest Konten, Schlüssel (öffentlich), Vorgänge und Anmeldeprotokoll, aber keine Sitzungs- und Einrichtungs-Hashes. Konten, Passkeys und Vorgänge werden nie gelöscht.
 * **Antworten:** `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`; Anfragen über 64 KiB → 413.
 
-## Auslegungen zur Bestätigung
+## Auslegungen (bestätigt)
+
+Alle sieben Auslegungen hat Wolfgang Preier am 16.12.2026 um 00:52 bestätigt.
 
 | Nr. | Auslegung | Warum |
 |---|---|---|
