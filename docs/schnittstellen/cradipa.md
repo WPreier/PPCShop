@@ -103,7 +103,7 @@ Abbildung Shop → CCE (Umsetzung `ppc_cradipa::abbildung`):
 
 ## 7 SD-08 Siegel und SD-09 MCP
 
-* SD-08 Weg 1 (umgesetzt in 0.4.1, `ppc_cradipa::journal`, Migration 0006): jeder Nachweis wird ein Journal-Ereignis, sein SHA-256 steht in `doc_sha256` und geht so in den Merkle-Baum des Tagessiegels → PPC-Seals → Repository `ppcshop-siegel`. Alle Typen sind reine Information (`nur_information`), Nutzlast kanonisch ohne Gleitkomma, `event_id` als UUID v5 aus Typ, Referenz und Inhalt (gleicher Nachweis = kein zweites Ereignis):
+* SD-08 Weg 1 (umgesetzt in 0.4.1, `ppc_cradipa::journal`, Migration 0006): jeder Nachweis wird ein Journal-Ereignis, der Dateihash ist bei Dokumentbezug in den kanonischen Nutzdaten gebunden und zusätzlich in `doc_sha256` referenziert. Der Ereignishash geht in den Merkle-Baum des Tagessiegels → PPC-Seals → Repository `ppcshop-siegel`. Alle Typen sind reine Information (`nur_information`), Nutzlast kanonisch ohne Gleitkomma, `event_id` als UUID v5 aus Typ, Referenz und Inhalt (gleicher Nachweis = kein zweites Ereignis):
 
 | Typ | Referenz | Inhalt | `doc_sha256` |
 |---|---|---|---|
@@ -134,3 +134,5 @@ CR-03 bis CR-07 siehe ShopPlan Kap. 50 §5.
 
 * Fassung 1 (10.12.2026, PPCShop 0.4.0): erste Fassung nach Kap. 50 des Plans 1.0.26 und dem Memo 01 von Antigravity; gegen CRADiPa 245668c getestet.
 * Fassung 2 (10.12.2026, PPCShop 0.4.1): SD-08 Weg 1 mit den sieben Journal-Ereignistypen (§7).
+
+Co-Autor: OpenAI Codex
