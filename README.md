@@ -2,12 +2,12 @@
 
 PPC Webshop nach ShopPlan erstellt.
 
-Planung und Spezifikation: Repository [ShopPlan](https://github.com/wpreier/shopplan) (Abnahmeplanung 1.0.31, [Prüfaufträge](docs/abnahme.md)).
+Planung und Spezifikation: Repository [ShopPlan](https://github.com/wpreier/shopplan) (Stand dieses Codes: Plan 1.0.33, [Abnahmeaufträge](docs/abnahme.md)).
 Simulatoren für Bank und Paketdienst: Repository [ShopTest](https://github.com/wpreier/shoptest).
 
 ## Stand
 
-**Version 0.8.1. Modulwoche 3 umfasst den Belegkern ([Belege](docs/belege.md)). Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise mit Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite `/siegel/`, Zeitstempel, WORM und Signierdienst; echte Anbieter noch offen, geprüft gegen die ShopTest-Simulatoren). Dazu die Anbindung von CRADiPa (`ppc-cradipa`, Vertrag SD-04 bis SD-09, getestet gegen das echte CRADiPa) und Modulwoche 4 Katalog und Preise (Artikel mit bis zu 10 Bildern und einer 3D-Ansicht, Preislisten der Distributoren, Kalkulation, Schutzregeln, Freigabe) mit Kompatibilitätsprüfung, Lägern, Verfügbarkeit K-07 und der Seite „Offene Punkte“. Aus Modulwoche 5 der Kern der Admin-API (`ppc-admin`: Passkeys, vier Admin-Stufen, Sitzungen, nur Büronetz).**
+**Version 0.8.3. Modulwoche 3 umfasst den Belegkern ([Belege](docs/belege.md)). Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise mit Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite `/siegel/`, Zeitstempel, WORM und Signierdienst; echte Anbieter noch offen, geprüft gegen die ShopTest-Simulatoren). Dazu die Anbindung von CRADiPa (`ppc-cradipa`, Vertrag SD-04 bis SD-09, getestet gegen das echte CRADiPa) und Modulwoche 4 Katalog und Preise (Artikel mit bis zu 10 Bildern und einer 3D-Ansicht, Preislisten der Distributoren, Kalkulation, Schutzregeln, Freigabe) mit Kompatibilitätsprüfung, Lägern, Verfügbarkeit K-07 und der Seite „Offene Punkte“. Aus Modulwoche 5 der Kern der Admin-API (`ppc-admin`: Passkeys, vier Admin-Stufen, Sitzungen, nur Büronetz).**
 Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). Befund zu `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Täglicher Siegellauf: [docs/betrieb-siegel.md](docs/betrieb-siegel.md). Katalog und Preise: [docs/katalog-preis.md](docs/katalog-preis.md). Läger, Kompatibilität, offene Punkte: [docs/lager-kompat.md](docs/lager-kompat.md). Admin-API: [docs/admin-api.md](docs/admin-api.md).
 
 | Crate | Pfad | Zweck |
