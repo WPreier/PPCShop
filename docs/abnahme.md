@@ -1,6 +1,6 @@
 # Abnahme eines Geschäftsablaufs
 
-Erstfassung: OpenAI Codex, 16.12.2026 (zu 0.8.1). Überarbeitet: Claude, 16.12.2026 (0.8.3), nach den Vorgaben von Wolfgang Preier vom 16.12.2026: **keine Prüfprotokolle von Hand, ein automatischer Test prüft alles selbst und meldet nur Abweichungen.**
+Erstfassung: OpenAI Codex, 16.12.2026 (zu 0.8.1). Überarbeitet: Claude, 16.12.2026 (0.8.3, 0.8.4), nach den Vorgaben von Wolfgang Preier vom 16.12.2026: **keine Prüfprotokolle von Hand, ein automatischer Test prüft alles selbst und meldet nur Abweichungen.**
 
 Bezug: [ShopPlan 51](https://github.com/WPreier/ShopPlan/blob/main/docs/51-abnahme.md), [52](https://github.com/WPreier/ShopPlan/blob/main/docs/52-beratung-terminplan.md) (automatischer Gesamttest) und [53](https://github.com/WPreier/ShopPlan/blob/main/docs/53-vertriebsphasen.md) (Vertriebsphasen). Das sind Aufträge für die kommenden PRs. Bestehende Modultests allein schließen keinen Auftrag ab.
 
@@ -24,7 +24,7 @@ Bezug: [ShopPlan 51](https://github.com/WPreier/ShopPlan/blob/main/docs/51-abnah
 
 ## Zahlungen nach Vertriebsphase (ShopPlan 53)
 
-Noch kein Zahlungscode im Repository. Für Modul 12a und 12b gilt: Phase 1 nur Rechnung, ohne jedes Zahlungs-Plugin lauffähig. Phase 2 Firmen mit Rechnung, Direktüberweisung, SEPA-Lastschrift und Kreditkarte über `pay-mpay24`. Phase 3 Private zusätzlich mit Direktüberweisung und SEPA-Lastschrift ohne Online-Limit sowie Karte, Klarna und PayPal über ein Plugin `pay-stripe` bis 1.000 € brutto je Bestellung. Tests PH-01 bis PH-18.
+Noch kein Zahlungscode im Repository. Für Modul 12a und 12b gilt: Phase 1 nur Rechnung, ohne jedes Zahlungs-Plugin lauffähig. Phase 2 Firmen mit Rechnung, Direktüberweisung, SEPA-Lastschrift und Kreditkarte über `pay-stripe` (ShopPlan 1.0.34, O-108: kein mPAY24). Phase 3 Private zusätzlich mit Direktüberweisung und SEPA-Lastschrift ohne Online-Limit sowie Karte, Klarna und PayPal über ein Plugin `pay-stripe` bis 1.000 € brutto je Bestellung. Tests PH-01 bis PH-18.
 
 ## Vertragslücke SD-06
 

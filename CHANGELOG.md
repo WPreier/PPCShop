@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.4 (16.12.2026): Doku nach ShopPlan 1.0.34
+
+Wer: Claude im Auftrag von Wolfgang Preier (Entscheidung O-108 per Karte, 16.12.2026, 17:40: auch Firmen-Kreditkarten über Stripe). Was: nur `docs/abnahme.md`, README, `docs/stufe-0.md` und Versionsnummer; kein Programmcode. Phase 2 nutzt `pay-stripe` statt `pay-mpay24`.
+
 ## 0.8.3 (16.12.2026): Doku nach ShopPlan 1.0.33
 
 Wer: Claude im Auftrag von Wolfgang Preier (Antworten vom 16.12.2026 auf die Prüfung der Codex-Überarbeitung: „alles in main mergen“). Was: nur Doku und Versionsnummer, kein Programmcode.
