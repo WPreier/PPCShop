@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.5 (16.12.2026) · Konsistenzprüfung mit ShopPlan 1.0.37
+
+Co-Autor: OpenAI Codex. Dokumentationsstand c37ebfa zu 1.0.35 nachgetragen. Vertrag IF-11, Freigabestatus, Testverweise und Phasenabnahme aktualisiert. Keine Änderung der Rust-Logik.
+
 ## 0.8.4 (16.12.2026): Doku nach ShopPlan 1.0.34
 
 Wer: Claude im Auftrag von Wolfgang Preier (Entscheidung O-108 per Karte, 16.12.2026, 17:40: auch Firmen-Kreditkarten über Stripe). Was: nur `docs/abnahme.md`, README, `docs/stufe-0.md` und Versionsnummer; kein Programmcode. Phase 2 nutzt `pay-stripe` statt `pay-mpay24`.

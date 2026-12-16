@@ -12,3 +12,7 @@ Stand 9.12.2026, PPCShop 0.3.0. Diese drei Schnittstellen sind **Verträge aus S
 Prüfung beider Seiten: `ci/sim-test.sh` (braucht einen Klon von ShopTest, Umgebung `SHOPTEST`). Der Test siegelt über den Simulator, holt den Zeitstempel, legt im WORM ab, prüft mit `ppc-verify` und spielt je eine Störung durch (falsche Signatur, fremder TSA-Schlüssel, vergessene Sperre). PPCShop nutzt AWS-LC, die Simulatoren und `ppc-verify` RustCrypto: zwei unabhängige Umsetzungen prüfen einander.
 
 Provisorisch akzeptiert heißt: der Simulator hält sich an den Vertrag, und das Verhalten ist durch Tests festgehalten. Es heißt nicht, dass ein Anbieter zugestimmt hat. Offen bleiben Anbieterwahl (V-39, O-09) und die Prüfung des Vertrags gegen dessen Dokumentation.
+
+[IF-11 · M-Con](m-con.md) beschreibt den geplanten Client einschließlich Rückmeldungen, Größenprüfung und Wiederholung.
+
+Co-Autor: OpenAI Codex
