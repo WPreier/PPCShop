@@ -16,13 +16,27 @@ cd "$(dirname "$0")/.."
 ZWISCHEN="${PPC_BELEGPRUEFUNG:-${XDG_CACHE_HOME:-$HOME/.cache}/ppc-belegpruefung}"
 LIB="$ZWISCHEN/lib"
 X="$ZWISCHEN/x"
-if [[ ! -f "$ZWISCHEN/fertig" || ci/belege/pom.xml -nt "$ZWISCHEN/fertig" ]]; then
+# Zwischenspeicher gilt, solange pom.xml gleich ist (Prüfsumme, nicht Dateizeit:
+# nach einem frischen Checkout ist die pom.xml immer neuer als der Cache).
+POM_SUMME="$(sha256sum ci/belege/pom.xml | cut -d' ' -f1)"
+if [[ "$(cat "$ZWISCHEN/fertig" 2>/dev/null)" != "$POM_SUMME" ]]; then
   rm -rf "$ZWISCHEN" && mkdir -p "$LIB" "$X"
-  mvn -q -B -f ci/belege/pom.xml dependency:copy-dependencies -DoutputDirectory="$LIB"
+  # Plugin voll angegeben: Die Auflösung des Kürzels „dependency:“ braucht die
+  # Gruppen-Metadaten aus Maven Central und schlug in der CI mehrfach nach
+  # drei Minuten fehl. Bis zu drei Versuche bei Netzfehlern.
+  for versuch in 1 2 3; do
+    mvn -q -B -f ci/belege/pom.xml \
+      -Dmaven.wagon.http.retryHandler.count=3 -Dmaven.wagon.httpconnectionManager.ttlSeconds=25 \
+      org.apache.maven.plugins:maven-dependency-plugin:3.11.0:copy-dependencies \
+      -DoutputDirectory="$LIB" && break
+    [[ "$versuch" == 3 ]] && { echo "Maven: Abhängigkeiten nicht ladbar" >&2; exit 1; }
+    echo "Maven: Versuch $versuch gescheitert, neuer Versuch in 20 s" >&2
+    sleep 20
+  done
   for j in "$LIB"/ph-*.jar "$LIB"/phive-*.jar; do
     unzip -q -o "$j" 'external/*' 'schemas/*' -d "$X" 2>/dev/null || true
   done
-  touch "$ZWISCHEN/fertig"
+  echo "$POM_SUMME" > "$ZWISCHEN/fertig"
 fi
 
 AUS="$(mktemp -d)"

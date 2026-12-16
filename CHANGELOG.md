@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.8.2 (16.12.2026): CI-Job Belege robust
+
+Wer: Claude (Fehlerbehebung nach rotem CI-Job auf main d85b878; Regel von Wolfgang Preier: Fehler in allen Repos melden und beheben). Was: nur `ci/belege-pruefen.sh`, kein Programmcode.
+
+* Maven ruft `maven-dependency-plugin` jetzt voll angegeben in fester Fassung 3.11.0 auf statt über das Kürzel `dependency:`. Das Auflösen des Kürzels braucht Gruppen-Metadaten aus Maven Central und schlug in der CI dreimal nach drei Minuten fehl („No plugin found for prefix 'dependency'“). Dazu bis zu drei Versuche bei Netzfehlern.
+* Der Zwischenspeicher der Prüfwerkzeuge gilt jetzt nach Prüfsumme der `pom.xml` statt nach Dateizeit. Bisher war die `pom.xml` nach jedem frischen Checkout neuer als der Cache, der Cache in der CI also wirkungslos.
+
 ## 0.8.1 (16.12.2026): Auslegungen bestätigt
 
 Wer: Claude im Auftrag von Wolfgang Preier (Bestätigung 16.12.2026, 00:52: alle zehn Auslegungen der Belege und A-ADM-01 bis A-ADM-07 „ok“, „Plan bitte nachziehen, alles dokumentieren“). Was: nur Doku, kein Code geändert.
