@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.6 (17.12.2026) · AP-10 und CSV-Muster
+
+Co-Autor: OpenAI Codex. Asynchrone Übergabe an festen Kernpool, Fristen für PostgreSQL und HTTP, Tests für Überlast und Wiederanlauf. CSV-Vorlagen für die Feldzuordnung. Kein Produktivnachweis. Details in docs/ap10.md.
+
 ## 0.8.5 (16.12.2026) · Konsistenzprüfung mit ShopPlan 1.0.37
 
 Co-Autor: OpenAI Codex. Dokumentationsstand c37ebfa zu 1.0.35 nachgetragen. Vertrag IF-11, Freigabestatus, Testverweise und Phasenabnahme aktualisiert. Keine Änderung der Rust-Logik.

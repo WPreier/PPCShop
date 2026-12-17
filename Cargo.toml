@@ -1,4 +1,4 @@
-# Co-Autor: OpenAI Codex (Versionsabgleich 0.8.5)
+# Co-Autor: OpenAI Codex (Versionsabgleich 0.8.6)
 [workspace]
 resolver = "3"
 members = [
@@ -26,7 +26,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.8.5"
+version = "0.8.6"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/WPreier/PPCShop"
@@ -34,6 +34,7 @@ rust-version = "1.88"
 authors = ["Wolfgang Preier (PPC)"]
 
 [workspace.dependencies]
+tokio = { version = "1", features = ["rt", "sync", "time"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.10"

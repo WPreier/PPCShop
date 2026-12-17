@@ -1,3 +1,4 @@
+// Co-Autor: OpenAI Codex
 //! Preislisten der Distributoren einlesen (ShopPlan Kap. 07 „Importmodule“, A-25).
 //!
 //! Ein Format-Modul mit Konfiguration je Lieferant statt eines Programms je
@@ -352,6 +353,18 @@ pub(crate) mod tests {
     }
 
     const KOPF: &str = "Artikelnr;EAN;Herstellernr;Bezeichnung;EK;Waehrung;Lager;Lieferzeit\n";
+
+    #[test]
+    fn vorlage() {
+        assert!(
+            einlesen(
+                include_bytes!("../../../docs/vorlagen/preisliste-v1.csv"),
+                &format(),
+                None
+            )
+            .is_ok()
+        );
+    }
 
     #[test]
     fn gute_liste() {
