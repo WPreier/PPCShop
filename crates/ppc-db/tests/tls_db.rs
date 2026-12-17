@@ -1,3 +1,4 @@
+// Co-Autor: OpenAI Codex
 //! TLS zur Datenbank (ShopPlan Kap. 14, ADR-30; Abnahme Woche 1:
 //! "Handshake X25519MLKEM768 … zur Datenbank").
 //!
@@ -65,6 +66,18 @@ fn verbindung_mit_erwartetem_schluesselaustausch() {
         },
     )
     .unwrap();
+    // TECH-01 · wirksame Serverfristen
+    for (name, wert) in [
+        ("lock_timeout", "3s"),
+        ("statement_timeout", "15s"),
+        ("idle_in_transaction_session_timeout", "10s"),
+    ] {
+        let ist: String = c
+            .query_one("SELECT current_setting($1)", &[&name])
+            .expect("Frist")
+            .get(0);
+        assert_eq!(ist, wert);
+    }
     assert_eq!(art, u.erwartet);
     if art == Schluesselaustausch::Klassisch {
         assert!(

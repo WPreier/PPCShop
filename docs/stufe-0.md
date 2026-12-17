@@ -1,10 +1,12 @@
 # Stufe 0: Stand der Umsetzung
 
-Aktuelle Version 0.8.5 · [Abnahmeaufträge](abnahme.md) · Stand je Modulwoche: Abschnitt „Offen in Stufe 0“ unten und ShopPlan Kap. 17 „Stand der Umsetzung“
+[AP-10 und CSV-Vorlagen](ap10.md) · Co-Autor: OpenAI Codex
+
+Aktuelle Version 0.8.6 · [Abnahmeaufträge](abnahme.md) · Stand je Modulwoche: Abschnitt „Offen in Stufe 0“ unten und ShopPlan Kap. 17 „Stand der Umsetzung“
 
 Historischer Ausgangsstand 0.3.0 (Modulwoche 1 ohne Staging und Let's Encrypt; Modulwoche 2 Siegel, Nummernkreise mit 6 Stellen und Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite /siegel/, Zeitstempel, WORM und Signierdienst im Netz gegen Simulatoren; echte Anbieter offen).
 
-Bezug: ShopPlan 1.0.37 (Tabellen der Wochen 1 und 2 nach Plan 1.0.20), Kap. 17 (Stufe 0 „Fundament und interne Auftragsabwicklung“, Modulwochen 1 bis 6), Kap. 06 (Journal), Kap. 36 (Release und Rückfall), Kap. 40 (Hash-Vertrag), Kap. 46 (Lieferkette).
+Bezug: ShopPlan 1.0.38 (Tabellen der Wochen 1 und 2 nach Plan 1.0.20), Kap. 17 (Stufe 0 „Fundament und interne Auftragsabwicklung“, Modulwochen 1 bis 6), Kap. 06 (Journal), Kap. 36 (Release und Rückfall), Kap. 40 (Hash-Vertrag), Kap. 46 (Lieferkette).
 
 Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport bei der Steuerberatung fehlerfrei; Wechsel auf D2 und Wiederherstellung aus D3 je einmal geübt; Löschregister nachgespielt (DSG-05).
 
@@ -65,7 +67,7 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 
 **Offen in Woche 2:**
 * Seite unter `www.ppcshop.online/siegel/` ausliefern (mit dem ersten sedat-Dienst, Woche 5); `ppcshop-siegel` ist angelegt.
-* Echte Anbieter: Vertrauensdiensteanbieter (V-39) und Objektspeicher (O-09); Signier-VM aufsetzen mit Clevis/Tang (Betrieb).
+* Echte Anbieter: Vertrauensdiensteanbieter (V-39) und EU-Objektspeicher als gesperrte Kopie neben lokalem MinIO (O-09); Signier-VM aufsetzen mit Clevis/Tang (Betrieb).
 * Migrationen selbst als ADMIN_AKTION buchen (Kap. 05, Kap. 16).
 * Nummernformat mit der Steuerberatung bestätigen (O-40).
 

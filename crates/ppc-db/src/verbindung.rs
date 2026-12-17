@@ -1,3 +1,4 @@
+// Co-Autor: OpenAI Codex
 //! Verbindung zur Datenbank mit TLS 1.3 und hybridem Schlüsselaustausch.
 //!
 //! ShopPlan ADR-30 und Kap. 14: zuerst immer das Stärkste (X25519MLKEM768).
@@ -19,6 +20,15 @@ use rustls::pki_types::CertificateDer;
 use rustls::pki_types::pem::PemObject;
 use rustls::{ClientConfig, RootCertStore};
 use tokio_postgres_rustls::MakeRustlsConnect;
+
+fn begrenzen(cfg: &mut Config) {
+    cfg.connect_timeout(std::time::Duration::from_secs(5));
+    let optionen = format!(
+        "{} -c lock_timeout=3000 -c statement_timeout=15000 -c idle_in_transaction_session_timeout=10000",
+        cfg.get_options().unwrap_or_default()
+    );
+    cfg.options(&optionen);
+}
 
 static RUECKFAELLE: AtomicU64 = AtomicU64::new(0);
 
@@ -77,6 +87,7 @@ pub fn verbinden(
     let mut cfg: Config = adresse
         .parse()
         .map_err(|e: postgres::Error| VerbindungsFehler::Adresse(e.to_string()))?;
+    begrenzen(&mut cfg);
     cfg.ssl_mode(SslMode::Require);
     let wurzeln = wurzeln_laden(&tls.wurzeln_pem)?;
 
@@ -150,11 +161,12 @@ pub fn verbinden_aus_umgebung(url: &str) -> Result<Client, String> {
         }
         return Ok(c);
     }
-    let cfg: Config = url.parse().map_err(|e| format!("Datenbankadresse: {e}"))?;
+    let mut cfg: Config = url.parse().map_err(|e| format!("Datenbankadresse: {e}"))?;
     let nur_socket = !cfg.get_hosts().is_empty() && cfg.get_hosts().iter().all(ist_socket);
     if !nur_socket {
         return Err("Netzverbindung zur Datenbank nur mit TLS: PPC_DATABASE_CA setzen".into());
     }
+    begrenzen(&mut cfg);
     cfg.connect(postgres::NoTls)
         .map_err(|e| format!("Datenbank: {e}"))
 }

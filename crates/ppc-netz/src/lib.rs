@@ -1,3 +1,4 @@
+// Co-Autor: OpenAI Codex
 //! Gemeinsamer HTTP-Client für Zeitstempeldienst, WORM-Speicher und
 //! Signierdienst.
 //!
@@ -49,7 +50,12 @@ pub fn client(e: &Einstellung) -> Result<Agent, String> {
     Ok(Agent::config_builder()
         .tls_config(tls)
         .http_status_as_error(false)
-        .timeout_global(Some(e.zeitgrenze.unwrap_or(Duration::from_secs(30))))
+        .timeout_connect(Some(Duration::from_secs(5)))
+        .timeout_global(Some(
+            e.zeitgrenze
+                .unwrap_or(Duration::from_secs(30))
+                .min(Duration::from_secs(30)),
+        ))
         .user_agent(concat!("ppcshop/", env!("CARGO_PKG_VERSION")))
         .build()
         .new_agent())

@@ -1,3 +1,4 @@
+# Co-Autor: OpenAI Codex
 [package]
 name = "ppc-db"
 description = "PostgreSQL für PPCShop: Migrationslauf mit Protokoll und Rückwärtsskripten, Journal-Zugriff"
@@ -9,6 +10,7 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+tokio.workspace = true
 postgres.workspace = true
 sha2.workspace = true
 hex.workspace = true

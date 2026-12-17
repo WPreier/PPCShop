@@ -1,0 +1,2 @@
+﻿kundennummer;firma;ansprechperson;email;strasse;plz;ort;land;uid;zahlungsziel_tage;kundentyp;gesperrt
+000001;Muster GmbH;Erika Muster;kontakt@example.invalid;Testweg 1;1010;Wien;AT;;14;firma;ja

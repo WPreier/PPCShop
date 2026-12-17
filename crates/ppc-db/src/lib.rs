@@ -1,3 +1,4 @@
+// Co-Autor: OpenAI Codex
 //! Datenbankzugang von PPCShop.
 //!
 //! * [`migration`]: Migrationslauf mit Protokoll (`migration.protokoll`),
@@ -12,5 +13,6 @@ pub mod migration;
 pub mod protokoll;
 pub mod siegel;
 pub mod verbindung;
+pub mod webpfad;
 
 pub use postgres;
