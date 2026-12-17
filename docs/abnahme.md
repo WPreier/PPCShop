@@ -10,7 +10,7 @@ Bezug: [ShopPlan 51](https://github.com/WPreier/ShopPlan/blob/main/docs/51-abnah
 2. Der PR bringt die automatischen Tests für seine IDs mit: Erfolg, Abbruch, unberechtigte Rolle, Wiederholung, Ausfall und Wiederaufnahme. Fehlt ein Fall im Katalog, wird er vorher im ShopPlan ergänzt.
 3. `node ../ShopPlan/tests/abdeckung.mjs . ../ShopTest --nur-fehlend` zeigt fehlende Testverweise. Den zweiten Pfad an den tatsächlichen Checkout anpassen. Nur der CI-Bericht je ID und Commit belegt den Testerfolg.
 4. CI läuft grün. Der volle Gesamttest (ShopTest) läuft nachts und vor jeder Freigabe gegen Staging. Wolfgang bekommt nur bei Rot oder neuer Lücke einen Bericht (ID, Soll, Ist, Log, verursachender Commit).
-5. **Zur Entscheidung (O-112)** stehen das zusätzliche unabhängige Modellreview, die OpenAPI-Clientgenerierung und der verkürzte Vorabtest aus Kapitel 54. Bestehende risikobasierte Tests und Wolfgangs Freigabe bleiben erforderlich. Mumo ist ausgeschlossen.
+5. **Zur Entscheidung (O-112)** stehen das zusätzliche unabhängige Modellreview, die OpenAPI-Clientgenerierung und der verkürzte Vorabtest aus Kapitel 54. Bestehende risikobasierte Tests und Wolfgangs Freigabe bleiben erforderlich. Mumo darf eingesetzt werden, sobald die App in Europa verfügbar und für den jeweiligen Einsatz erlaubt ist.
 6. Menschlich bleiben nur echte Partnerproben mit Kleinbeträgen (T3) und die Freigabeentscheidung selbst. Keine automatische Produktivsetzung durch KI.
 
 ## Aufträge vor dem ersten Kundenauftrag (Phase 1)

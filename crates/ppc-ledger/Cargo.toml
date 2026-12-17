@@ -1,3 +1,4 @@
+# Co-Autor: OpenAI Codex
 [package]
 name = "ppc-ledger"
 description = "Eigentümer des Journals: Siegel, WORM-Ablage, Merkle-Bäume (ShopPlan Kap. 06, Modulwoche 2)"
@@ -9,6 +10,7 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+hmac.workspace = true
 ppc-db.workspace = true
 ppc-siegel.workspace = true
 ppc-signer.workspace = true

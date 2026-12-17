@@ -1,3 +1,4 @@
+// Co-Autor: OpenAI Codex
 //! `ppc-ledger` siegelt das Journal (ShopPlan Kap. 06, O-79). Er schreibt selbst
 //! keine Ereignisse; das tut `journal.buchen()` in der Transaktion von ppc-core.
 //!
@@ -23,6 +24,7 @@
 //! Der Signierdienst läuft auf der Signier-VM ([`ppc_signer::client::Entfernt`])
 //! oder für Tests und den Übergang im selben Prozess ([`ppc_signer::Signierer`]).
 
+pub mod seals;
 pub mod seite;
 
 use std::path::Path;
