@@ -617,7 +617,7 @@ fn webpfad_vergleich() {
         });
         let daten = journal::lesen(&mut d.client, 1).unwrap();
         kette::pruefen_ganz(&daten).unwrap();
-        let mut ist: Vec<_> = daten.iter().map(|e| e.event_id).collect();
+        let mut ist: Vec<_> = daten.iter().map(|e| e.ereignis.event_id).collect();
         ids.sort_unstable();
         ids.dedup();
         ist.sort_unstable();
