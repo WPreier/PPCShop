@@ -536,7 +536,7 @@ fn admin_aktion_mit_stufe_und_ticket() {
     );
 }
 
-/// AP-10. Gleiche Journaloperation und Testdaten, einmal mit acht gemeinsam
+/// TECH-01 · AP-10. Gleiche Journaloperation und Testdaten, einmal mit acht gemeinsam
 /// belegten Webplätzen, einmal mit asynchronen Besuchern außerhalb des Pools.
 #[test]
 fn webpfad_vergleich() {
@@ -624,4 +624,29 @@ fn webpfad_vergleich() {
         assert_eq!(ids.len(), 20);
         assert_eq!(ids, ist);
     }
+}
+
+// TECH-03 · Konkurrenz während einer Migration. Nach Abbruch wieder anlaufen.
+#[test]
+fn parallele_migration_wartet_begrenzt() {
+    let mut d = db!();
+    let mut cfg: postgres::Config = d.admin_url.parse().unwrap();
+    cfg.dbname(&d.name)
+        .options("-c lock_timeout=150 -c statement_timeout=5000");
+    let mut zweiter = cfg.connect(NoTls).unwrap();
+    let mut erster = d.client.transaction().unwrap();
+    erster
+        .execute("SELECT pg_advisory_xact_lock($1)", &[&0x5050_434D_i64])
+        .unwrap();
+    let Err(migration::MigrationsFehler::Datenbank(e)) = migration::migrieren(&mut zweiter) else {
+        panic!("Sperrkonflikt erwartet");
+    };
+    assert_eq!(
+        e.code(),
+        Some(&postgres::error::SqlState::LOCK_NOT_AVAILABLE)
+    );
+    erster.rollback().unwrap();
+    let lauf = migration::migrieren(&mut zweiter).unwrap();
+    assert!(lauf.angewendet.is_empty());
+    assert_eq!(lauf.schon_da.len(), migration::MIGRATIONEN.len());
 }

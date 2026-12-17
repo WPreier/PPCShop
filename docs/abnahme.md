@@ -20,7 +20,7 @@ Bezug: [ShopPlan 51](https://github.com/WPreier/ShopPlan/blob/main/docs/51-abnah
 | Baustein im Repository | Was der nächste PR automatisch nachweisen soll |
 |---|---|
 | ppc-katalog, ppc-kompat, ppc-lager, ppc-cradipa | AP-5 bindet je Auftragsposition Revision, Bezugsquelle, Menge, Land und Prüfentscheidung. Letztes Stück aus zwei Browserprofilen gleichzeitig: genau eine Reservierung. Abgelaufener Nachweis sperrt die Position. |
-| ppc-aufgabe, Ticket-Client AP-4 | RF-30 und RF-33 mit fehlender Quittung und später Antwort; erneuter Versuch erzeugt kein zweites Ticket. Ticketabschluss allein ändert keine Fachentscheidung. Bei endgültigem Abschluss und weiter offener Aufgabe genau ein Folgeticket je Generation mit eigener shop_ref anlegen. |
+| ppc-aufgabe, Ticket-Client AP-4 | RF-30 und RF-33 mit fehlender Quittung und später Antwort; erneuter Versuch erzeugt kein zweites Ticket. KMBHelp meldet auch nach hinfaellig zunächst erledigt zurück. Entscheidungsgrund im Shop erhalten. Ticketabschluss allein ändert keine Fachentscheidung. Bei endgültigem Abschluss und weiter offener Aufgabe genau ein Folgeticket je Generation mit eigener shop_ref anlegen. |
 | ppc-admin, Migration 0010 | AP-6 prüft jede Fachoperation auf Stufe und Objektzugriff, auch mit fremder Rolle. Zugang mit TLS und Metadatenprüfung. Stufe 4 vor und nach 24 Stunden mit Testuhr und virtuellem Zweitgerät. |
 | ppc-docgen, Migration 0009 | AP-7 gleicht Zahlungsreferenz und Betrag mit dem Auftrag ab: Teilzahlung, zweiter Import desselben Auszugs, Korrektur. PDF, eingebettete Daten und BMD-Testimport derselben Rechnung werden maschinell verglichen. BEL-03 bis BEL-05 (Mails) und echte Peppol-Zustellung getrennt verfolgen. |
 | ppc-journal, ppc-verify, WORM | F3-Wiederaufbau auf getrenntem System mit gesperrtem Versand; alte Rechnung und Löschregister werden automatisch nachgeprüft, Differenzliste als Bericht. |
@@ -31,6 +31,8 @@ Noch kein Zahlungscode im Repository. Für Modul 12a und 12b gilt: Phase 1 nur R
 
 ## Vertragslücke SD-06
 
-Der [Vertrag mit CRADiPa](schnittstellen/cradipa.md) kennt nur `final_report14d` (Schwachstelle). Der Abschluss eines schweren Sicherheitsvorfalls (ein Monat nach Meldung) fehlt. Laut Entscheidung von Wolfgang Preier vom 16.12.2026 wird der Meldeweg P-01 erst bis 11.12.2027 aufgebaut; diese technische Frist verschiebt keine gesetzliche Pflicht. O-43 und manuellen Meldeweg sofort prüfen. Bis dahin keine neuen Enum-Werte an den bisherigen Dienst senden und den Vertrag gemeinsam mit CRADiPa versioniert erweitern.
+Der [Vertrag mit CRADiPa](schnittstellen/cradipa.md) kennt nur `final_report14d` (Schwachstelle). Der Abschluss eines schweren Sicherheitsvorfalls (ein Monat nach Meldung) fehlt. Wolfgang Preier hat die CRA-Meldebereitschaft am 17.12.2026 als erledigt bestätigt. O-43, SD-06 und automatische Probe P-01 bleiben eigenständige Nachweise. Bis dahin keine neuen Enum-Werte an den bisherigen Dienst senden und den Vertrag gemeinsam mit CRADiPa versioniert erweitern.
+
+Co-Autor: OpenAI Codex
 
 Co-Autor: OpenAI Codex

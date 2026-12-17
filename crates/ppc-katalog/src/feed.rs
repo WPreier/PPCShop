@@ -355,6 +355,7 @@ pub(crate) mod tests {
     const KOPF: &str = "Artikelnr;EAN;Herstellernr;Bezeichnung;EK;Waehrung;Lager;Lieferzeit\n";
 
     #[test]
+    // CSV-01 · Distributorprofil
     fn vorlage() {
         assert!(
             einlesen(

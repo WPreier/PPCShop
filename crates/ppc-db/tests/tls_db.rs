@@ -66,6 +66,7 @@ fn verbindung_mit_erwartetem_schluesselaustausch() {
         },
     )
     .unwrap();
+    // TECH-01 · wirksame Serverfristen
     for (name, wert) in [
         ("lock_timeout", "3s"),
         ("statement_timeout", "15s"),

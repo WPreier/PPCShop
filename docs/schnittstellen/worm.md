@@ -27,6 +27,8 @@ Je Objekt: `PUT` mit `x-amz-object-lock-mode: COMPLIANCE`, `x-amz-object-lock-re
 
 503/SlowDown oder Zeitüberschreitung → nächster Lauf. Fehlende Sperre → Alarm, Siegel gilt als nicht im WORM.
 
-## Offen (O-09, V-08)
+## D4 · Entscheidung vom 17.12.2026 (O-09, V-08)
 
-Anbieter. Zwischenlösung: eigener Objektspeicher mit Object Lock auf den externen Servern (Kap. 40), z. B. ein S3-fähiger Speicher mit Object-Lock-Unterstützung; vor Stufe 0 prüfen.
+Co-Autor: OpenAI Codex
+
+Der bisherige Adapter beschreibt ein einzelnes Ziel. Künftig zuerst lokal in MinIO speichern. Dauerhaften Kopierauftrag an einen EU-Anbieter mit Object Lock COMPLIANCE für mindestens sieben Jahre anlegen. Das spätere Fristende aus sieben Jahren ab Speicherung, obiger Kalenderregel und längeren Fachfristen verwenden. Beide Versionen und Prüfwerte getrennt festhalten. Gleicher Hash allein genügt bei Wiederholung nicht. Erst nach Rücklesen und Bestätigung von Hash, Modus und Frist der externen Version ist das Archiv vollständig. Rückstand alarmieren und nachholen. Anbieter, zweite Anbindung, Löschprobe und Wiederherstellung aus der EU-Kopie sind offen.

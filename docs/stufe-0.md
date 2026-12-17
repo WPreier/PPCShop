@@ -67,7 +67,7 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 
 **Offen in Woche 2:**
 * Seite unter `www.ppcshop.online/siegel/` ausliefern (mit dem ersten sedat-Dienst, Woche 5); `ppcshop-siegel` ist angelegt.
-* Echte Anbieter: Vertrauensdiensteanbieter (V-39) und Objektspeicher (O-09); Signier-VM aufsetzen mit Clevis/Tang (Betrieb).
+* Echte Anbieter: Vertrauensdiensteanbieter (V-39) und EU-Objektspeicher als gesperrte Kopie neben lokalem MinIO (O-09); Signier-VM aufsetzen mit Clevis/Tang (Betrieb).
 * Migrationen selbst als ADMIN_AKTION buchen (Kap. 05, Kap. 16).
 * Nummernformat mit der Steuerberatung bestätigen (O-40).
 

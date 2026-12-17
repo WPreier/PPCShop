@@ -21,7 +21,8 @@ pub enum Fehler {
 
 impl Kern {
     pub fn neu() -> std::io::Result<Self> {
-        Self::start(8, 16)
+        // Auch bei kaltem Start den gesamten Teststoß aufnehmen.
+        Self::start(8, 20)
     }
     fn start(anzahl: usize, plaetze: usize) -> std::io::Result<Self> {
         let (tx, rx) = mpsc::sync_channel::<Auftrag>(plaetze);
@@ -89,6 +90,7 @@ impl Kern {
 mod tests {
     use super::*;
     #[test]
+    // TECH-01 · Belegung, Fristablauf und Wiederaufnahme
     fn ueberlast_frist_und_erholung() {
         tokio::runtime::Builder::new_current_thread()
             .enable_time()
