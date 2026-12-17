@@ -1,6 +1,6 @@
-# Sicherheitsbericht PPCShop 0.8.5
+# Sicherheitsbericht PPCShop 0.8.6
 
-Erstellt 2026-12-16T23:06:17Z aus Commit `d028dd866e75`. Ampel: **GRÜN**.
+Erstellt 2026-12-17T02:06:11Z aus Commit `574e2614a593`. Ampel: **GRÜN**.
 
 Grundlage: Cyber Resilience Act (Verordnung (EU) 2024/2847), Anhang I Teil II: Komponenten erfassen (SBOM), Schwachstellen erkennen, bewerten, zeitnah beheben und dokumentieren. Der Bericht entsteht automatisch; die Bewertungen stammen aus `sicherheit/bewertungen.toml`.
 
