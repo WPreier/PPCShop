@@ -1,2 +1,2 @@
-﻿vertragsnummer;kundennummer;beginn;ende;artikelnummer;menge
-V001;000001;2027-01-01;2027-12-31;A001;1
+﻿vertragsnummer;kundennummer;beginn;ende;artikelnummer;menge;naechste_abrechnung;zuletzt_bis
+V001;000001;2027-01-01;2027-12-31;A001;1;2027-02-01;2027-01-31

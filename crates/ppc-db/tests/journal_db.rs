@@ -1,3 +1,4 @@
+// Co-Autor: OpenAI Codex
 //! Datenbanktests für das Journal (JOU-01, JOU-02, JOU-04, Hash-Vektoren in SQL).
 //!
 //! Brauchen eine PostgreSQL-Instanz (ab 16) und einen Superuser-Zugang in
@@ -533,4 +534,94 @@ fn admin_aktion_mit_stufe_und_ticket() {
         tx.batch_execute("INSERT INTO journal.admin_aktion (event_id, admin, stufe, aktion, grund, bestaetigung) VALUES (gen_random_uuid(), 'x', 2, 'a.b', 'g', 'keine')")
             .is_err()
     );
+}
+
+/// AP-10. Gleiche Journaloperation und Testdaten, einmal mit acht gemeinsam
+/// belegten Webplätzen, einmal mit asynchronen Besuchern außerhalb des Pools.
+#[test]
+fn webpfad_vergleich() {
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
+    use tokio::sync::Semaphore;
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .unwrap();
+    for hybrid in [false, true] {
+        let mut d = db!();
+        let kern = ppc_db::webpfad::Kern::neu().unwrap();
+        let mut cfg: postgres::Config = d.admin_url.parse().unwrap();
+        cfg.dbname(&d.name).connect_timeout(Duration::from_secs(5))
+            .options("-c lock_timeout=3000 -c statement_timeout=15000 -c idle_in_transaction_session_timeout=10000");
+        let start = Instant::now();
+        let mut ids = rt.block_on(async {
+            let plaetze = Arc::new(Semaphore::new(8));
+            let mut jobs = Vec::new();
+            for i in 0..220 {
+                let k = kern.clone();
+                let db = cfg.clone();
+                let slots = plaetze.clone();
+                jobs.push(tokio::spawn(async move {
+                    let lesen = i % 11 != 10;
+                    let _platz = if hybrid {
+                        None
+                    } else {
+                        Some(slots.acquire().await.unwrap())
+                    };
+                    if hybrid && lesen {
+                        tokio::time::sleep(Duration::from_millis(2)).await;
+                        return (None, start.elapsed(), Duration::ZERO);
+                    }
+                    k.aufruf(move || {
+                        let wartezeit = start.elapsed();
+                        let id = if lesen {
+                            std::thread::sleep(Duration::from_millis(2));
+                            None
+                        } else {
+                            let mut c = db.connect(NoTls).unwrap();
+                            let a = antrag(
+                                "BESTELLUNG_EINGEGANGEN",
+                                &format!("B-{i}"),
+                                json!({"nr":i}),
+                            );
+                            assert!(als_core_buchen(&mut c, &a).unwrap().neu);
+                            Some(a.event_id)
+                        };
+                        (id, start.elapsed(), wartezeit)
+                    })
+                    .await
+                    .unwrap()
+                }));
+            }
+            let mut ids = Vec::new();
+            let mut zeiten = Vec::new();
+            let mut warten = Vec::new();
+            for j in jobs {
+                let (id, zeit, wartezeit) = j.await.unwrap();
+                if let Some(id) = id {
+                    ids.push(id);
+                    warten.push(wartezeit);
+                }
+                zeiten.push(zeit);
+            }
+            zeiten.sort_unstable();
+            warten.sort_unstable();
+            eprintln!(
+                "AP10 hybrid={hybrid} 200+20 in {:?}, p95={:?} p99={:?} Buchungsstart p95={:?}",
+                start.elapsed(),
+                zeiten[208],
+                zeiten[217],
+                warten[18]
+            );
+            ids
+        });
+        let daten = journal::lesen(&mut d.client, 1).unwrap();
+        kette::pruefen_ganz(&daten).unwrap();
+        let mut ist: Vec<_> = daten.iter().map(|e| e.event_id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        ist.sort_unstable();
+        assert_eq!(ids.len(), 20);
+        assert_eq!(ids, ist);
+    }
 }

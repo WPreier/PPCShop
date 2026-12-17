@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Co-Autor: OpenAI Codex
 # Datenbanktests gegen eine frische, temporäre PostgreSQL-Instanz.
 #
 # Ist PPC_TEST_DATABASE_URL schon gesetzt (z. B. Dienst in der CI), wird diese
@@ -44,7 +45,7 @@ if [[ -z "${PPC_TEST_DATABASE_URL:-}" ]]; then
   export PPC_TEST_TLS_ERWARTET="${PPC_TEST_TLS_ERWARTET:-klassisch}"
 fi
 
-cargo test --locked -p ppc-db --test journal_db --test tls_db -- --test-threads=4 "$@"
+cargo test --locked -p ppc-db --test journal_db --test tls_db -- --show-output --test-threads=4 "$@"
 cargo test --locked -p ppc-ledger --test siegel_db -- --test-threads=4 "$@"
 cargo test --locked -p ppc-katalog --test katalog_db -- --test-threads=4 --nocapture "$@"
 cargo test --locked -p ppc-lager --test lager_db -- --test-threads=4 "$@"
