@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.7 (17.12.2026) · PPC-Seals
+
+Co-Autor: OpenAI Codex. Interne Schnittstelle SD-10 und isolierter Vertragstest. Kein Echtversand. Mumo bei Verfügbarkeit und zulässigem EU-Einsatz möglich.
+
 ## 0.8.6 (17.12.2026) · AP-10 und CSV-Muster
 
 Co-Autor: OpenAI Codex. Asynchrone Übergabe an festen Kernpool, Fristen für PostgreSQL und HTTP, Tests für Überlast und Wiederanlauf. CSV-Vorlagen für die Feldzuordnung. Kein Produktivnachweis. Details in docs/ap10.md.

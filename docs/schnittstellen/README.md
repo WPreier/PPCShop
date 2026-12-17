@@ -16,3 +16,15 @@ Provisorisch akzeptiert heißt: der Simulator hält sich an den Vertrag, und das
 [IF-11 · M-Con](m-con.md) beschreibt den geplanten Client einschließlich Rückmeldungen, Größenprüfung und Wiederholung.
 
 Co-Autor: OpenAI Codex
+
+## SD-10 · PPC-Seals v1 · 17.12.2026
+
+Co-Autor: OpenAI Codex
+
+Interne Rust-API ppc_ledger::seals::Siegeldienst. [Vertrag](https://github.com/WPreier/ppc-sealservice/blob/main/docs/api.md) Stand 0.2.0. Der Dienst ist in Entwicklung. Kein aktiver Netzwerktransport, keine Zugangsdaten, keine öffentlichen Shop-Routen. Der Mock läuft ausschließlich im Test mit synthetischen Daten.
+
+1. gesund prüft GET /v1/gesund ohne Authentifizierung.
+2. einreichen signiert POST /v1/hashes mit genau einem SHA-256, ohne Beleg, Namen oder Referenz. 202 liefert nur die Annahme. Später in AP-11 Mandant, Hash, Log und Index dauerhaft sichern. Nach Antwortverlust denselben Hash mit neuer Nonce senden.
+3. nachweis signiert GET /v1/nachweis/{hash}. 425, 429 und 503 mit Retry-After an die Warteschlange zurückgeben. 401 stoppen, 404 abgleichen. Auch bei 200 bleibt das Ergebnis Ungeprueft. Vor Freigabe Blatt, Einschluss, Checkpoint und beide Signaturen unabhängig prüfen. Kein Ersatz für Tagessiegel, Zeitstempel, WORM oder CRA-Meldungen.
+
+Mock aus dem Repository mit `cargo test --locked -p ppc-ledger --test seals`. Später Transport::senden mit ppc-netz, TLS zu seals.ppc.at ohne Weiterleitungen, Frist und maximal 1 MiB beim Lesen implementieren. Nur nach Freigabe eigenen Testmandanten auf dem Siegelserver mit `sudo -u seal seal-api mandant anlegen "PPCShop Shoplab"` anlegen. UUID und einmal angezeigten 32-Byte-Schlüssel aus Hex über geschützte Dienstkonfiguration an Client::neu geben. Keine Geheimnisse im Git, Log oder Chat. Kein automatischer Wechsel vom Mock zum echten Log.
