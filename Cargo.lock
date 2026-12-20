@@ -2347,11 +2347,13 @@ name = "ppc-admin"
 version = "0.8.8"
 dependencies = [
  "aws-lc-rs",
+ "csv",
  "hex",
  "jiff",
  "postgres",
  "ppc-db",
  "ppc-journal",
+ "ppc-katalog",
  "ppc-netz",
  "ppc-signer",
  "ppc-uhr",

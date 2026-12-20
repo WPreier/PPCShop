@@ -1,3 +1,4 @@
+# Co-Autor: OpenAI Codex
 [package]
 name = "ppc-admin"
 description = "Admin-API von PPCShop: Anmeldung mit Passkey (WebAuthn), vier Admin-Stufen, Sitzungen, Vorgänge der Stufe 4, nur Büronetz (ShopPlan Kap. 13, 41 §4, O-30, O-82)"
@@ -9,6 +10,8 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+csv.workspace = true
+ppc-katalog.workspace = true
 ppc-db.workspace = true
 ppc-journal.workspace = true
 ppc-signer.workspace = true

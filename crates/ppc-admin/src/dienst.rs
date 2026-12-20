@@ -1,3 +1,4 @@
+// Co-Autor: OpenAI Codex
 //! Der Dienst `ppc-admin`: HTTP-Endpunkte, Anmeldung, Stufenprüfung.
 //!
 //! [`Dienst::bearbeiten`] ist eine Funktion ohne Netz (Anfrage hinein, Antwort
@@ -380,6 +381,123 @@ impl Dienst {
                 )
                 .map_err(db)?;
                 Ok((200, json!({"abgemeldet": true})))
+            }
+            ("GET", ["v1", "artikel"]) => {
+                self.stufe(tx, &wer, Stufe::Lesen, a, jetzt)?;
+                let rows=tx.query("SELECT a.artikelnummer,a.name,a.status,p.brutto_cent::text,
+                 (SELECT sum(menge) FROM lager.bestand WHERE artikelnummer=a.artikelnummer),
+                 (SELECT count(*) FROM katalog.medium WHERE artikelnummer=a.artikelnummer AND art='bild')
+                 FROM katalog.artikel a LEFT JOIN preis.aktuell p USING(artikelnummer)
+                 ORDER BY a.angelegt DESC,a.artikelnummer LIMIT 101",&[]).map_err(db)?;
+                let artikel:Vec<_>=rows.iter().take(100).map(|r|json!({
+                 "nummer":r.get::<_,String>(0),"name":r.get::<_,String>(1),"status":r.get::<_,String>(2),
+                 "brutto_cent":r.get::<_,Option<String>>(3),"bestand":r.get::<_,Option<i64>>(4),"bilder":r.get::<_,i64>(5)
+                })).collect();
+                Ok((200, json!({"artikel":artikel,"weitere":rows.len()>100})))
+            }
+            ("POST", ["v1", "artikel", "entwurf"]) => {
+                let b = self.stufe(tx, &wer, Stufe::Aendern, a, jetzt)?;
+                #[derive(Deserialize)]
+                #[serde(deny_unknown_fields)]
+                struct Eingabe {
+                    nummer: String,
+                    hersteller: String,
+                    gruppe: String,
+                    grund: String,
+                    csv: String,
+                    speichern: bool,
+                }
+                let k: Eingabe = koerper(a.koerper)?;
+                let mut reader = csv::ReaderBuilder::new()
+                    .delimiter(b';')
+                    .from_reader(k.csv.as_bytes());
+                let kopf = include_str!("../../../docs/vorlagen/artikel-v1.csv")
+                    .trim_start_matches('\u{feff}')
+                    .lines()
+                    .next()
+                    .unwrap_or_default();
+                if !reader
+                    .headers()
+                    .map_err(|_| f(400, "CSV-Kopf"))?
+                    .iter()
+                    .eq(kopf.split(';'))
+                {
+                    return Err(f(400, "CSV-Kopf"));
+                }
+                let mut rows = reader.records();
+                let row = rows
+                    .next()
+                    .and_then(Result::ok)
+                    .ok_or_else(|| f(400, "Datenzeile fehlt"))?;
+                if rows.next().is_some()
+                    || row.iter().any(|v| {
+                        v.trim_start().starts_with(['=', '+', '-', '@'])
+                            || v.chars().any(char::is_control)
+                    })
+                    || row[0].trim().is_empty()
+                    || row[0].len() > 80
+                    || &row[5] != "Stk"
+                    || k.nummer == "A-000000"
+                {
+                    return Err(f(400, "Genau eine gültige Artikelzeile in Stück erwartet"));
+                }
+                let ok=tx.query_opt("SELECT g.ust_bp FROM katalog.artikelgruppe g,katalog.hersteller h WHERE g.id=$1 AND h.id=$2 AND h.name=$3",
+                &[&k.gruppe,&k.hersteller,&&row[2]]).map_err(db)?;
+                let ust: i32 = ok
+                    .ok_or_else(|| f(400, "Hersteller oder Gruppe unbekannt"))?
+                    .get(0);
+                if row[6].parse::<i32>().ok().and_then(|v| v.checked_mul(100)) != Some(ust) {
+                    return Err(f(400, "Steuersatz passt nicht zur Gruppe"));
+                }
+                let artikel = ppc_katalog::artikel::Artikel {
+                    artikelnummer: k.nummer,
+                    hersteller_id: k.hersteller,
+                    gruppe_id: k.gruppe,
+                    name: row[1].into(),
+                    mpn: (!row[3].is_empty()).then(|| row[3].into()),
+                    gtin: (!row[4].is_empty()).then(|| row[4].into()),
+                    beschreibung: String::new(),
+                    aufschlag: None,
+                    mindestaufschlag: None,
+                    produktrabatt: Default::default(),
+                    zoll: Default::default(),
+                    paketabgabe: Default::default(),
+                };
+                artikel.pruefen().map_err(|_| f(400, "Artikel ungültig"))?;
+                if tx.query_opt("SELECT 1 FROM katalog.artikel WHERE artikelnummer=$1 OR gtin=$2 OR (hersteller_id=$3 AND mpn=$4) LIMIT 1",&[&artikel.artikelnummer,&artikel.gtin,&artikel.hersteller_id,&artikel.mpn]).map_err(db)?.is_some(){return Err(f(409,"Artikel bereits vorhanden"));}
+                let info = json!({"quelle":&row[0],"nummer":artikel.artikelnummer,"name":artikel.name,"hersteller":artikel.hersteller_id,"gruppe":artikel.gruppe_id});
+                if !k.speichern {
+                    return Ok((200, info));
+                }
+                if k.csv.trim_start_matches('\u{feff}').trim()
+                    == include_str!("../../../docs/vorlagen/artikel-v1.csv")
+                        .trim_start_matches('\u{feff}')
+                        .trim()
+                    || &row[0] == "A001"
+                {
+                    return Err(f(400, "Musterzeile ersetzen"));
+                }
+                let zeit = ppc_katalog::db::Zeit {
+                    jetzt,
+                    datum: jetzt
+                        .in_tz("Europe/Vienna")
+                        .map_err(|_| f(500, "Zeitzone"))?
+                        .date(),
+                };
+                ppc_katalog::db::artikel_anlegen(tx, &artikel, &wer.name(), &zeit)
+                    .map_err(|_| f(409, "Entwurf konnte nicht angelegt werden"))?;
+                self.buchen(
+                    tx,
+                    &wer,
+                    Stufe::Aendern,
+                    "admin.artikel_entwurf",
+                    &k.grund,
+                    b,
+                    None,
+                    json!({"artikelnummer":artikel.artikelnummer}),
+                    jetzt,
+                )?;
+                Ok((201, info))
             }
             ("GET", ["v1", "konten"]) => self.konten(tx),
             ("GET", ["v1", "vorgaenge"]) => self.vorgaenge(tx),

@@ -11,7 +11,9 @@
    const response = await fetch('/v1/'+path,{method:body?'POST':'GET',headers,
      body:JSON.stringify(body),cache:'no-store',credentials:'omit',mode:'same-origin',
      redirect:'error',signal:AbortSignal.timeout(15000)});
-   if (!response.ok) throw new Error('API');
+   if (!response.ok) {
+     const err=new Error('API');err.status=response.status;throw err;
+   }
    return response.status===204?{}:response.json();
  }
  async function run(fn) {
@@ -20,7 +22,9 @@
    el('status').textContent='Bitte warten …';
    try {await fn();}
    catch (e) {
-     el('status').textContent=token?'Sitzung konnte nicht bestätigt werden. Bitte abmelden.':
+     el('status').textContent=e.status===409?'Konflikt. Artikelnummer, GTIN und Herstellernummer prüfen.':
+       e.status===400?'Eingabe prüfen. Eine gültige CSV-Zeile, passende Stammdaten und Grund erforderlich.':
+       e.status===403?'Berechtigung fehlt.':token?'Sitzung konnte nicht bestätigt werden. Bitte abmelden.':
        e.name==='NotAllowedError'?'Passkey-Vorgang abgebrochen oder abgelaufen.':'Vorgang fehlgeschlagen. Bitte Zugang und Verbindung prüfen.';
    } finally {buttons.forEach(b=>b.disabled=false);}
  }
@@ -51,9 +55,55 @@
      el('status').textContent=me.name+' · Stufe '+me.hoechste_stufe;
    });
  };
+ let pending;
+ function clearPreview(){
+   pending=undefined;
+   el('preview').textContent='';
+   el('save').hidden=true;
+ }
+ async function list(){
+   const data=await api('artikel');
+   const items=el('items');
+   items.replaceChildren();
+   for(const a of data.artikel){
+     const row=document.createElement('p');
+     const price=a.brutto_cent===null?'Preis offen':(Number(a.brutto_cent)/100).toLocaleString('de-AT',{style:'currency',currency:'EUR'});
+     row.textContent=a.nummer+' · '+a.name+' · '+a.status+' · '+price+' · Bestand '+(a.bestand??'unbekannt')+' · Bilder '+a.bilder;
+     items.append(row);
+   }
+   el('status').textContent=data.weitere?'Neueste 100 Artikel':data.artikel.length+' Artikel';
+ }
+ el('list').onclick=()=>run(list);
+ el('draft').oninput=clearPreview;
+ el('draft').onsubmit=e=>{
+   e.preventDefault();
+   run(async()=>{
+     clearPreview();
+     const file=el('file').files[0];
+     if(file.size>32768)throw new Error('CSV');
+     const fields={nummer:el('number').value,hersteller:el('maker').value,gruppe:el('group').value,grund:el('reason').value};
+     for(const field of el('draft').elements)field.disabled=true;
+     try{
+       fields.csv=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+       const data=await api('artikel/entwurf',{...fields,speichern:false});
+       el('preview').textContent=data.quelle+' → '+data.nummer+' · '+data.name+' · '+data.hersteller+' · '+data.gruppe;
+       pending=fields;
+       el('save').hidden=false;
+       el('status').textContent='Vorschau ohne Buchung';
+     }finally{for(const field of el('draft').elements)field.disabled=false;}
+   });
+ };
+ el('save').onclick=()=>run(async()=>{
+   if(!pending)return;
+   const body={...pending,speichern:true};
+   clearPreview();
+   await api('artikel/entwurf',body);
+   el('draft').reset();
+   await list();
+ });
  el('logout').onclick=()=>run(async()=>{
    await api('abmeldung',{});
-   token=undefined;el('session').hidden=true;el('access').hidden=false;
+   clearPreview();el('draft').reset();el('items').replaceChildren();token=undefined;el('session').hidden=true;el('access').hidden=false;
    el('status').textContent='Abgemeldet.';
  });
 })();
