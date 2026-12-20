@@ -489,7 +489,7 @@ impl Dienst {
                 };
                 ppc_katalog::db::artikel_anlegen(tx, &artikel, &wer.name(), &zeit)
                     .map_err(|_| f(409, "Entwurf konnte nicht angelegt werden"))?;
-                self.buchen(
+                let source = self.buchen(
                     tx,
                     &wer,
                     Stufe::Aendern,
@@ -500,7 +500,82 @@ impl Dienst {
                     json!({"artikelnummer":artikel.artikelnummer}),
                     jetzt,
                 )?;
+                if lab_probes() {
+                    ppc_db::outbox::enqueue(tx, source, ppc_db::outbox::PROBE, 1).map_err(db)?;
+                }
                 Ok((201, info))
+            }
+            ("GET", ["v1", "jobs"]) => {
+                self.stufe(tx, &wer, Stufe::Lesen, a, jetzt)?;
+                let filter = abfrage.strip_prefix("state=").unwrap_or("all");
+                if !matches!(
+                    filter,
+                    "all" | "queued" | "running" | "failed" | "uncertain" | "expired" | "done"
+                ) {
+                    return Err(f(400, "Invalid state"));
+                }
+                let rows=tx.query("SELECT id,purpose,revision,state,attempts,generation,error_code,
+                created_at,next_at,lease_until,expires_at,completed_at,event_id FROM outbox.job
+                WHERE ($1='all' OR state=$1)
+                ORDER BY (state IN ('failed','uncertain','expired')) DESC, (state='done'),created_at DESC,id LIMIT 101",&[&filter]).map_err(db)?;
+                let jobs:Vec<Value>=rows.iter().take(100).map(|r|json!({
+                 "id":r.get::<_,Uuid>(0),"purpose":r.get::<_,String>(1),"revision":r.get::<_,i32>(2),
+                 "state":r.get::<_,String>(3),"attempts":r.get::<_,i32>(4),"generation":r.get::<_,i32>(5),
+                 "error":r.get::<_,Option<String>>(6),"created":r.get::<_,Timestamp>(7).to_string(),
+                 "next":r.get::<_,Timestamp>(8).to_string(),"lease":r.get::<_,Option<Timestamp>>(9).map(|v|v.to_string()),
+                 "expires":r.get::<_,Timestamp>(10).to_string(),"completed":r.get::<_,Option<Timestamp>>(11).map(|v|v.to_string()),
+                 "event":r.get::<_,Uuid>(12)
+                })).collect();
+                Ok((
+                    200,
+                    json!({"jobs":jobs,"more":rows.len()>100,"probes":lab_probes()}),
+                ))
+            }
+            ("POST", ["v1", "jobs", "probe"]) if lab_probes() => {
+                let b = self.stufe(tx, &wer, Stufe::Aendern, a, jetzt)?;
+                let event = self.buchen(
+                    tx,
+                    &wer,
+                    Stufe::Aendern,
+                    "admin.job_probe",
+                    "ShopLab retry test",
+                    b,
+                    None,
+                    json!({"purpose":ppc_db::outbox::RETRY_PROBE}),
+                    jetzt,
+                )?;
+                let id = ppc_db::outbox::enqueue(tx, event, ppc_db::outbox::RETRY_PROBE, 1)
+                    .map_err(db)?;
+                Ok((201, json!({"id":id})))
+            }
+            ("POST", ["v1", "jobs", "retry"]) => {
+                let b = self.stufe(tx, &wer, Stufe::Aendern, a, jetzt)?;
+                #[derive(Deserialize)]
+                #[serde(deny_unknown_fields)]
+                struct Retry {
+                    id: Uuid,
+                    generation: i32,
+                    reason: String,
+                }
+                let request: Retry = koerper(a.koerper)?;
+                if request.reason.trim().is_empty() || request.reason.chars().count() > 500 {
+                    return Err(f(400, "Reason required"));
+                }
+                if !ppc_db::outbox::release(tx, request.id, request.generation).map_err(db)? {
+                    return Err(f(409, "Refresh job status"));
+                }
+                let event = self.buchen(
+                    tx,
+                    &wer,
+                    Stufe::Aendern,
+                    "admin.job_retry",
+                    &request.reason,
+                    b,
+                    None,
+                    json!({"job_id":request.id,"generation":request.generation+1}),
+                    jetzt,
+                )?;
+                Ok((200, json!({"event":event})))
             }
             ("GET", ["v1", "konten"]) => self.konten(tx),
             ("GET", ["v1", "vorgaenge"]) => self.vorgaenge(tx),
@@ -2083,7 +2158,7 @@ fn network_route(method: &str, path: &str) -> bool {
         (method, path.split('?').next().unwrap_or_default()),
         (
             "GET",
-            "/v1/gesund" | "/v1/ich" | "/v1/artikel" | "/v1/konten"
+            "/v1/gesund" | "/v1/ich" | "/v1/artikel" | "/v1/konten" | "/v1/jobs"
         ) | (
             "POST",
             "/v1/anmeldung/start"
@@ -2092,6 +2167,8 @@ fn network_route(method: &str, path: &str) -> bool {
                 | "/v1/passkey/registrierung/start"
                 | "/v1/passkey/registrierung/abschluss"
                 | "/v1/artikel/entwurf"
+                | "/v1/jobs/retry"
+                | "/v1/jobs/probe"
         )
     )
 }
@@ -2108,4 +2185,8 @@ fn network_policy() {
     ] {
         assert!(!network_route("POST", path));
     }
+}
+
+fn lab_probes() -> bool {
+    std::env::var("PPC_LAB_QUEUE_PROBES").as_deref() == Ok("1")
 }

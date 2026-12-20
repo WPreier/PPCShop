@@ -764,6 +764,7 @@ fn adm01_anmeldung_stufen_ablehnung() {
     assert!(u.c.batch_execute("DELETE FROM admin.anmeldung").is_err());
     assert!(u.c.batch_execute("DELETE FROM admin.konto").is_err());
     u.c.batch_execute("RESET ROLE").unwrap();
+    assert_eq!(migration::zuruecknehmen(&mut u.c).unwrap(), 12);
     assert!(migration::zuruecknehmen(&mut u.c).is_err());
     // Journal chain remains valid
     let n: i64 = u.eine("SELECT count(*) FROM journal.admin_aktion");
@@ -836,4 +837,41 @@ fn three_failures_ten_minutes_ten_cycles() {
         ),
         1
     );
+}
+
+// JOB-02: releasing a failed job requires an authenticated operator and a journal entry.
+#[test]
+fn job_release_is_audited_once() {
+    let mut u = umgebung!();
+    let now = u.uhr.jetzt();
+    let code = dienst::einrichten(&mut u.c, "probe", "Test", now).unwrap();
+    let mut key = Authenticator::es256(false);
+    assert_eq!(u.registrieren(&code, &key, "Test").status, 201);
+    let token = u.anmelden("probe", &mut key);
+    let event: uuid::Uuid = u.eine("SELECT event_id FROM journal.admin_aktion");
+    let mut tx = u.c.transaction().unwrap();
+    let id = ppc_db::outbox::enqueue(&mut tx, event, "test.work", 1).unwrap();
+    tx.commit().unwrap();
+    let claim = ppc_db::outbox::claim(&mut u.c, "test.work")
+        .unwrap()
+        .unwrap();
+    assert!(ppc_db::outbox::finish(&mut u.c, &claim, ppc_db::outbox::Outcome::Permanent).unwrap());
+    let path = "/v1/jobs/retry";
+    let request = json!({"id":id,"generation":0,"reason":"Corrected"});
+    assert_eq!(u.rufen("POST", path, &[], &request).status, 401);
+    assert_eq!(
+        u.mit(
+            &token,
+            "POST",
+            path,
+            &json!({"id":id,"generation":0,"reason":"  "})
+        )
+        .status,
+        400
+    );
+    let list = u.mit(&token, "GET", "/v1/jobs?state=failed", &Value::Null);
+    assert_eq!(list.json()["jobs"][0]["id"], json!(id));
+    assert_eq!(u.mit(&token, "POST", path, &request).status, 200);
+    assert_eq!(u.mit(&token, "POST", path, &request).status, 409);
+    assert_eq!(u.eine::<i64>("SELECT count(*) FROM journal.admin_aktion WHERE aktion='admin.job_retry' AND grund='Corrected'"),1);
 }

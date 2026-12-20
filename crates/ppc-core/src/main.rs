@@ -35,6 +35,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         "migrieren"
+        | "probe-jobs"
         | "zuruecknehmen"
         | "journal-export"
         | "preise-berechnen"
@@ -45,7 +46,7 @@ fn main() -> ExitCode {
         | "belege-archivieren" => mit_datenbank(&befehl),
         _ => {
             eprintln!(
-                "Usage: ppc-core migrate | rollback | export-journal | calculate-prices <supplier> | price-deadlines | expire-reservations | open-items | create-document <document.json> [<pdf>] | archive-documents | task-types | --version"
+                "Usage: ppc-core probe-jobs | migrate | rollback | export-journal | calculate-prices <supplier> | price-deadlines | expire-reservations | open-items | create-document <document.json> [<pdf>] | archive-documents | task-types | --version"
             );
             ExitCode::from(2)
         }
@@ -64,6 +65,19 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
             return ExitCode::from(1);
         }
     };
+    if befehl == "probe-jobs" {
+        for _ in 0..50 {
+            match ppc_db::outbox::probe_once(&mut c) {
+                Ok(false) => break,
+                Ok(true) => {}
+                Err(e) => {
+                    eprintln!("Job probe failed: {e}");
+                    return ExitCode::FAILURE;
+                }
+            }
+        }
+        return ExitCode::SUCCESS;
+    }
     if matches!(
         befehl,
         "preise-berechnen" | "preisfristen" | "reservierungen-ablaufen" | "offene-punkte"
@@ -123,7 +137,7 @@ fn preise(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
                 let frei = ppc_lager::db::reservierungen_ablaufen(&mut tx, &z)?;
                 format!("{} Reservierungen abgelaufen und frei", frei.len())
             } else if befehl == "offene-punkte" {
-                ppc_aufgabe::offene(&mut tx)?
+                let mut lines=ppc_aufgabe::offene(&mut tx)?
                     .iter()
                     .map(|p| {
                         format!(
@@ -135,8 +149,11 @@ fn preise(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
                             p.satz
                         )
                     })
-                    .collect::<Vec<_>>()
-                    .join("\n")
+                    .collect::<Vec<_>>();
+                for row in tx.query("SELECT id::text,purpose,state FROM outbox.job WHERE state IN ('uncertain','failed','expired') ORDER BY created_at",&[]).map_err(|e|e.to_string())?{
+                    lines.push(format!("JOB {} {} {}",row.get::<_,String>(0),row.get::<_,String>(1),row.get::<_,String>(2)));
+                }
+                lines.join("\n")
             } else if befehl == "preisfristen" {
                 let gesperrt = db::fristen_pruefen(&mut tx, &z)?;
                 format!(

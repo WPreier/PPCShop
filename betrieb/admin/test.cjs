@@ -62,6 +62,37 @@ const path=require('node:path');
  await p.getByText(/Testkabel · entwurf/).waitFor();
  assert.equal(await post(JSON.parse(draft)),409);
  assert.equal((await list()).artikel.length,1);
+ await p.click('#queue');
+ await p.getByText('1 Auftrag',{exact:true}).waitFor();
+ assert.equal(await p.locator('#jobsList article').count(),1);
+ await p.selectOption('#jobState','failed');
+ await p.getByText('Keine passenden Aufträge.').waitFor();
+ await p.selectOption('#jobState','all');
+ await p.locator('#jobsList article').waitFor();
+ if(process.env.SHOPLAB_PROBE_WORKER==='1'){
+   for(let i=0;i<12&&!await p.getByText(/lokaler Test · Erledigt/).count();i++){
+     await p.waitForTimeout(500);
+     await p.click('#refreshJobs');
+   }
+   await p.getByText(/Artikelentwurf · lokaler Test · Erledigt/).waitFor();
+   p.on('dialog',d=>d.accept());
+   await p.click('#jobProbe');
+   const retry=p.locator('#jobsList article').filter({hasText:'Wiederfreigabe ·'});
+   await retry.waitFor();
+   async function refreshUntil(text){
+     for(let i=0;i<12;i++){
+       if((await retry.innerText()).includes(text))return;
+       await p.waitForTimeout(500);
+       await p.click('#refreshJobs');
+     }
+     throw Error(text);
+   }
+   await refreshUntil('Fehlgeschlagen');
+   await retry.locator('input').fill('Test: Freigabe nach Korrektur');
+   await retry.locator('button').click();
+   await refreshUntil('Erledigt');
+   assert.match(await retry.innerText(),/Freigaben 1/);
+ }
  await p.click('#people');
  await p.getByText(/Shoplab ·/).waitFor();
  assert.equal(await p.locator('#request').count(),0);
@@ -71,6 +102,6 @@ const path=require('node:path');
  await p.click('#logout');
  await p.getByText('Abgemeldet.').waitFor();
  assert.equal((await fetch(endpoint,{headers})).status,401);
- console.log('Passkey, Artikel, Konten und Zugriffsschutz OK');
+ console.log('Passkey, Artikel, Warteschlange, Konten und Zugriffsschutz OK');
  } finally {await browser.close();}
 })().catch(e=>{console.error(e.message);process.exitCode=1});

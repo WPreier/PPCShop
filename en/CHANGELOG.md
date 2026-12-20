@@ -2,6 +2,10 @@
 
 # Amendments
 
+## 0.8.14 – 2026-12-21
+
+Co-author OpenAI Codex. AP-11 transactional outbox, lease recovery, local receiver, admin filters and audited releases.
+
 ## 0.8.13 – 2026-12-20
 
 Co-author OpenAI Codex. Interactive administration over SSH or local terminals, PPC customer 02 and SMTP heartbeat.

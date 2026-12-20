@@ -18,16 +18,17 @@
  }
  async function run(fn) {
    const buttons = document.querySelectorAll('button');
+   if(el('jobState').disabled)return;el('jobState').disabled=true;
    buttons.forEach(b=>b.disabled=true);
    el('status').textContent=t('Bitte warten …','Please wait …');
    try {await fn();}
    catch (e) {
      el('status').textContent=({
        400:t('Eingaben prüfen.','Check your input.'),401:t('Zugang oder Sitzung ungültig.','Invalid login or session.'),
-       403:t('Keine Berechtigung.','Access denied.'),409:t('Konflikt. Artikeldaten prüfen.','Conflict. Check product data.'),
+       403:t('Keine Berechtigung.','Access denied.'),409:!el('jobs').hidden?t('Auftragsstatus geändert. Bitte aktualisieren.','Job status changed. Refresh the list.'):t('Konflikt. Artikeldaten prüfen.','Conflict. Check product data.'),
        429:t('Anmeldung vorübergehend gesperrt.','Sign-in temporarily locked.')
      })[e.status]||t('Vorgang abgebrochen oder Verbindung fehlgeschlagen.','Cancelled or connection failed.');
-   } finally {buttons.forEach(b=>b.disabled=false);}
+   } finally {el('jobState').disabled=false;buttons.forEach(b=>b.disabled=false);}
  }
  el('setup').onsubmit=e=>{
    e.preventDefault();
@@ -52,7 +53,7 @@
      if(!data.token) throw new Error('Sitzung');
      token=data.token;
      el('access').hidden=true;el('session').hidden=false;
-     const me=await api('ich');
+     const me=await api('ich');canRetry=me.hoechste_stufe>=2;el('jobs').hidden=true;
      el('users').hidden=true;el('products').hidden=false;
      el('status').textContent=me.name+t(' · Stufe ',' · Level ')+me.hoechste_stufe;
    });
@@ -60,6 +61,8 @@
  const en=new URLSearchParams(location.search).get('lang')==='en';
  const t=(de,english)=>en?english:de;
  const labels={
+ 'Testauftrag mit Fehler starten':'Create a failing test job','Warteschlange':'Queue','Hintergrundaufträge':'Background jobs','Aktualisieren':'Refresh',
+ 'Offene Punkte zuerst. Unklare Zustellungen müssen vor einer Wiederholung abgeglichen werden.':'Open items first. Reconcile uncertain deliveries before retrying.',
  'PPC · INTERN':'PPC · INTERNAL','Kontokennung':'Account ID','Mit Passkey anmelden':'Sign in with a passkey',
  'Passkey einrichten':'Set up a passkey','Verwende den einmaligen Code der Serverkonsole.':'Use the one-time code from the server console.',
  'Einrichtungscode':'Enrollment code','Schlüsselname':'Key label','Passkey registrieren':'Register passkey',
@@ -87,9 +90,77 @@
  }
  theme.onclick=()=>{dark=!dark;paint();};
  paint();
+ let canRetry=false;
+ const states={
+   all:t('Alle','All'),queued:t('Wartend','Queued'),running:t('In Arbeit','Running'),
+   uncertain:t('Abgleich nötig','Needs reconciliation'),failed:t('Fehlgeschlagen','Failed'),
+   expired:t('Abgelaufen','Expired'),done:t('Erledigt','Completed')
+ };
+ const errors={
+   temporary:t('Vorübergehender Fehler','Temporary failure'),
+   permanent:t('Ablehnung','Rejected'),unknown:t('Bestätigung fehlt','Missing acknowledgement'),
+   expired:t('Frist überschritten','Deadline passed'),lease_lost:t('Bearbeitungszeit abgelaufen','Lease expired')
+ };
+ for(const [key,value] of Object.entries(states))el('jobState').add(new Option(value,key));
+ const date=value=>new Date(value).toLocaleString(en?'en-GB':'de-AT');
+ function add(parent,tag,text){
+   const item=document.createElement(tag);item.textContent=text;parent.append(item);return item;
+ }
+ async function jobs(){
+   const list=el('jobsList');
+   list.replaceChildren();
+   el('jobProbe').hidden=true;
+   const data=await api('jobs?state='+el('jobState').value);
+   el('jobProbe').hidden=!canRetry||!data.probes;
+   el('status').textContent=data.jobs.length===1?t('1 Auftrag','1 job'):data.jobs.length+(data.more?'+':'')+t(' Aufträge',' jobs');
+   if(!data.jobs.length)add(list,'p',t('Keine passenden Aufträge.','No matching jobs.'));
+   for(const j of data.jobs){
+     const card=add(list,'article','');
+     const purpose=j.purpose==='lab.retry_probe'?t('Wiederfreigabe · lokaler Test','Retry · local test'):j.purpose==='catalog.draft_probe'?t('Artikelentwurf · lokaler Test','Product draft · local test'):j.purpose;
+     add(card,'b',purpose+' · '+states[j.state]);
+     add(card,'p',t('Versuche ','Attempts ')+j.attempts+'/5 · '+t('Freigaben ','Releases ')+j.generation);
+     if(j.error)add(card,'p',errors[j.error]||j.error);
+     if(j.state==='queued')add(card,'p',t('Fällig ','Due ')+date(j.next));
+     if(j.lease)add(card,'p',t('In Arbeit bis ','Lease until ')+date(j.lease));
+     if(j.completed)add(card,'p',t('Erledigt ','Completed ')+date(j.completed));
+     const details=add(card,'details','');
+     add(details,'summary',t('Auftragsdetails','Job details'));
+     add(details,'p','ID '+j.id+' · Revision '+j.revision);
+     add(details,'p',t('Journalereignis ','Journal event ')+j.event);
+     add(details,'p',t('Erstellt ','Created ')+date(j.created)+' · '+t('Frist ','Deadline ')+date(j.expires));
+     if(j.state==='failed'&&canRetry){
+       const form=add(card,'form','');
+       const label=add(form,'label',t('Grund der erneuten Freigabe','Reason for release'));
+       const reason=add(label,'input','');reason.required=true;reason.maxLength=500;
+       add(form,'button',t('Erneut freigeben','Release again'));
+       form.onsubmit=e=>{
+         e.preventDefault();
+         if(!reason.value.trim()||!confirm(t('Auftrag wieder einreihen? ','Requeue job? ')+j.id))return;
+         run(async()=>{
+           await api('jobs/retry',{id:j.id,generation:j.generation,reason:reason.value.trim()});
+           await jobs();
+         });
+       };
+     }
+   }
+ }
+ el('queue').onclick=()=>run(async()=>{
+   el('users').hidden=true;el('products').hidden=true;el('jobs').hidden=false;
+   await jobs();
+ });
+ el('jobProbe').onclick=()=>{
+   if(!confirm(t('Lokalen Test mit beabsichtigtem Fehler anlegen?','Create a local test with an intentional failure?')))return;
+   run(async()=>{
+     await api('jobs/probe',{});
+     el('jobState').value='all';
+     await jobs();
+   });
+ };
+ el('refreshJobs').onclick=()=>run(jobs);
+ el('jobState').onchange=()=>run(jobs);
  function clearUsers(){el('accounts').replaceChildren();}
- el('catalog').onclick=()=>{el('users').hidden=true;el('products').hidden=false;el('status').textContent=t('Artikel','Products');};
- el('people').onclick=()=>run(async()=>{
+ el('catalog').onclick=()=>{el('jobs').hidden=true;el('users').hidden=true;el('products').hidden=false;el('status').textContent=t('Artikel','Products');};
+ el('people').onclick=()=>run(async()=>{el('jobs').hidden=true;
    el('products').hidden=true;el('users').hidden=false;
    clearUsers();
    const {konten}=await api('konten');
@@ -157,7 +228,7 @@
    await list();
  });
  el('logout').onclick=()=>run(async()=>{
-   clearUsers();
+   clearUsers();el('jobsList').replaceChildren();el('jobState').value='all';canRetry=false;
    try{await api('abmeldung',{});}finally{
    clearPreview();el('draft').reset();el('items').replaceChildren();token=undefined;el('session').hidden=true;el('access').hidden=false;}
    el('status').textContent=t('Abgemeldet.','Signed out.');

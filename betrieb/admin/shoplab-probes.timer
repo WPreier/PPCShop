@@ -1,0 +1,9 @@
+# Co-author: OpenAI Codex
+[Unit]
+Description=Process local ShopLab probes
+[Timer]
+OnBootSec=15s
+OnUnitInactiveSec=15s
+AccuracySec=1s
+[Install]
+WantedBy=timers.target

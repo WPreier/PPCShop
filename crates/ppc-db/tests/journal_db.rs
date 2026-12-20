@@ -104,7 +104,7 @@ fn migration_ist_wiederholbar_und_protokolliert() {
     let mut d = db!();
     let lauf = migration::migrieren(&mut d.client).unwrap();
     assert!(lauf.angewendet.is_empty());
-    assert_eq!(lauf.schon_da, vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    assert_eq!(lauf.schon_da, vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     let n: i64 = d
         .client
         .query_one("SELECT count(*) FROM journal.typ", &[])
@@ -269,7 +269,8 @@ fn jou_01_anwendungsrollen_koennen_nichts_aendern() {
     for sql in [
         "UPDATE journal.ereignis SET actor = 'x'",
         "DELETE FROM journal.ereignis",
-        "TRUNCATE journal.ereignis",
+        // Include the referencing table so PostgreSQL exercises the immutable journal trigger.
+        "TRUNCATE journal.ereignis, outbox.job",
     ] {
         let e = d.client.batch_execute(sql).unwrap_err();
         assert!(fehlertext(&e).contains("unveränderlich"), "{sql}: {e}");
@@ -354,6 +355,7 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde": "K-1"}));
     als_core_buchen(&mut d.client, &a).unwrap();
     // 0010 to 0002 are empty and go back, 0001 not because the journal has events.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 12);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 11);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 10);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 9);
@@ -369,6 +371,7 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
 
     // Empty database: Reassemble and reapply (REL rule chapter 36).
     let mut leer = db!();
+    assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 12);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 11);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 10);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 9);
@@ -391,7 +394,7 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     assert_eq!(n, 0);
     assert_eq!(
         migration::migrieren(&mut leer.client).unwrap().angewendet,
-        vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     );
 }
 
@@ -428,6 +431,7 @@ fn compliance_ereignisse_aus_cradipa() {
     // Same proof again: no second event.
     assert!(!als_core_buchen(&mut d.client, &a).unwrap().neu);
     // With events of these types 0006 denied dismantling (0010 to 0007 are empty).
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 12);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 11);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 10);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 9);
@@ -652,4 +656,167 @@ fn parallele_migration_wartet_begrenzt() {
     let lauf = migration::migrieren(&mut zweiter).unwrap();
     assert!(lauf.angewendet.is_empty());
     assert_eq!(lauf.schon_da.len(), migration::MIGRATIONEN.len());
+}
+
+// Co-author: OpenAI Codex. JOB-01: no ghost deliveries and no duplicate effect.
+#[test]
+fn job_01_rollback_and_reconcile_after_lost_ack() {
+    use ppc_db::outbox::{self, Outcome, PROBE};
+    let mut d = db!();
+    let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde":"K-000001"}));
+    for commit in [false, true] {
+        let mut tx = d.client.transaction().unwrap();
+        tx.batch_execute("SET LOCAL ROLE ppc_core").unwrap();
+        journal::buchen(&mut tx, &a).unwrap();
+        let id = outbox::enqueue(&mut tx, a.event_id, PROBE, 1).unwrap();
+        assert_eq!(id, outbox::enqueue(&mut tx, a.event_id, PROBE, 1).unwrap());
+        if commit {
+            tx.commit().unwrap();
+        } else {
+            tx.rollback().unwrap();
+            assert!(
+                d.client
+                    .query("SELECT id FROM outbox.job", &[])
+                    .unwrap()
+                    .is_empty()
+            );
+            assert!(
+                d.client
+                    .query(
+                        "SELECT seq FROM journal.ereignis WHERE event_id=$1",
+                        &[&a.event_id]
+                    )
+                    .unwrap()
+                    .is_empty()
+            );
+        }
+    }
+    let mut cfg: postgres::Config = d.admin_url.parse().unwrap();
+    cfg.dbname(&d.name);
+    let mut worker = cfg.connect(NoTls).unwrap();
+    worker.batch_execute("SET ROLE ppc_core").unwrap();
+    let mut locked = d.client.transaction().unwrap();
+    locked
+        .query_one("SELECT id FROM outbox.job FOR UPDATE", &[])
+        .unwrap();
+    assert!(outbox::claim(&mut worker, PROBE).unwrap().is_none());
+    locked.rollback().unwrap();
+    let job = outbox::claim(&mut worker, PROBE).unwrap().unwrap();
+    assert!(outbox::claim(&mut d.client, PROBE).unwrap().is_none());
+    worker
+        .execute(
+            "INSERT INTO outbox.probe_receipt(job_id) VALUES($1)",
+            &[&job.id],
+        )
+        .unwrap();
+    d.client
+        .batch_execute("UPDATE outbox.job SET lease_until=now()-interval '1 second'")
+        .unwrap();
+    assert!(!outbox::finish(&mut worker, &job, Outcome::Temporary).unwrap());
+    assert!(!outbox::probe_once(&mut worker).unwrap());
+    assert_eq!(
+        d.client
+            .query_one("SELECT state FROM outbox.job", &[])
+            .unwrap()
+            .get::<_, String>(0),
+        "done"
+    );
+    assert_eq!(
+        d.client
+            .query_one("SELECT count(*) FROM outbox.probe_receipt", &[])
+            .unwrap()
+            .get::<_, i64>(0),
+        1
+    );
+    assert!(migration::zuruecknehmen(&mut d.client).is_err());
+}
+
+// JOB-02: bounded retries, failed generations, unknown outcomes and expiry.
+#[test]
+fn job_02_retry_budget_and_reconciliation_gate() {
+    use ppc_db::outbox::{self, Outcome};
+    let mut d = db!();
+    let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde":"K-000002"}));
+    let mut tx = d.client.transaction().unwrap();
+    journal::buchen(&mut tx, &a).unwrap();
+    let id = outbox::enqueue(&mut tx, a.event_id, "test.send", 1).unwrap();
+    let other = outbox::enqueue(&mut tx, a.event_id, "test.send", 2).unwrap();
+    tx.commit().unwrap();
+    assert_ne!(id, other);
+    d.client
+        .execute(
+            "UPDATE outbox.job SET expires_at=now()-interval '1 minute' WHERE id=$1",
+            &[&other],
+        )
+        .unwrap();
+    for i in 0..5 {
+        let job = outbox::claim(&mut d.client, "test.send").unwrap().unwrap();
+        assert_eq!(job.id, id);
+        assert!(outbox::finish(&mut d.client, &job, Outcome::Temporary).unwrap());
+        assert!(outbox::claim(&mut d.client, "test.send").unwrap().is_none());
+        let delay: f64 = d
+            .client
+            .query_one(
+                "SELECT extract(epoch from next_at-now())::float8 FROM outbox.job WHERE id=$1",
+                &[&id],
+            )
+            .unwrap()
+            .get(0);
+        assert!((delay - f64::from(30 << i)).abs() < 5.0);
+        d.client
+            .execute("UPDATE outbox.job SET next_at=now() WHERE id=$1", &[&id])
+            .unwrap();
+    }
+    assert!(outbox::claim(&mut d.client, "test.send").unwrap().is_none());
+    let mut tx = d.client.transaction().unwrap();
+    assert!(!outbox::release(&mut tx, other, 0).unwrap());
+    assert!(outbox::release(&mut tx, id, 0).unwrap());
+    tx.commit().unwrap();
+    let job = outbox::claim(&mut d.client, "test.send").unwrap().unwrap();
+    assert!(outbox::finish(&mut d.client, &job, Outcome::Permanent).unwrap());
+    let mut tx = d.client.transaction().unwrap();
+    assert!(!outbox::release(&mut tx, id, 0).unwrap());
+    assert!(outbox::release(&mut tx, id, 1).unwrap());
+    tx.commit().unwrap();
+    let job = outbox::claim(&mut d.client, "test.send").unwrap().unwrap();
+    assert!(outbox::finish(&mut d.client, &job, Outcome::Unknown).unwrap());
+    assert!(outbox::claim(&mut d.client, "test.send").unwrap().is_none());
+    let mut tx = d.client.transaction().unwrap();
+    assert!(!outbox::release(&mut tx, id, 2).unwrap());
+}
+
+// JOB-01: lost lease before submission, retry only after checking the receiver.
+#[test]
+fn job_01_crash_before_submission() {
+    use ppc_db::outbox::{self, PROBE};
+    let mut d = db!();
+    let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde":"K-000003"}));
+    let mut tx = d.client.transaction().unwrap();
+    journal::buchen(&mut tx, &a).unwrap();
+    let id = outbox::enqueue(&mut tx, a.event_id, PROBE, 1).unwrap();
+    tx.commit().unwrap();
+    let stale = outbox::claim(&mut d.client, PROBE).unwrap().unwrap();
+    d.client
+        .batch_execute("UPDATE outbox.job SET lease_until=now()-interval '1 second'")
+        .unwrap();
+    assert!(!outbox::probe_once(&mut d.client).unwrap());
+    assert_eq!(
+        d.client
+            .query_one("SELECT state FROM outbox.job", &[])
+            .unwrap()
+            .get::<_, String>(0),
+        "queued"
+    );
+    d.client
+        .batch_execute("UPDATE outbox.job SET next_at=now()")
+        .unwrap();
+    assert!(outbox::probe_once(&mut d.client).unwrap());
+    assert!(!outbox::finish(&mut d.client, &stale, outbox::Outcome::Temporary).unwrap());
+    assert_eq!(
+        d.client
+            .query_one("SELECT job_id FROM outbox.probe_receipt", &[])
+            .unwrap()
+            .get::<_, Uuid>(0),
+        id
+    );
 }

@@ -10,6 +10,7 @@
 
 pub mod journal;
 pub mod migration;
+pub mod outbox;
 pub mod protokoll;
 pub mod siegel;
 pub mod verbindung;

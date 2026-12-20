@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.14 – 2026-12-21
+
+Co-Autor OpenAI Codex. AP-11 mit transaktionaler Warteschlange, Wiederanlauf, lokalem Testempfänger, Statusfiltern und protokollierter Wiederfreigabe.
+
 ## 0.8.13 – 2026-12-20
 
 Co-Autor OpenAI Codex. Interaktive Administration per SSH oder vor Ort, PPC-Kunde 02 und SMTP-Lebenszeichen.

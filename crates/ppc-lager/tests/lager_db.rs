@@ -460,6 +460,7 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
 
     // Empty 0010 (admin access) and 0009 (stocks) go back first, then 0008 refuses to dismantle due
     // to the storage data.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 12);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 11);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 10);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 9);
