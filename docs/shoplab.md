@@ -40,3 +40,11 @@ Routerziel für öffentliches TCP 443 ist 192.168.191.130 Port 18443. Quelladres
 Co-Autor: OpenAI Codex. Aus betrieb/shoplab ausschließlich index.html und lab.js nach ~/shoplab/www übernehmen. Vorherigen Stand sichern und shoplab-seda neu starten. Ohne Anmeldedaten, dauerhafte Speicherung oder Übertragung von Bestellungen. Der Warenkorb lebt im Arbeitsspeicher der Seite. Testpreise und Steuerberechnung dienen nur der Vorschau.
 
 Browserprobe mit installiertem Edge und playwright-core im Node-Suchpfad über `node betrieb/shoplab-test.cjs https://shoplab.ppc.at/`. Für diese URL verwendet der Test die öffentliche IP direkt, mit normaler TLS-Prüfung. Getrennt im LAN über Port 18443 testen. Beide Wege am Arbeitsplatz mit 390 und 1366 Pixel Breite geprüft. Kein unabhängiger Test aus einem Fremdnetz.
+
+## Interne Administration · 0.8.9
+
+Eigener Listener https://admin.shoplab.ppc.at:19443/ ohne öffentliche Weiterleitung. SeDat prüft die Quelladresse für Oberfläche und API getrennt. Die Liste enthält zunächst nur den Arbeitsplatz. Bei Adressänderung beide Einträge in conf/admin-sedat.toml prüfen. Eigene Benutzer-Units shoplab-internal-sedat und shoplab-internal-seda. Keine Testskripte im Webroot. Der Browser ruft /api/v1 auf, SeDat entfernt /api. Die Rust-API hört weiter nur auf Loopback. RP-ID admin.shoplab.ppc.at und Origin einschließlich Port 19443 müssen übereinstimmen.
+
+Erstzugang auf ppclmt2 mit sudo -u shopdeploy -H /home/shopdeploy/shoplab/bin/admin-erstzugang wolfgang "Wolfgang Preier". Einmalcode nur an der eigenen Konsole lesen und direkt in der internen Seite eingeben. Keine Übermittlung per Chat. Weitere Schlüssel gemäß Stufe 4. Der Timer shoplab-tls-check prüft beide Zertifikate und die Zugriffssperre vom Server aus. Der Webhook ist aufgeschoben. Beide Zertifikate vor 20.03.2027 erneuern.
+
+Bis zur ersten Inbetriebnahme Änderungen direkt in main integrieren. Vor jedem Push Tests, Änderungen und Ausschluss von Zugangsdaten prüfen.

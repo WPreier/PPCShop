@@ -8,7 +8,7 @@
  async function api(path, body) {
    const headers = {'Content-Type':'application/json'};
    if (token) headers.Authorization = 'Bearer ' + token;
-   const response = await fetch('/v1/'+path,{method:body?'POST':'GET',headers,
+   const response = await fetch('/api/v1/'+path,{method:body?'POST':'GET',headers,
      body:JSON.stringify(body),cache:'no-store',credentials:'omit',mode:'same-origin',
      redirect:'error',signal:AbortSignal.timeout(15000)});
    if (!response.ok) {
