@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.10 (20.12.2026) · Konten und Passkeys
+
+Co-Autor: OpenAI Codex. Interne Kontenübersicht, Anträge, Bestätigungslink, Abbruch und Ausführung. Stufe 4 bleibt verbindlich.
+
 ## 0.8.9 (20.12.2026) · Interne Administration
 
 Co-Autor: OpenAI Codex. Passkey-Registrierung und Anmeldung, Artikelliste und einzelne CSV-Entwürfe mit Vorschau. Die Admin-Oberfläche bleibt vom öffentlichen Shop getrennt.

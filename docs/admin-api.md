@@ -31,7 +31,7 @@ Jede schreibende Aktion verlangt einen **Grund** (1 bis 2000 Zeichen) und nimmt 
 ### Stufe 4 im Ablauf
 
 1. Admin-PC: `POST /v1/bestaetigung/start` mit `{"art":"freigabesitzung"}`, Passkey, `…/abschluss` → Freigabe 15 min.
-2. Admin-PC: `POST /v1/vorgaenge` mit Aktion, Inhalt, Grund, IT-Ticket. Der Server legt den Vorgang **unveränderbar** fest (kanonisches JSON, SHA-256) und gibt einen Anzeige-Link zurück (Zufall, nur sein Hash wird gespeichert). Die Admin-App zeigt ihn als QR-Code.
+2. Admin-PC: `POST /v1/vorgaenge` mit Aktion, Inhalt, Grund, IT-Ticket. Der Server legt den Vorgang **unveränderbar** fest (kanonisches JSON, SHA-256) und gibt einen Anzeige-Link zurück (Zufall, nur sein Hash wird gespeichert). Die interne Weboberfläche zeigt den Link zum Übertragen auf das zweite Gerät. Ein QR-Code ist geplant (Co-Autor OpenAI Codex).
 3. Zweites Gerät (Handy-Browser): `GET /v1/vorgang/{id}/anzeige?k=…` zeigt Aktion und Inhalt **so, wie der Server sie gespeichert hat**, und liefert eine Challenge, die aus Kennung, Vorgang, Inhalts-Hash und Zufall abgeleitet ist. Erlaubt sind nur Hardware-Schlüssel von Konten der Stufe 4.
 4. Zweites Gerät: `POST /v1/vorgang/{id}/bestaetigen` mit der Assertion. Der Vorgang ist `bestaetigt`, ausführbar ab jetzt + 24 h; eine Mitteilung an die zweite Adresse wird angelegt (`admin.mitteilung`; Versand mit M-Con kommt später).
 5. Nach 24 h, Admin-PC in einer neuen Freigabesitzung: `POST /v1/vorgaenge/{id}/ausfuehren`. Der Inhalt wird erneut geprüft und ausgeführt. Bis dahin kann jeder Admin den Vorgang mit `…/abbrechen` stoppen. Sperren eines Kontos bricht dessen offene Vorgänge ab.
