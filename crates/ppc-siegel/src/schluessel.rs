@@ -1,15 +1,15 @@
-//! Schlüsselpaare je Zweck (ShopPlan Kap. 06 "Signierdienst ppc-signer").
+// Co-author: OpenAI Codex
+//! Key pairs per purpose (ShopPlan chap. 06 "Signierdienst ppc-signer").
 //!
-//! Ein Paar besteht aus einem Ed25519- und einem ML-DSA-65-Schlüssel und
-//! gehört zu genau einem Zweck. Gespeichert werden nur die 32-Byte-Seeds.
-//! Die Datei liegt auf der Signier-VM in einem verschlüsselten Bereich, den
-//! Clevis/Tang beim Start entsperrt (O-32); sie selbst ist nicht verschlüsselt.
+//! A pair consists of an Ed25519 and a ML-DSA-65 key and belongs to exactly one purpose. Only the
+//! 32-byte seeds are saved. The file is located on the signer VM in an encrypted area that
+//! Clevis/Tang unlocks at startup (O-32); it itself is not encrypted.
 
 use serde::{Deserialize, Serialize};
 
 use crate::{ed_paar, ml_dsa_paar, oeffentlich_hex};
 
-/// Wofür ein Schlüssel signieren darf. Ein Schlüssel hat genau einen Zweck.
+/// What a key can sign for. A key has exactly one purpose.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Zweck {
@@ -27,7 +27,7 @@ struct Datei {
     ml_dsa_65_seed: String,
 }
 
-/// Geheimes Schlüsselpaar. `Debug` zeigt keine Seeds.
+/// Secret key couple. `Debug` shows no seeds.
 pub struct Schluesselpaar {
     pub id: String,
     pub zweck: Zweck,
@@ -51,19 +51,19 @@ impl Drop for Schluesselpaar {
     }
 }
 
-/// Öffentliche Schlüssel; liegen im Repository, auf der Siegel-Seite und in jedem BuErf-Paket.
+/// Public keys; are in the repository, on the seal page and in each BuErf package.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OeffentlicheSchluessel {
     pub id: String,
     pub zweck: Zweck,
-    /// Ed25519, 32 Bytes (Hex).
+    /// Ed25519, 32 bytes (hex).
     pub ed25519: String,
-    /// ML-DSA-65, 1952 Bytes (Hex, FIPS 204 Kodierung).
+    /// ML-DSA-65, 1952 bytes (Hex, FIPS 204 encoding).
     pub ml_dsa_65: String,
 }
 
 impl Schluesselpaar {
-    /// Erzeugt ein neues Paar aus dem Zufallsgenerator von AWS-LC.
+    /// Creates a new pair from the random generator of AWS-LC.
     pub fn erzeugen(id: &str, zweck: Zweck) -> Result<Self, String> {
         if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
             return Err("Schlüssel-ID: nur Buchstaben, Ziffern und Bindestrich".into());
@@ -100,7 +100,7 @@ impl Schluesselpaar {
         Ok(p)
     }
 
-    /// Geheime Schlüsseldatei (nur auf der Signier-VM, Rechte 0600).
+    /// Secret key file (only on the signer VM, rights 0600).
     pub fn als_json_geheim(&self) -> String {
         let d = Datei {
             id: self.id.clone(),
@@ -120,7 +120,7 @@ impl Schluesselpaar {
         })
     }
 
-    /// Signiert `bytes` mit beiden Schlüsseln (ML-DSA-65 randomisiert, leerer Kontext).
+    /// Signed `bytes` with both keys (ML-DSA-65 randomized, empty context).
     pub fn signieren(&self, bytes: &[u8]) -> Result<(Vec<u8>, Vec<u8>), String> {
         let ed = ed_paar(&self.ed_seed)?.sign(bytes).as_ref().to_vec();
         let ml_paar = ml_dsa_paar(&self.ml_seed)?;

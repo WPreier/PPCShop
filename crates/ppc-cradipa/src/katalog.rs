@@ -1,10 +1,10 @@
-//! Gegenrichtung von SD-04: CRADiPa holt nachts den Katalog des Shops,
-//! `GET /api/v1/compliance/katalog`, damit kein Push verloren geht.
+// Co-author: OpenAI Codex
+//! Reverse direction of SD-04: CRADiPa fetches the catalog of the shop at night, `GET
+//! /api/v1/compliance/katalog`So that no push is lost.
 //!
-//! [`Pruefer`] prüft die Anmeldung nach HMAC v1 (Köpfe wie SD-01, Protokoll
-//! [`crate::PROTOKOLL`]). Er ist unabhängig vom HTTP-Server und dient zugleich
-//! als Referenz für die Prüfung in `cradipa-edge` (Befund CR-01): dieselben
-//! Regeln, dieselben Fehlercodes.
+//! [`Pruefer`] examines the notification according to HMAC v1 (heads such as SD-01, protocol
+//! [`crate::PROTOKOLL`]). It is independent of the HTTP server and serves as a reference for
+//! testing in `cradipa-edge` (CR-01) same rules, same error codes.
 
 use std::collections::HashMap;
 
@@ -17,10 +17,10 @@ use sha2::{Digest, Sha256};
 
 use crate::cce::{CCE_VERSION, Umschlag};
 
-/// Pfad der Katalog-API im Shop.
+/// Path of the catalog API in the shop.
 pub const PFAD: &str = "/api/v1/compliance/katalog";
 
-/// Prüft angemeldete Anfragen (HMAC v1) und merkt sich Nonces.
+/// Checks registered requests (HMAC v1) and remembers Nonces.
 pub struct Pruefer {
     protokoll: String,
     clients: HashMap<String, Vec<u8>>,
@@ -36,11 +36,11 @@ impl std::fmt::Debug for Pruefer {
     }
 }
 
-/// Abgelehnte Anmeldung: HTTP-Status und Grund (ohne Geheimnisse).
+/// Rejected login: HTTP status and reason (without secrets).
 pub type Ablehnung = (u16, &'static str);
 
 impl Pruefer {
-    /// `clients`: Kennung → Geheimnis (mindestens 32 Bytes).
+    /// `clients`: ID → secret (at least 32 bytes).
     pub fn neu(protokoll: &str, clients: Vec<(String, Vec<u8>)>) -> Result<Self, String> {
         let mut c = HashMap::new();
         for (id, g) in clients {
@@ -56,8 +56,7 @@ impl Pruefer {
         })
     }
 
-    /// Prüft eine Anfrage; `pfad` mit Abfrageteil genau wie gesendet.
-    /// Ergebnis: Kennung des Clients.
+    /// Checks a request; `pfad` with query part just like sent. Result: Client identifier.
     pub fn pruefen(
         &mut self,
         methode: &str,
@@ -114,8 +113,8 @@ struct Katalog<'a> {
     products: Vec<&'a Umschlag>,
 }
 
-/// `etag` des Katalogs: SHA-256 über die CCE-Hashes aller Umschläge,
-/// nach GTIN sortiert, je Zeile `gtin:hash\n`.
+/// `etag` of the catalogue: SHA-256 via the CCE hashes of all envelopes, sorted by GTIN, per line
+/// `gtin:hash\n`.
 pub fn etag(umschlaege: &[Umschlag]) -> Result<String, String> {
     let mut v: Vec<&Umschlag> = umschlaege.iter().collect();
     v.sort_by(|a, b| a.product_identity.gtin.cmp(&b.product_identity.gtin));
@@ -126,8 +125,8 @@ pub fn etag(umschlaege: &[Umschlag]) -> Result<String, String> {
     Ok(hex::encode(h.finalize()))
 }
 
-/// Bearbeitet `GET /api/v1/compliance/katalog`. Antwort: Status, Körper,
-/// `ETag`. Mit `If-None-Match` gleich dem aktuellen `etag` kommt 304 ohne Körper.
+/// Edited `GET /api/v1/compliance/katalog`. Answer: status, body, `ETag`. Mit `If-None-Match` equal
+/// to the current `etag` 304 comes without body.
 pub fn bearbeiten(
     pruefer: &mut Pruefer,
     methode: &str,

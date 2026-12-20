@@ -1,11 +1,11 @@
-//! Prüfung der Siegel (ShopPlan Kap. 06 Ebene 3, JOU-03, JOU-05).
+// Co-author: OpenAI Codex
+//! Test of seals (ShopPlan Chapter 06 Level 3, JOU-03, JOU-05).
 //!
-//! Eigene Umsetzung: Ed25519 mit `ed25519-dalek`, ML-DSA-65 mit `ml-dsa`
-//! (RustCrypto). Der Signierdienst nutzt AWS-LC; zwei unabhängige
-//! Umsetzungen müssen sich also einig sein.
+//! Own implementation: Ed25519 with `ed25519-dalek`, ML-DSA-65 with `ml-dsa` (RustCrypto) The
+//! signage service uses AWS-LC; two independent implementations must therefore be agreed.
 //!
-//! Geprüft wird ohne Zugang zum Shop: aus den veröffentlichten Siegeldateien,
-//! einem Journal-Export und den öffentlichen Schlüsseln.
+//! Checks are made without access to the shop: from the published seal files, a journal export and
+//! the public keys.
 
 use ed25519_dalek::{Signature as EdSignatur, Verifier, VerifyingKey as EdSchluessel};
 use ml_dsa::{EncodedVerifyingKey, MlDsa65, Signature as MlSignatur, VerifyingKey as MlSchluessel};
@@ -24,7 +24,7 @@ pub struct Schluessel {
     pub ml_dsa_65: String,
 }
 
-/// Eine Siegeldatei, wie sie veröffentlicht wird.
+/// A seal file as it is published.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Siegeldatei {
     pub siegel: Value,
@@ -32,7 +32,7 @@ pub struct Siegeldatei {
     pub ml_dsa_65: String,
 }
 
-/// Ergebnis der Siegelprüfung.
+/// Result of the seal test.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SiegelBericht {
     pub anzahl: u64,
@@ -64,7 +64,7 @@ pub fn signierbytes(koerper: &Value) -> Option<Vec<u8>> {
     Some(b)
 }
 
-/// Prüft beide Signaturen eines Siegels. Beide müssen gültig sein.
+/// Check both signatures of a seal. Both must be valid.
 pub fn signaturen_pruefen(s: &Siegeldatei, k: &Schluessel) -> Result<(), String> {
     let bytes = signierbytes(&s.siegel).ok_or("Siegelkörper nicht kanonisierbar")?;
     let h = |t: &str| hex::decode(t).map_err(|e| e.to_string());
@@ -92,7 +92,7 @@ pub fn signaturen_pruefen(s: &Siegeldatei, k: &Schluessel) -> Result<(), String>
     Ok(())
 }
 
-/// Merkle-Wurzel nach RFC 9162 (eigene Umsetzung).
+/// Merkle root according to RFC 9162 (own implementation).
 pub fn merkle_wurzel(blaetter: &[Vec<u8>]) -> [u8; 32] {
     match blaetter.len() {
         0 => Sha256::digest([]).into(),
@@ -116,10 +116,10 @@ pub fn merkle_wurzel(blaetter: &[Vec<u8>]) -> [u8; 32] {
     }
 }
 
-/// Prüft eine Folge von Siegeln gegen einen Journal-Export (ab seq 1).
+/// Checks a sequence of seals against a journal export (ab seq 1).
 ///
-/// Erwartet die Siegel nach `nr` sortiert. Prüft Signaturen, lückenlose Folge,
-/// Vorgänger-Hash, `letzter_hash` und Merkle-Wurzel über die Beleg-Hashes.
+/// Expect the seals `nr` sorted. Checks signatures, complete sequence, predecessor hash,
+/// `letzter_hash` and Merkle root about the cover hashes.
 pub fn pruefen(
     siegel: &[Siegeldatei],
     export: &[Zeile],

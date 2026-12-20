@@ -1,4 +1,5 @@
-//! Die festen Testvektoren müssen bestehen (Abnahme Stufe 0: "Hash-Vektoren bestanden").
+// Co-author: OpenAI Codex
+//! The fixed test vectors must exist (decrease level 0: "hash vectors passed").
 
 #![allow(clippy::unwrap_used)]
 
@@ -28,14 +29,14 @@ fn veraenderung_wird_an_der_richtigen_stelle_erkannt() {
             hash: hex32(&v.hash).unwrap(),
         })
         .collect();
-    // JOU-02: Ein Betrag wird nachträglich verändert.
+    // JOU-02: An amount will be changed later.
     let alt = String::from_utf8(kette_daten[9].ereignis.payload_kanon.clone()).unwrap();
     kette_daten[9].ereignis.payload_kanon = alt.replace("137976", "137975").into_bytes();
     let bruch = kette::pruefen_ganz(&kette_daten).unwrap_err();
     assert_eq!(bruch.seq, 10);
     assert!(matches!(bruch.art, BruchArt::Hash { .. }));
 
-    // Ein Ereignis fehlt.
+    // An event is missing.
     let mut luecke = laden_kette();
     luecke.remove(4);
     let bruch = kette::pruefen_ganz(&luecke).unwrap_err();

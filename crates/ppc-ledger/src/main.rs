@@ -1,22 +1,5 @@
-//! ```text
-//! ppc-ledger siegeln <ausgabeordner>
-//! ppc-ledger siegel-export <ausgabeordner>     alle abgelegten Siegel als Dateien
-//! ppc-ledger siegel-seite <siegelordner> <index.html>   öffentliche Seite /siegel/
-//! ppc-ledger veroeffentlicht <siegeldatei> <siegel_repo|worm> <ziel>
-//!                                              bucht SIEGEL_VEROEFFENTLICHT (z. B. ziel = ppcshop-siegel@<commit>)
-//! ppc-ledger zeitstempeln <siegelordner>      qualifizierte Zeitstempel für Siegel ohne Stempel
-//! ppc-ledger worm-ablegen <siegelordner>      Siegel und Zeitstempel in den WORM-Speicher
-//! ```
-//! Umgebung:
-//! * `PPC_DATABASE_URL` (Rolle ppc_ledger), `PPC_DATABASE_CA` für TLS.
-//! * Signierdienst auf der Signier-VM: `PPC_SIGNER_URL`, `PPC_SIGNER_CLIENT`,
-//!   `PPC_SIGNER_GEHEIMNIS` (Datei mit hex), `PPC_SIGNER_OEFFENTLICH` (Datei
-//!   `<id>.oeffentlich.json`), optional `PPC_SIGNER_CA`.
-//!   Ohne `PPC_SIGNER_URL` im selben Prozess: `PPC_SIGNER_SCHLUESSEL`, `PPC_SIGNER_ZUSTAND`.
-//! * Zeitstempel: `PPC_TSA_URL`, `PPC_TSA_ANKER` (PEM der CA des Anbieters), optional `PPC_TSA_CA` (TLS).
-//! * WORM: `PPC_WORM_ENDPUNKT`, `PPC_WORM_REGION`, `PPC_WORM_BUCKET`,
-//!   `PPC_WORM_SCHLUESSEL_ID`, `PPC_WORM_GEHEIMNIS` (Datei), optional `PPC_WORM_CA`,
-//!   `PPC_WORM_OHNE_ZEITSTEMPEL=1` (Siegel auch ohne Zeitstempel ablegen).
+// Co-author: OpenAI Codex
+//! ppc-ledger seal <directory> | export-seals <directory> | seal-page <directory> <index.html> | published <file> <siegel_repo|worm> <target> | timestamp <directory> | store-worm <directory>
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -28,17 +11,14 @@ fn main() -> ExitCode {
             println!("ppc-ledger {}", env!("CARGO_PKG_VERSION"));
             Ok(())
         }
-        ["siegeln", aus] => siegeln(aus),
-        ["siegel-export", aus] => export(aus),
-        ["veroeffentlicht", datei, art, ziel] => veroeffentlicht(datei, art, ziel),
-        ["siegel-seite", ordner, aus] => siegel_seite(ordner, aus),
-        ["zeitstempeln", ordner] => zeitstempeln(ordner),
-        ["worm-ablegen", ordner] => worm_ablegen(ordner),
+        ["seal" | "siegeln", aus] => siegeln(aus),
+        ["export-seals" | "siegel-export", aus] => export(aus),
+        ["published" | "veroeffentlicht", datei, art, ziel] => veroeffentlicht(datei, art, ziel),
+        ["seal-page" | "siegel-seite", ordner, aus] => siegel_seite(ordner, aus),
+        ["timestamp" | "zeitstempeln", ordner] => zeitstempeln(ordner),
+        ["store-worm" | "worm-ablegen", ordner] => worm_ablegen(ordner),
         _ => Err(
-            "Aufruf: ppc-ledger siegeln <ordner> | siegel-export <ordner> \
-                  | siegel-seite <ordner> <index.html> \
-                  | veroeffentlicht <siegeldatei> <siegel_repo|worm> <ziel> \
-                  | zeitstempeln <ordner> | worm-ablegen <ordner>"
+            "Usage: ppc-ledger seal <directory> | export-seals <directory> | seal-page <directory> <index.html> | published <file> <siegel_repo|worm> <target> | timestamp <directory> | store-worm <directory>"
                 .into(),
         ),
     };
@@ -71,7 +51,7 @@ fn netz(ca: &str) -> Result<ppc_netz::Einstellung, String> {
     })
 }
 
-/// Signierdienst: über das Netz, wenn `PPC_SIGNER_URL` gesetzt ist, sonst im Prozess.
+/// Signing service: via the network, if `PPC_SIGNER_URL` is set, otherwise in the process.
 fn signierer() -> Result<(Box<dyn ppc_signer::SiegelSignieren>, String), String> {
     if let Ok(url) = std::env::var("PPC_SIGNER_URL") {
         let geheim = hex::decode(String::from_utf8_lossy(&datei("PPC_SIGNER_GEHEIMNIS")?).trim())
@@ -175,7 +155,7 @@ fn veroeffentlicht(datei: &str, art: &str, ziel: &str) -> Result<(), String> {
     let s: ppc_siegel::Siegel =
         serde_json::from_slice(&bytes).map_err(|e| format!("{datei}: {e}"))?;
     let mut c = ppc_db::verbindung::verbinden_aus_umgebung(&umgebung("PPC_DATABASE_URL")?)?;
-    // Fachliches Datum in UTC; der Timer läuft nachts, der Tag ist derselbe wie in Wien.
+    // Technical date in UTC; the timer runs at night, the day is the same as in Vienna.
     let heute = jiff::tz::Offset::UTC
         .to_datetime(jiff::Timestamp::now())
         .date();
@@ -191,7 +171,7 @@ fn veroeffentlicht(datei: &str, art: &str, ziel: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Liest alle `siegel-*.json` eines Ordners und schreibt die Seite; braucht keine Datenbank.
+/// Read all `siegel-*.json` a folder and writes the page; does not need a database.
 fn siegel_seite(ordner: &str, aus: &str) -> Result<(), String> {
     let mut pfade: Vec<_> = std::fs::read_dir(ordner)
         .map_err(|e| format!("{ordner}: {e}"))?

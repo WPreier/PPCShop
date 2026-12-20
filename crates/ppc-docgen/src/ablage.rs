@@ -1,18 +1,19 @@
-//! Ablage der Belege in der Datenbank (Migration 0009) mit Hash im Journal.
+// Co-author: OpenAI Codex
+//! Deposit of documents in the database (migration 0009) with hash in the journal.
 //!
-//! [`ablegen`] läuft in der Transaktion des Aufrufers:
+//! [`ablegen`] runs in the transaction of the caller:
 //!
-//! 1. Rechnen und Pflichtangaben mit einer Platzhalternummer prüfen. Fehlt
-//!    etwas, wird keine Nummer verbraucht.
-//! 2. Nummer aus dem Nummernkreis (`beleg.naechste_nummer`, lückenlos: wird
-//!    die Transaktion zurückgerollt, ist auch die Nummer nicht vergeben).
-//! 3. PDF/A-3b und E-Rechnung erzeugen.
-//! 4. `beleg.beleg` und `beleg.datei` schreiben (nur INSERT; UPDATE, DELETE
-//!    und TRUNCATE lehnt die Datenbank ab).
+//! 1. Check the calculation and mandatory information with a placeholder number. Missing
+//!    something, no number is consumed.
+//! 2. Number from the number circle (`beleg.naechste_nummer`, complete:
+//!    the transaction has been rolled back, the number has not been assigned either).
+//! 3. Create PDF/A-3b and E-bill.
+//! 4. `beleg.beleg` and `beleg.datei` writing (only INSERT; UPDATE, DELETE
+//!    and TRUNCATE rejects the database).
 //! 5. Ereignis `RECHNUNG_ERSTELLT` (bzw. Art) mit dem SHA-256 des PDFs als
-//!    Beleg-Hash buchen; er geht in den Merkle-Baum des Tagessiegels.
+//!    Book receipt hash; it goes into the Merkle tree of the daily seal.
 //!
-//! Rolle: `ppc_core`.
+//! Role: `ppc_core`.
 
 use jiff::Timestamp;
 use postgres::Transaction;
@@ -31,7 +32,7 @@ fn db(e: postgres::Error) -> Fehler {
     )
 }
 
-/// Ergebnis der Ablage.
+/// Result of the storage.
 #[derive(Debug, Clone)]
 pub struct Abgelegt {
     pub beleg: Beleg,
@@ -40,21 +41,21 @@ pub struct Abgelegt {
     pub seq: i64,
 }
 
-/// Vergibt die Nummer, erzeugt den Beleg und legt ihn mit Journal-Ereignis ab.
+/// Gives the number, creates the receipt and puts it down with journal event.
 pub fn ablegen(
     tx: &mut Transaction<'_>,
     mut b: Beleg,
     actor: &str,
     jetzt: Timestamp,
 ) -> Result<Abgelegt, Fehler> {
-    // 1. Vorprüfung ohne Nummer.
+    // 1. Pre-examination without a number.
     b.nummer = format!("{}-{}-999999", b.art.kreis(), b.datum.year());
     let s = crate::rechnen(&b).map_err(|_| Fehler::Rechnen)?;
     let m = crate::pflicht::pruefen(&b, &s);
     if !m.is_empty() {
         return Err(Fehler::Pflicht(m));
     }
-    // 2. Nummer.
+    // 2. Number.
     let nummer: String = tx
         .query_one(
             "SELECT beleg.naechste_nummer($1, $2)",
@@ -63,9 +64,9 @@ pub fn ablegen(
         .map_err(db)?
         .get(0);
     b.nummer = nummer;
-    // 3. Erzeugen.
+    // 3. Generate.
     let a = crate::erzeugen(&b)?;
-    // 4. Ablegen.
+    // 4. Drop it.
     let modell = serde_json::to_value(&b).map_err(|e| Fehler::Ablage(e.to_string()))?;
     let modell_sha: [u8; 32] = Sha256::digest(
         ppc_journal::kanon::kanonisch(&modell).map_err(|e| Fehler::Ablage(e.to_string()))?,
@@ -161,7 +162,7 @@ pub fn ablegen(
     })
 }
 
-/// Liest das gespeicherte PDF eines Belegs.
+/// Read the saved PDF of a document.
 pub fn pdf_lesen(tx: &mut Transaction<'_>, nummer: &str) -> Result<Option<Vec<u8>>, Fehler> {
     Ok(tx
         .query_opt(

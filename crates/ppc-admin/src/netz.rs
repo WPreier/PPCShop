@@ -1,11 +1,12 @@
-//! Büronetz (O-30): Der Dienst nimmt Anfragen nur von zugelassenen Netzen an.
+// Co-author: OpenAI Codex
+//! Office network (O-30): The service accepts requests only from approved networks.
 //!
-//! Maßgeblich ist die Absenderadresse der TCP-Verbindung. Köpfe wie
-//! `X-Forwarded-For` werden nie ausgewertet.
+//! The sender address of the TCP connection is decisive. Heads like `X-Forwarded-For` are never
+//! evaluated.
 
 use std::net::IpAddr;
 
-/// Ein Netz in CIDR-Schreibweise, z. B. `10.0.10.0/24` oder `fd00::/8`.
+/// A network in CIDR spelling, e.g. B. `10.0.10.0/24` or `fd00::/8`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Netz {
     pub basis: IpAddr,
@@ -31,7 +32,7 @@ impl Netz {
         Ok(n)
     }
 
-    /// Liste wie `10.0.10.0/24, 127.0.0.1/32`.
+    /// List as `10.0.10.0/24, 127.0.0.1/32`.
     pub fn liste(s: &str) -> Result<Vec<Self>, String> {
         s.split(',')
             .filter(|t| !t.trim().is_empty())
@@ -74,7 +75,7 @@ fn bits(a: IpAddr) -> u128 {
     }
 }
 
-/// Ist die Adresse in einem der Netze?
+/// Is the address in one of the networks?
 pub fn erlaubt(netze: &[Netz], a: IpAddr) -> bool {
     netze.iter().any(|n| n.enthaelt(a))
 }

@@ -1,4 +1,5 @@
-//! Journal-Zugriff für ppc-core (Buchen) und Prüfprogramme (Lesen).
+// Co-author: OpenAI Codex
+//! Journal access for ppc-core (booking) and test programs (reading).
 
 use jiff::Timestamp;
 use jiff::civil::Date;
@@ -7,34 +8,34 @@ use ppc_journal::Ereignis;
 use ppc_journal::kette::Gespeichert;
 use uuid::Uuid;
 
-/// Ein Buchungsantrag an `journal.buchen()`.
+/// A booking request to `journal.buchen()`.
 #[derive(Debug, Clone)]
 pub struct Antrag {
-    /// Antrags-UUID; dieselbe UUID ein zweites Mal erzeugt kein zweites Ereignis.
+    /// Application UUID; the same UUID a second time does not create a second event.
     pub event_id: Uuid,
     pub typ: String,
     pub schema_version: i16,
     pub business_date: Date,
     pub actor: String,
-    /// Kanonische Bytes (`ppc_journal::kanon::kanonisch`).
+    /// Canonic Bytes (`ppc_journal::kanon::kanonisch`).
     pub payload_kanon: Vec<u8>,
     pub geschaefts_ref: String,
     pub vorgang_id: Option<Uuid>,
     pub refs_event_id: Option<Uuid>,
-    /// SHA-256 der zugehörigen Belege (je 32 Bytes); gehen in den Merkle-Baum des Siegels.
+    /// SHA-256 of the corresponding documents (32 bytes each); go into the Merkle tree of the seal.
     pub doc_sha256: Vec<Vec<u8>>,
 }
 
-/// Antwort von `journal.buchen()`.
+/// Answer given by `journal.buchen()`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Gebucht {
     pub seq: i64,
     pub hash: Vec<u8>,
-    /// `false`, wenn der Antrag schon gebucht war (Wiederholung).
+    /// `false`If the application has already been booked (repetition).
     pub neu: bool,
 }
 
-/// Bucht in der laufenden Transaktion des Aufrufers.
+/// Bay in the current transaction of the caller.
 pub fn buchen<C: GenericClient>(c: &mut C, a: &Antrag) -> Result<Gebucht, postgres::Error> {
     let r = c.query_one(
         "SELECT ergebnis_seq, ergebnis_hash, neu FROM journal.buchen(
@@ -61,7 +62,7 @@ pub fn buchen<C: GenericClient>(c: &mut C, a: &Antrag) -> Result<Gebucht, postgr
     })
 }
 
-/// Liest Ereignisse ab `ab_seq` (einschließlich) in Reihenfolge.
+/// Reads from events `ab_seq` (including) in sequence.
 pub fn lesen<C: GenericClient>(
     c: &mut C,
     ab_seq: i64,
@@ -97,13 +98,13 @@ pub fn lesen<C: GenericClient>(
         .collect())
 }
 
-/// Ungültige Längen ergeben Nullen; die Kettenprüfung meldet das als Bruch.
+/// Invalid lengths give zeros; the chain test reports this as a break.
 fn fest32(v: &[u8]) -> [u8; 32] {
     v.try_into().unwrap_or([0u8; 32])
 }
 
-/// Schreibt das Journal ab `ab_seq` als JSON Lines im Format, das
-/// `ppc-verify kette` liest (ein Ereignis je Zeile, Felder des Hash-Vertrags v1).
+/// Writes the Journal `ab_seq` as JSON lines in format, the `ppc-verify kette` reads (one event per
+/// line, fields of the hash contract v1).
 pub fn export_jsonl<C: GenericClient, W: std::io::Write>(
     c: &mut C,
     ab_seq: i64,
@@ -178,10 +179,10 @@ impl From<postgres::Error> for ExportFehler {
     }
 }
 
-/// `seq` und die Beleg-Hashes dieses Ereignisses.
+/// `seq` and the evidence hashes of this event.
 pub type BelegeJeEreignis = (i64, Vec<Vec<u8>>);
 
-/// Beleg-Hashes je Ereignis ab `ab_seq` (nur Ereignisse mit Belegen).
+/// Document hashes per event `ab_seq` (only events with evidence).
 pub fn beleg_hashes<C: GenericClient>(
     c: &mut C,
     ab_seq: i64,

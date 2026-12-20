@@ -1,11 +1,12 @@
-//! Antworten von `cradipa-edge`, so weit der Shop sie auswertet. Unbekannte
-//! Felder werden hier geduldet (CRADiPa darf Antworten erweitern).
+// Co-author: OpenAI Codex
+//! Answers by `cradipa-edge`As far as the shop evaluates them. Unknown fields are tolerated here
+//! (CRADiPa may extend answers).
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-/// Compliance-Ampel.
+/// Compliance traffic light.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Ampel {
@@ -14,7 +15,7 @@ pub enum Ampel {
     Red,
 }
 
-/// Einzelbefund einer Regel (z. B. `CRA-001`, `PPWR-DE-01`).
+/// The first is a rule (e.g. B. `CRA-001`, `PPWR-DE-01`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Befund {
     pub rule_id: String,
@@ -23,18 +24,18 @@ pub struct Befund {
     pub message: String,
 }
 
-/// Ergebnis der Regelprüfung eines Umschlags.
+/// Result of the standard check of an envelope.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entscheidung {
     pub engine_id: String,
-    /// Regelstand, z. B. `eu-core-2026.12`; kommt ins Journal.
+    /// ==References== B. `eu-core-2026.12`==References==
     pub policy_pack_version: String,
     pub overall: Ampel,
     pub findings: Vec<Befund>,
 }
 
 impl Entscheidung {
-    /// Rot sperrt den Verkauf in das geprüfte Land (Kap. 44 §1).
+    /// Red blocks the sale into the tested country (Ch. 44 §1).
     pub fn sperrt_verkauf(&self) -> bool {
         self.overall == Ampel::Red
     }
@@ -50,14 +51,14 @@ pub struct Produktstand {
 }
 
 /// Öffentliche Projektion (`GET /api/v1/public/passport/{gtin}`), Grundlage
-/// der statischen Pflichtblöcke von `ppc-sitegen` (SD-07).
+/// the static mandatory blocks of: `ppc-sitegen` (SD-07).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Pass {
     pub gtin: String,
     pub product_name: String,
     pub mpn: Option<String>,
     pub gs1_digital_link: String,
-    /// QR-Code als SVG (EN 18220); wird beim Erzeugen der Seite eingebettet.
+    /// QR code as SVG (EN 18220); is embedded when creating the page.
     pub qr_svg: String,
     pub country_iso2: String,
     pub lang: String,
@@ -110,8 +111,8 @@ pub struct PassGpsr {
 }
 
 impl Pass {
-    /// Pflichtblöcke vollständig und nicht Rot? Sonst veröffentlicht
-    /// `ppc-sitegen` die Seite nicht (SD-07, Kap. 03).
+    /// Mandatory blocks complete and not red? Other published `ppc-sitegen` the page not (SD-07,
+    /// chap. 03).
     pub fn veroeffentlichbar(&self) -> Result<(), String> {
         if self.policy_decision.sperrt_verkauf() {
             return Err(format!("{}: Ampel Rot", self.gtin));
@@ -132,7 +133,7 @@ impl Pass {
     }
 }
 
-/// Anfrage `POST /api/v1/ppwr/assess` (Packplatz, SD-05).
+/// Request `POST /api/v1/ppwr/assess` (Packaging space, SD-05).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PpwrAnfrage {
     pub carton_id: String,
@@ -140,17 +141,17 @@ pub struct PpwrAnfrage {
     pub sales_boxes: Vec<crate::cce::Masse>,
 }
 
-/// Antwort `POST /api/v1/ppwr/assess` (`PackagingEvaluationDto` in CRADiPa).
+/// Answer `POST /api/v1/ppwr/assess` (`PackagingEvaluationDto` in CRADiPa).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PpwrBewertung {
     pub carton_id: String,
-    /// Leerraum in Prozent; Füllmaterial zählt als Leerraum.
+    /// Empty space as a percentage; filler material counts as empty space.
     pub empty_space_pct: f64,
-    /// Grenze 50 % nach PPWR Art. 24 eingehalten?
+    /// Limit 50 % according to PPWR Art. 24?
     pub compliant_art24: bool,
 }
 
-/// Buchung `POST /api/v1/epr/record` (je Sendung und Material, SD-05).
+/// Booking `POST /api/v1/epr/record` (per shipment and material, SD-05).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EprBuchung {
     /// `JJJJ-MM-TT`
@@ -161,15 +162,15 @@ pub struct EprBuchung {
     pub mass_grams: f64,
 }
 
-/// Antwort `GET /api/v1/epr/summary`.
+/// Answer `GET /api/v1/epr/summary`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EprSumme {
     pub period_filter: Option<String>,
-    /// Gramm je Land und Material, so wie CRADiPa sie liefert.
+    /// Grams per country and material, just like CRADiPa supplies them.
     pub totals_grams: serde_json::Value,
 }
 
-/// Meldestufe nach CRA Art. 14.
+/// Reporting level according to CRA Art. 14.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Meldestufe {
     #[serde(rename = "early_warning24h")]
@@ -180,7 +181,7 @@ pub enum Meldestufe {
     Abschluss14d,
 }
 
-/// Anfrage `POST /api/v1/monitoring/enisa-draft` (SD-06).
+/// Request `POST /api/v1/monitoring/enisa-draft` (SD-06).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EnisaAnfrage {
     pub gtin: String,

@@ -1,4 +1,5 @@
-//! Signierdienst über das Netz: Server auf 127.0.0.1, Client wie auf der App-VM.
+// Co-author: OpenAI Codex
+//! Signing service over the network: Server to 127.0.0.1, client as on app VM.
 
 #![allow(clippy::unwrap_used)]
 
@@ -57,9 +58,9 @@ fn siegeln_ueber_das_netz() {
 
     let k1 = koerper(1, 1, 5, "0".repeat(64));
     let s1 = c.signieren_lassen(&k1).unwrap();
-    // Wiederholung derselben Anfrage: dasselbe Siegel.
+    // Repeat the same request: the same seal.
     assert_eq!(c.signieren_lassen(&k1).unwrap(), s1);
-    // Kein Anschluss: 409.
+    // No connection: 409.
     let e = c
         .signieren_lassen(&koerper(3, 6, 9, "0".repeat(64)))
         .unwrap_err();
@@ -67,7 +68,7 @@ fn siegeln_ueber_das_netz() {
     let k2 = koerper(2, 6, 9, hex::encode(s1.siegel.hash().unwrap()));
     c.signieren_lassen(&k2).unwrap();
 
-    // Falsches Geheimnis: 401.
+    // Wrong secret: 401.
     let falsch = Entfernt::neu(
         &basis,
         "ppc-ledger-test",
@@ -77,7 +78,7 @@ fn siegeln_ueber_das_netz() {
     )
     .unwrap();
     assert!(falsch.schluessel_abfragen().unwrap_err().contains("401"));
-    // Anderer konfigurierter Schlüssel: Antwort wird nicht angenommen.
+    // Other configured key: Answer is not accepted.
     let anderer = Schluesselpaar::erzeugen("journal-netz", Zweck::Journal)
         .unwrap()
         .oeffentlich()

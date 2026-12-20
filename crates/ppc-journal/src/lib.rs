@@ -1,14 +1,15 @@
-//! Journal von PPCShop (ShopPlan Kap. 06 und 40).
+// Co-author: OpenAI Codex
+//! Journal of PPCShop (ShopPlan, chap. 06 and 40).
 //!
-//! * [`kanon`]: kanonisches JSON nach RFC 8785 mit den Inhaltsregeln aus Kap. 40
-//!   (keine Gleitkommazahlen; Beträge und Mengen als Zeichenketten).
-//! * [`hash`]: Hash-Vertrag Ereignis-Version 1.
-//! * [`kette`]: Prüfung der Hash-Kette (lückenlose `seq`, richtige Vorgänger).
-//! * [`merkle`]: Merkle-Baum über Beleg-Hashes wie RFC 9162.
-//! * [`vektoren`]: Lesen und Prüfen der Testvektoren `journal/vektoren-v1.json`.
+//! * [`kanon`]: canonical JSON according to RFC 8785 with the contents rules from chap. 40
+//!   (no floating point numbers; amounts and quantities as strings).
+//! * [`hash`]: Hash contract Event version 1.
+//! * [`kette`]: Hash chain check (unsolicited) `seq`==References==
+//! * [`merkle`]: Merkle tree about cover hashes like RFC 9162.
+//! * [`vektoren`]: Reading and testing of test vectors `journal/vektoren-v1.json`.
 //!
 //! Die Datenbankfunktion `journal.buchen()` rechnet denselben Hash in SQL;
-//! `ppc-verify` rechnet ihn ein drittes Mal mit eigenem, getrennt geschriebenem Code.
+//! `ppc-verify` He is expected to be written with his own separate code for a third time.
 
 pub mod hash;
 pub mod kanon;

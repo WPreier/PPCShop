@@ -1,14 +1,15 @@
-//! `ppc-admin`: Admin-API von PPCShop (ShopPlan Kap. 13, Modulwoche 5 Teil a).
+// Co-author: OpenAI Codex
+//! `ppc-admin`: Admin API from PPCShop (ShopPlan, chap. 13, module week 5 part a).
 //!
-//! * [`webauthn`]: Prüfung von Passkeys (Registrierung, Anmeldung) auf AWS-LC,
-//!   [`cbor`] und [`b64`] als kleine, strenge Leser dafür.
-//! * [`stufe`]: vier Admin-Stufen (Kap. 41 §4, O-82) und Fristen.
-//! * [`netz`]: nur Büronetz (O-30).
-//! * [`dienst`]: Endpunkte, Sitzungen, Vorgänge der Stufe 4, Protokoll v1 für
-//!   Maschinen (nur lesen).
+//! * [`webauthn`]: Examination of passkeys (registration, registration) on AWS-LC,
+//!   [`cbor`] and [`b64`] as a small, strict reader for it.
+//! * [`stufe`]: four admin levels (Ch. 41 §4, O-82) and deadlines.
+//! * [`netz`]: Office network only (O-30).
+//! * [`dienst`]: Endpoints, meetings, Stage 4, Protocol v1 for
+//!   Machines (read only).
 //!
-//! Die Fachendpunkte (Katalog, Preise, Läger, Kunden …) kommen in AP-6 und
-//! nutzen dieselbe Stufenprüfung.
+//! The technical endpoints (catalogue, prices, sellers, customers ...) come in AP-6 and use the
+//! same step test.
 
 pub mod b64;
 pub mod cbor;

@@ -1,10 +1,11 @@
-//! Lauf gegen das echte `cradipa-edge` (Kap. 50 §4: kein Simulator, CRADiPa
+// Co-author: OpenAI Codex
+//! The European Union is a major player in the world. `cradipa-edge` (Ch. 50 §4: no simulator,
+//! CRADiPa
 //! ist offen und lokal lauffähig). Startet nur mit Umgebung `CRADIPA_URL`;
-//! `ci/cradipa-test.sh` baut CRADiPa auf festem Commit und setzt sie.
+//! `ci/cradipa-test.sh` builds CRADiPa on a firm commit and sets it.
 //!
-//! Solange CRADiPa die Anmeldung HMAC v1 noch nicht prüft (Befund CR-01),
-//! sendet der Client die Köpfe trotzdem; der Test prüft dann Pfade, Formate
-//! und Ergebnisse des Vertrags.
+//! As long as CRADiPa does not check the login HMAC v1 (found CR-01), the client will send the
+//! heads anyway; the test will then check paths, formats and results of the contract.
 #![allow(clippy::unwrap_used)]
 
 use ppc_cradipa::antworten::{EnisaAnfrage, EprBuchung, Meldestufe, PpwrAnfrage};
@@ -29,7 +30,7 @@ fn vertrag_gegen_echtes_cradipa() {
     let g = c.gesund().unwrap();
     eprintln!("cradipa-edge {}", g.version);
 
-    // SD-04 mit allen fünf Referenzvektoren.
+    // SD-04 with all five reference vectors.
     let vektoren: Vec<Umschlag> =
         serde_json::from_str(include_str!("daten/cce-v0.1-vectors.json")).unwrap();
     for u in &vektoren {
@@ -47,7 +48,7 @@ fn vertrag_gegen_echtes_cradipa() {
             );
             assert!(!e.policy_pack_version.is_empty());
         }
-        // SD-07: Pass für ppc-sitegen.
+        // SD-07: Pass for ppc sitegen.
         let p = c.pass(&u.product_identity.gtin, "AT", "de").unwrap();
         assert!(p.qr_svg.contains("<svg"), "QR fehlt");
         assert_eq!(
@@ -56,13 +57,13 @@ fn vertrag_gegen_echtes_cradipa() {
         );
     }
 
-    // Unbekannte GTIN: fachliche Ablehnung.
+    // Unknown GTIN: technical rejection.
     assert!(matches!(
         c.pass("4006381333931", "AT", "de"),
         Err(Fehler::Abgelehnt { status: 404, .. })
     ));
 
-    // SD-05 Packplatz und EPR.
+    // SD-05 Packing space and EPR.
     let b = c
         .ppwr_bewerten(&PpwrAnfrage {
             carton_id: "PPC-K1".into(),
@@ -92,7 +93,7 @@ fn vertrag_gegen_echtes_cradipa() {
     eprintln!("EPR {}", s.totals_grams);
     assert!(s.totals_grams.to_string().contains("PAP 20"));
 
-    // SD-06 Monitoring und ENISA-Entwurf.
+    // SD-06 monitoring and ENISA draft.
     let m = c.monitoring_scan().unwrap();
     assert!(m.get("match_count").is_some());
     let e = c

@@ -1,21 +1,16 @@
-//! Aufruf:
-//!
-//! ```text
-//! ppc-verify vektoren journal/vektoren-v1.json
-//! ppc-verify kette export.jsonl
-//! ppc-verify siegel <siegelordner> export.jsonl <schluessel.oeffentlich.json>...
-//! ```
-//!
-//! Rückgabewert 0 = in Ordnung, 1 = Bruch gefunden, 2 = Aufruf- oder Lesefehler.
+// Co-author: OpenAI Codex
+//! ppc-verify vectors <file.json> | chain <export.jsonl> | seals <directory> <export.jsonl> <key.json>...
 
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.first().map(String::as_str) == Some("siegel") && args.len() >= 4 {
+    if matches!(args.first().map(String::as_str), Some("seals" | "siegel")) && args.len() >= 4 {
         return siegel(&args[1], &args[2], &args[3..]);
     }
     let (art, pfad) = match args.as_slice() {
+        [a, p] if a == "vectors" => ("vektoren", p.as_str()),
+        [a, p] if a == "chain" => ("kette", p.as_str()),
         [a, p] if a == "vektoren" || a == "kette" => (a.as_str(), p.as_str()),
         [a] if a == "--version" => {
             println!("ppc-verify {}", env!("CARGO_PKG_VERSION"));
@@ -23,7 +18,7 @@ fn main() -> ExitCode {
         }
         _ => {
             eprintln!(
-                "Aufruf: ppc-verify vektoren <datei.json> | kette <export.jsonl> | siegel <ordner> <export.jsonl> <schluessel.json>..."
+                "Usage: ppc-verify vectors <file.json> | chain <export.jsonl> | seals <directory> <export.jsonl> <key.json>..."
             );
             return ExitCode::from(2);
         }

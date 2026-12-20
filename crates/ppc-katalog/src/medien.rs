@@ -1,11 +1,11 @@
-//! Medien je Artikel: bis zu 10 Bilder und eine 3D-Ansicht (Eckdaten 5.12.2026).
+// Co-author: OpenAI Codex
+//! Media per article: up to 10 images and one 3D view (back data 5.12.2026).
 //!
-//! Der Dateityp wird aus den ersten Bytes erkannt, nie aus Dateiname oder
-//! angegebenem MIME-Typ (Kap. 14: Eingaben von außen sind nicht vertrauenswürdig).
-//! Erlaubt sind AVIF, WebP, JPEG und PNG für Bilder und glTF-Binär (GLB,
-//! Version 2) für die 3D-Ansicht. Die Datei wird inhaltsadressiert abgelegt
+//! The file type is detected from the first bytes, never from file name or specified MIME type
+//! (Cap. 14: External input is not trustworthy). AVIF, WebP, JPEG and PNG for images and glTF
+//! binary (GLB, version 2) for 3D view are allowed. File is stored in content-sadressed
 //! (`medien/<sha256>.<endung>`); ihr Hash steht im Journal (ARTIKEL_GEAENDERT)
-//! und geht so ins Tagessiegel.
+//! And goes into the day seal.
 
 use sha2::{Digest, Sha256};
 
@@ -13,7 +13,7 @@ pub const MAX_BILDER: usize = 10;
 pub const MAX_MODELLE_3D: usize = 1;
 pub const MAX_BILD_BYTES: usize = 10 * 1024 * 1024;
 pub const MAX_3D_BYTES: usize = 50 * 1024 * 1024;
-/// Kleinste Kantenlänge eines Bildes (Produktseite mit Zoom).
+/// The smallest edge length of an image (product page with zoom).
 pub const MIN_KANTE: u32 = 200;
 pub const MAX_KANTE: u32 = 10_000;
 
@@ -32,27 +32,27 @@ impl Art {
     }
 }
 
-/// Erkanntes Format.
+/// Recognized format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Format {
     pub art: Art,
     pub mime: &'static str,
     pub endung: &'static str,
-    /// Breite × Höhe, wenn aus dem Kopf lesbar (nicht bei AVIF und GLB).
+    /// Width × height if readable from the head (not for AVIF and GLB).
     pub masse: Option<(u32, u32)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Medium {
     pub art: Art,
-    /// 1 bis 10 bei Bildern, 1 bei der 3D-Ansicht.
+    /// 1 to 10 for pictures, 1 for 3D view.
     pub position: u8,
     pub sha256: [u8; 32],
     pub mime: &'static str,
     pub endung: &'static str,
     pub bytes: u32,
     pub masse: Option<(u32, u32)>,
-    /// Alternativtext (Barrierefreiheit, BaFG); Pflicht.
+    /// Alternative text (accessibility, BaFG); mandatory.
     pub alt_text: String,
 }
 
@@ -123,7 +123,7 @@ fn u16be_le(b: &[u8], i: usize) -> Option<u32> {
     Some(u32::from(*b.get(i)?) | u32::from(*b.get(i + 1)?) << 8)
 }
 
-/// Erkennt das Format an den ersten Bytes.
+/// Recognizes the format on the first bytes.
 pub fn erkennen(b: &[u8]) -> Result<Format, String> {
     let f = |art, mime, endung, masse| Format {
         art,
@@ -159,8 +159,8 @@ pub fn erkennen(b: &[u8]) -> Result<Format, String> {
 }
 
 impl Medium {
-    /// Prüft die Datei und bildet den Eintrag. `art` ist, was der Admin
-    /// hochladen wollte; die Bytes müssen dazu passen.
+    /// Check the file and make the entry. `art` is what the admin wanted to upload; the bytes must
+    /// fit.
     pub fn aus_datei(
         art: Art,
         position: u8,
@@ -205,13 +205,13 @@ impl Medium {
         })
     }
 
-    /// Ablagename, inhaltsadressiert.
+    /// File name, contents-addressed.
     pub fn dateiname(&self) -> String {
         format!("{}.{}", hex::encode(self.sha256), self.endung)
     }
 }
 
-/// Prüft die ganze Medienliste eines Artikels.
+/// Check the entire media list of an article.
 pub fn liste_pruefen(m: &[Medium]) -> Result<(), String> {
     let bilder: Vec<_> = m.iter().filter(|x| x.art == Art::Bild).collect();
     let modelle: Vec<_> = m.iter().filter(|x| x.art == Art::Modell3d).collect();
@@ -240,7 +240,7 @@ pub fn liste_pruefen(m: &[Medium]) -> Result<(), String> {
 pub(crate) mod tests {
     use super::*;
 
-    /// Kleinste gültige Köpfe (der Rest der Datei ist für die Erkennung egal).
+    /// Smallest valid heads (the rest of the file doesn't matter for detection).
     pub(crate) fn png(w: u32, h: u32) -> Vec<u8> {
         let mut v = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR".to_vec();
         v.extend_from_slice(&w.to_be_bytes());
@@ -278,7 +278,7 @@ pub(crate) mod tests {
         let avif = b"\0\0\0\x1cftypavif\0\0\0\0".to_vec();
         assert_eq!(erkennen(&avif).unwrap().mime, "image/avif");
         assert_eq!(erkennen(&glb()).unwrap().art, Art::Modell3d);
-        // Getarnte Dateien und Fremdformate.
+        // Camouflage files and foreign formats.
         assert!(erkennen(b"<svg xmlns=...>").is_err());
         assert!(erkennen(b"GIF89a").is_err());
         assert!(erkennen(b"%PDF-1.7").is_err());

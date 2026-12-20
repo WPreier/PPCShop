@@ -1,18 +1,19 @@
-//! `ppc-katalog`: Katalog und Preise von PPCShop (ShopPlan Kap. 05, 07, 35,
-//! 47 A-25/A-26, 48 §4; Modulwoche 4).
+// Co-author: OpenAI Codex
+//! `ppc-katalog`: Catalogue and prices of PPCShop (ShopPlan, chap. 05, 07, 35, 47 A-25/A-26, 48 §4;
+//! module week 4).
 //!
-//! * [`artikel`]: Artikel, Hersteller (GPSR Art. 19, Akteur für CRADiPa),
-//!   Artikelgruppen mit Kalkulationsregel,
-//! * [`medien`]: bis zu 10 Bilder und eine 3D-Ansicht je Artikel, Format
-//!   aus den Bytes erkannt, inhaltsadressiert,
-//! * [`feed`]: Preislisten der Distributoren (CSV mit Format je Lieferant)
-//!   mit Plausibilitätsprüfung,
-//! * [`db`]: die Abläufe mit Datenbank und Journal (Migration 0007),
-//! * [`kompat`]: Kategorie, Merkmale und Kompatibilitätsprüfung mit der
-//!   Datenbank (Migration 0008, Regeln in `ppc-kompat`).
+//! * [`artikel`]: articles, manufacturers (GPSR Art. 19, actor for CRADiPa),
+//!   Article groups with calculation rule,
+//! * [`medien`]: up to 10 images and one 3D view per article, format
+//!   detected from bytes, addressed to content,
+//! * [`feed`]: Price lists of distributors (CSV with format per supplier)
+//!   with plausibility test,
+//! * [`db`]: the processes with database and journal (migration 0007),
+//! * [`kompat`]: Category, characteristics and compatibility check with the
+//!   Database (Migration 0008, rules in `ppc-kompat`).
 //!
-//! Die Rechenregeln selbst stehen in `ppc-preis`; die GTIN-Prüfung und der
-//! Datenumschlag für CRADiPa in `ppc-cradipa`.
+//! The calculation rules themselves are in `ppc-preis`; the GTIN test and the data envelope for
+//! CRADiPa in `ppc-cradipa`.
 
 pub mod artikel;
 pub mod db;

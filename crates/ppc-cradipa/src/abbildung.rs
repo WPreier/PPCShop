@@ -1,7 +1,8 @@
-//! Abbildung Shop-Artikel → CCE v0.1 (SD-04, Tabelle in Kap. 50 §4).
+// Co-author: OpenAI Codex
+//! Figure Shop article → CCE v0.1 (SD-04, table in chapter 50 §4).
 //!
-//! Der Shop führt Massen in Gramm und Maße in Millimetern als ganze Zahlen,
-//! Prozentangaben in Promille; Gleitkomma entsteht erst im Umschlag.
+//! The shop carries masses in grams and dimensions in millimeters as integers, percentages in
+//! promille; floating point is only created in the envelope.
 
 use std::collections::BTreeMap;
 
@@ -11,19 +12,19 @@ use crate::cce::{
     Verpackung, Vertrauen, Vex,
 };
 
-/// Herkunft der öffentlichen Adressen (GS1 Digital Link auf der Shop-Domain).
+/// Origin of public addresses (GS1 Digital Link on the shop domain).
 pub const SHOP_BASIS: &str = "https://ppcshop.online";
 
-/// Eine Verpackungskomponente, wie der Shop sie führt.
+/// A packaging component, as the shop manages it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShopKomponente {
     pub materialcode: String,
     pub gramm: u32,
-    /// Rezyklatanteil in Promille (0–1000).
+    /// Recyclate content in promille (0–1000).
     pub rezyklat_promille: Option<u16>,
 }
 
-/// Was der Shop zu einem Artikel weiß (Kap. 07 Katalog, Kap. 44 Herstellerakte).
+/// What the shop knows about an item (Ch. 07 catalog, chap. 44 manufacturer file).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShopArtikel {
     pub gtin: String,
@@ -46,27 +47,27 @@ pub struct ShopArtikel {
     pub ersatzteile_jahre: Option<u32>,
     pub weee_laender: Vec<String>,
     pub verpackung: Vec<ShopKomponente>,
-    /// Außenmaße der Verkaufsverpackung in mm (l, b, h).
+    /// External dimensions of the sales packaging in mm (l, b, h).
     pub masse_mm: Option<(u32, u32, u32)>,
     pub verpackung_erklaerung: Option<Dokument>,
     pub sortierhinweise: BTreeMap<String, String>,
     pub warnhinweise: Vec<Text>,
-    /// Herstellerangaben vom Admin geprüft (Stufe 2)?
+    /// Manufacturer's specifications tested by admin (level 2)?
     pub angaben_geprueft: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShopBatterie {
     pub typ: String,
-    /// Kapazität in mWh (ganze Zahl im Shop).
+    /// Capacity in mWh (full number in the shop).
     pub kapazitaet_mwh: Option<u32>,
     pub entnehmbar: Option<bool>,
     pub pass_uri: Option<String>,
 }
 
 fn promille_zu_prozent(p: u16) -> f64 {
-    // 1000 Promille = 100,0 %; als Dezimaltext gebildet, damit keine
-    // Gleitkomma-Rechnung nötig ist.
+    // 1000 promille = 100,0%; formed as decimal text so that no floating point invoice is
+    // necessary.
     let text = format!("{}.{}", p / 10, p % 10);
     text.parse().unwrap_or_default()
 }
@@ -76,8 +77,8 @@ fn mwh_zu_wh(m: u32) -> f64 {
     text.parse().unwrap_or_default()
 }
 
-/// Baut den Umschlag. Fehler, wenn Pflichtangaben fehlen, die CRADiPa sonst
-/// ablehnen würde.
+/// Build the envelope. Error if mandatory information is missing that CRADiPa would otherwise
+/// reject.
 pub fn umschlag(a: &ShopArtikel) -> Result<Umschlag, String> {
     let Some(g14) = crate::gtin14(&a.gtin) else {
         return Err(format!("GTIN {} ungültig", a.gtin));
@@ -172,7 +173,7 @@ pub fn umschlag(a: &ShopArtikel) -> Result<Umschlag, String> {
         },
         trust_and_proofs: Vertrauen {
             // Geprüfte Herstellerangaben: Stufe 1 (Hersteller), sonst Entwurf;
-            // CRADiPa hält Entwürfe auf Gelb (Regel TRUST-001).
+            // CRADiPa keeps drafts in yellow (rule TRUST-001).
             trust_tier: if a.angaben_geprueft {
                 Stufe::Hersteller
             } else {
@@ -262,7 +263,7 @@ mod tests {
             "tier_0_unverified_draft"
         );
         assert_eq!(j["cra_digital_security"]["vex_status"]["standard"], "none");
-        // Hash ist stabil und hängt am Inhalt.
+        // Hash is stable and depends on the content.
         let h = u.hash_hex().unwrap();
         assert_eq!(h, umschlag(&beispiel()).unwrap().hash_hex().unwrap());
         let mut b = beispiel();

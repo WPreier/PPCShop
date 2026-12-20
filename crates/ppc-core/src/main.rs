@@ -1,26 +1,7 @@
-//! `ppc-core`: Katalog, Preis, Kunde, Auftrag, Beleg, Zahlung … (ShopPlan Kap. 02).
-//!
-//! Stand 0.5.0: Datenbank-Migrationen, Journal-Export, Preisläufe (A-25)
-//! und Fristen der Preisfreigabe (A-26, O-94).
-//!
-//! ```text
-//! PPC_DATABASE_URL=postgres://… ppc-core migrieren
-//! PPC_DATABASE_URL=postgres://… ppc-core zuruecknehmen
-//! PPC_DATABASE_URL=postgres://… ppc-core journal-export > journal.jsonl
-//! PPC_DATABASE_URL=postgres://… ppc-core preise-berechnen <lieferant>
-//! PPC_DATABASE_URL=postgres://… ppc-core preisfristen
-//! PPC_DATABASE_URL=postgres://… ppc-core reservierungen-ablaufen
-//! PPC_DATABASE_URL=postgres://… ppc-core offene-punkte
-//! PPC_DATABASE_URL=postgres://… ppc-core beleg-erzeugen <beleg.json> [<pdf-ziel>]
-//! PPC_DATABASE_URL=postgres://… PPC_WORM_… ppc-core belege-archivieren
-//! ppc-core aufgabentypen
-//! ppc-core --version
-//! ```
-//!
-//! Über das Netz nur mit TLS 1.3 und X25519MLKEM768 (ADR-30):
-//! `PPC_DATABASE_CA` = Wurzelzertifikate (PEM); `PPC_DATABASE_TLS_RUECKFALL=1`
-//! erlaubt den gezählten klassischen Rückfall. Ohne TLS nur über einen
-//! lokalen Unix-Socket (Host beginnt mit `/`).
+// Co-author: OpenAI Codex
+//! Core operator commands. Run without arguments for the command list.
+//! Configure PPC_DATABASE_URL and, for TCP, PPC_DATABASE_CA.
+//! Local Unix sockets may use a host path without TLS.
 
 use std::process::ExitCode;
 
@@ -29,13 +10,27 @@ use ppc_db::verbindung;
 
 fn main() -> ExitCode {
     let befehl = std::env::args().nth(1).unwrap_or_default();
+    let befehl = match befehl.as_str() {
+        "migrate" => "migrieren",
+        "rollback" => "zuruecknehmen",
+        "export-journal" => "journal-export",
+        "calculate-prices" => "preise-berechnen",
+        "price-deadlines" => "preisfristen",
+        "expire-reservations" => "reservierungen-ablaufen",
+        "open-items" => "offene-punkte",
+        "create-document" => "beleg-erzeugen",
+        "archive-documents" => "belege-archivieren",
+        "task-types" => "aufgabentypen",
+        other => other,
+    }
+    .to_owned();
     match befehl.as_str() {
         "--version" => {
             println!("ppc-core {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
         "aufgabentypen" => {
-            // Kap. 48 §2.4: die Tabelle im Plan wird aus dem Code erzeugt.
+            // Chapter 48 §2.4: the table in the plan is created from the code.
             print!("{}", ppc_aufgabe::katalog_markdown());
             ExitCode::SUCCESS
         }
@@ -50,7 +45,7 @@ fn main() -> ExitCode {
         | "belege-archivieren" => mit_datenbank(&befehl),
         _ => {
             eprintln!(
-                "Aufruf: ppc-core migrieren | zuruecknehmen | journal-export | preise-berechnen <lieferant> | preisfristen | reservierungen-ablaufen | offene-punkte | beleg-erzeugen <beleg.json> [<pdf>] | belege-archivieren | aufgabentypen | --version"
+                "Usage: ppc-core migrate | rollback | export-journal | calculate-prices <supplier> | price-deadlines | expire-reservations | open-items | create-document <document.json> [<pdf>] | archive-documents | task-types | --version"
             );
             ExitCode::from(2)
         }
@@ -114,7 +109,7 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
     }
 }
 
-/// Preislauf nach einem Feed-Lauf bzw. Fristprüfung (systemd-Timer).
+/// ==References====External links== Time limit check (systemd timer).
 fn preise(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
     use ppc_katalog::db::{self, Zeit};
     let z = Zeit::jetzt();
@@ -124,7 +119,7 @@ fn preise(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
         .map_err(|e| e.to_string())
         .and_then(|mut tx| {
             let text = if befehl == "reservierungen-ablaufen" {
-                // G-04: Fristenlauf für Reservierungen (systemd-Timer, jede Minute).
+                // G-04: Time limit for reservations (systemd timer, every minute).
                 let frei = ppc_lager::db::reservierungen_ablaufen(&mut tx, &z)?;
                 format!("{} Reservierungen abgelaufen und frei", frei.len())
             } else if befehl == "offene-punkte" {
@@ -149,9 +144,9 @@ fn preise(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
                     gesperrt.len()
                 )
             } else {
-                let l = lieferant.ok_or("Aufruf: ppc-core preise-berechnen <lieferant>")?;
+                let l = lieferant.ok_or("Usage: ppc-core calculate-prices <supplier>")?;
                 let e = db::preise_berechnen_lieferant(&mut tx, &l, &Default::default(), &z)?;
-                // Neue Lieferantenlage: Nachbestellvorschläge auffrischen (Kap. 48 §3.3).
+                // New supplier situation: refresh reordering proposals (Ch. 48 §3.3).
                 for (nr, _) in &e {
                     ppc_lager::db::mindestlager_pruefen(&mut tx, nr, &z)?;
                 }
@@ -186,7 +181,7 @@ fn belege(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
         let text = if befehl == "beleg-erzeugen" {
             let pfad = std::env::args()
                 .nth(2)
-                .ok_or("Aufruf: ppc-core beleg-erzeugen <beleg.json> [<pdf>]")?;
+                .ok_or("Usage: ppc-core create-document <document.json> [<pdf>]")?;
             let text = std::fs::read_to_string(&pfad).map_err(|e| format!("{pfad}: {e}"))?;
             let b: ppc_docgen::Beleg =
                 serde_json::from_str(&text).map_err(|e| format!("{pfad}: {e}"))?;

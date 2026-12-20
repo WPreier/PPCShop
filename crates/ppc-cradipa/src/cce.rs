@@ -1,18 +1,17 @@
-//! CCE v0.1 (CRADiPa Compliance Envelope), Feld für Feld wie
-//! `schemas/cce-v0.1.schema.json` in CRADiPa. Unbekannte Felder werden
-//! abgelehnt (`additionalProperties: false`), fehlende Werte als `null`
-//! geschrieben, damit Lesen und Schreiben verlustfrei sind.
+// Co-author: OpenAI Codex
+//! CCE v0.1 (CRADiPa Compliance Envelope), field for field such as `schemas/cce-v0.1.schema.json`
+//! in CRADiPa. Unknown fields are rejected (`additionalProperties: false`), missing values as
+//! `null` so that reading and writing are lossless.
 //!
-//! Gleitkommazahlen (Massen, Maße, Kapazität) werden nur übertragen, nie
-//! gerechnet; der Shop führt diese Werte als ganze Zahlen (Gramm, Millimeter)
-//! und wandelt erst hier.
+//! Floating point numbers (mass, dimensions, capacity) are only transmitted, never calculated; the
+//! shop performs these values as integers (grams, millimeters) and only converts here.
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-/// Unterstützte Version des Umschlags.
+/// Supported version of the envelope.
 pub const CCE_VERSION: &str = "0.1.0";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -30,16 +29,16 @@ pub struct Umschlag {
 }
 
 impl Umschlag {
-    /// Prüfsumme „CCE-Hash v1“: SHA-256 (hex) über die kompakte
-    /// JSON-Darstellung in Schemareihenfolge, wie sie an CRADiPa geht.
-    /// Steht im Journal-Ereignis `COMPLIANCE_GEPRUEFT` und im Siegellog (SD-08).
+    /// Checked "CCE-Hash v1: SHA-256 (hex) via the compact JSON representation in schema order as
+    /// it goes to CRADiPa. It's in the journal event `COMPLIANCE_GEPRUEFT` and in the seal log
+    /// (SD-08).
     pub fn hash_hex(&self) -> Result<String, String> {
         let b = serde_json::to_vec(self).map_err(|e| e.to_string())?;
         Ok(hex::encode(Sha256::digest(&b)))
     }
 
-    /// Prüfungen, die CRADiPa beim Speichern ebenfalls macht; der Shop prüft
-    /// vorher, damit ein Fehler beim Artikel und nicht erst im Dienst auffällt.
+    /// Checks that CRADiPa does when saving; the shop checks beforehand to make a mistake in the
+    /// article and not only in the service notice.
     pub fn pruefen(&self) -> Result<(), String> {
         if self.envelope_version != CCE_VERSION {
             return Err(format!(
@@ -77,7 +76,7 @@ pub enum Granularitaet {
     Item,
 }
 
-/// Rolle des Shops für das Produkt (Kap. 44: Händler, Einführer, Hersteller).
+/// Role of the shop for the product (Ch. 44: dealer, importer, manufacturer).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Rolle {
@@ -204,7 +203,7 @@ pub struct Komponente {
     pub recycled_content_pct: Option<f64>,
 }
 
-/// Außenmaße in Millimetern.
+/// External dimensions in millimeters.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Masse {
@@ -214,7 +213,7 @@ pub struct Masse {
 }
 
 impl Masse {
-    /// Aus ganzen Millimetern, wie sie der Shop führt.
+    /// From the whole millimeters, as the shop runs.
     pub fn aus_mm(l: u32, w: u32, h: u32) -> Self {
         Self {
             l: f64::from(l),

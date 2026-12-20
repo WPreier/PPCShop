@@ -1,7 +1,7 @@
-//! Tests von `ppc-cradipa`: CCE-Referenzvektoren von CRADiPa, Anmeldung
-//! HMAC v1 in beide Richtungen, Wiederholung, Rückfall und Katalog-API.
-//! Der Gegendienst hier ist ein kleiner Nachbau mit dem Vertrag; der Lauf
-//! gegen das echte `cradipa-edge` steht in `ci/cradipa-test.sh`.
+// Co-author: OpenAI Codex
+//! Tests of: `ppc-cradipa`: CCE reference vectors of CRADiPa, login HMAC v1 in both directions,
+//! repetition, relapse and catalog API. The counter-service here is a small replica of the
+//! contract; the run against the real `cradipa-edge` is in `ci/cradipa-test.sh`.
 #![allow(clippy::unwrap_used)]
 
 use std::collections::HashMap;
@@ -39,7 +39,7 @@ fn cce_referenzvektoren() {
         assert_eq!(serde_json::to_value(&u).unwrap(), r, "{}", u.id);
         assert_eq!(u.hash_hex().unwrap().len(), 64);
     }
-    // Unbekanntes Feld wird abgelehnt (additionalProperties: false).
+    // Unknown field is rejected (additionalProperties: false).
     let mut r: Value = serde_json::from_str::<Vec<Value>>(VEKTOREN)
         .unwrap()
         .remove(0);
@@ -69,10 +69,10 @@ fn signierzeile_testvektor() {
     );
 }
 
-/// Methode, Pfad, `Idempotency-Key` je Aufruf.
+/// Method, path, `Idempotency-Key` Each call.
 type Aufrufe = Arc<Mutex<Vec<(String, String, Option<String>)>>>;
 
-/// Nachbau von `cradipa-edge` mit Anmeldung nach dem Vertrag.
+/// Reproduction of `cradipa-edge` with registration after the contract.
 struct Nachbau {
     adresse: String,
     aufrufe: Aufrufe,
@@ -202,15 +202,15 @@ fn sd04_sd05_sd07_gegen_nachbau() {
         })
         .unwrap();
     assert!(b.compliant_art24);
-    // Idempotenz-Schlüssel: CCE-Hash beim Speichern.
+    // Idempotence key: CCE hash while saving.
     let a = n.aufrufe.lock().unwrap().clone();
     assert!(a.iter().any(|(m, p, k)| m == "POST"
         && p == "/api/v1/products"
         && k.as_deref() == Some(hash.as_str())));
-    // Unbekannte GTIN ist eine fachliche Ablehnung, kein Ausfall.
+    // Unknown GTIN is a technical rejection, not a failure.
     let f = c.pass("4006381333931", "AT", "de").unwrap_err();
     assert!(matches!(f, Fehler::Abgelehnt { status: 404, .. }), "{f}");
-    // Eingaben, die in den Pfad kämen, werden vorher geprüft.
+    // Inputs that come into the path are checked beforehand.
     assert!(matches!(c.pass("123", "AT", "de"), Err(Fehler::Lokal(_))));
     assert!(matches!(c.epr_summe("2027-01&x=1"), Err(Fehler::Lokal(_))));
 }
@@ -235,7 +235,7 @@ fn wiederholung_bei_503() {
     let c = client(&n.adresse, GEHEIMNIS);
     assert!(c.gesund().unwrap_err().ausfall());
     assert_eq!(n.aufrufe.lock().unwrap().len(), 4);
-    // EPR-Buchung nie wiederholen (CR-08: sonst doppelt gezählt).
+    // Never repeat EPR (CR-08: otherwise double counted).
     let n = nachbau(1);
     let c = client(&n.adresse, GEHEIMNIS);
     let e = ppc_cradipa::antworten::EprBuchung {
@@ -259,7 +259,7 @@ fn rueckfall_auf_zwischenspeicher() {
     let g = &u.product_identity.gtin;
     let (p, q) = z.pass(&c, g, "AT", "de", 1000).unwrap();
     assert_eq!(q, Quelle::Frisch);
-    // Dienst weg: freier Port ohne Zuhörer.
+    // Service off: free port without listeners.
     let frei = std::net::TcpListener::bind("127.0.0.1:0")
         .unwrap()
         .local_addr()
@@ -268,7 +268,7 @@ fn rueckfall_auf_zwischenspeicher() {
     let (p2, q2) = z.pass(&weg, g, "AT", "de", 2000).unwrap();
     assert_eq!(p2, p);
     assert_eq!(q2, Quelle::Zwischenspeicher { seit: 1000 });
-    // Ohne gespeicherten Stand bleibt es ein Ausfall.
+    // Without stored stand it remains a failure.
     assert!(z.pass(&weg, g, "DE", "de", 2000).unwrap_err().ausfall());
     let _ = std::fs::remove_dir_all(&ordner);
 }
@@ -315,7 +315,7 @@ fn katalog_api_fuer_cradipa() {
         serde_json::from_value::<Vec<Umschlag>>(v["products"].clone()).unwrap(),
         u
     );
-    // Gleiche Nonce noch einmal: abgelehnt.
+    // Same Nonce again: rejected.
     let (s, ..) = katalog::bearbeiten(
         &mut p,
         "GET",
@@ -325,7 +325,7 @@ fn katalog_api_fuer_cradipa() {
         &u,
     );
     assert_eq!(s, 401);
-    // If-None-Match mit aktuellem etag: 304.
+    // If-None match with current etag: 304.
     let mut k2 = angemeldet(PROTOKOLL, &g, &"b".repeat(32), jetzt);
     k2.insert("If-None-Match".into(), format!("\"{}\"", tag.unwrap()));
     let (s, b, _) = katalog::bearbeiten(
@@ -337,7 +337,7 @@ fn katalog_api_fuer_cradipa() {
         &u,
     );
     assert_eq!((s, b.as_str()), (304, ""));
-    // Signatur nach SD-01 (PPC-SIGNER-v1) gilt hier nicht.
+    // Signature according to SD-01 (PPC-SIGNER-v1) does not apply here.
     let k3 = angemeldet("PPC-SIGNER-v1", &g, &"c".repeat(32), jetzt);
     let (s, ..) = katalog::bearbeiten(
         &mut p,
@@ -348,7 +348,7 @@ fn katalog_api_fuer_cradipa() {
         &u,
     );
     assert_eq!(s, 401);
-    // Zeit außerhalb von ±120 s.
+    // Time outside ±120 s.
     let k4 = angemeldet(PROTOKOLL, &g, &"d".repeat(32), jetzt - 121);
     let (s, ..) = katalog::bearbeiten(
         &mut p,
@@ -359,7 +359,7 @@ fn katalog_api_fuer_cradipa() {
         &u,
     );
     assert_eq!(s, 401);
-    // etag hängt nicht an der Reihenfolge.
+    // etag does not depend on the order.
     let mut r = vektoren();
     r.reverse();
     assert_eq!(katalog::etag(&r).unwrap(), katalog::etag(&u).unwrap());

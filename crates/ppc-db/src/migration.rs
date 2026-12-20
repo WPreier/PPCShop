@@ -1,17 +1,17 @@
-//! Migrationslauf.
+//! Migration.
 //!
-//! Regeln (ShopPlan Kap. 36 "erweitern, dann aufräumen"):
-//! * Eine ausgelieferte Migration wird nie geändert. Der Lauf vergleicht die
-//!   SHA-256 jeder Datei mit dem Protokoll und bricht bei Abweichung ab.
-//! * Jede Migration hat ein Rückwärtsskript (`NNNN_name.zurueck.sql`).
-//! * Jede Migration läuft in einer eigenen Transaktion mit
-//!   `SET LOCAL ppc.migration = 'aktiv'`; nur dann erlauben die Event-Trigger
-//!   DDL auf den Schemas `journal` und `schutz`.
+//! Rules (ShopPlan chapter 36 "expand, then clean up"):
+//! * An extradition of migration will never be changed. The race compares the
+//!   SHA-256 each file with the log and cancels if it is different.
+//! * Each migration has a reverse script (`NNNN_name.zurueck.sql`).
+//! * Each migration is carried out in a separate transaction with
+//!   `SET LOCAL ppc.migration = 'aktiv'`; only then allow the event trigger DDL on the schemas
+//!   `journal` and `schutz`.
 
 use postgres::{Client, Transaction};
 use sha2::{Digest, Sha256};
 
-/// Eine Migration mit Vorwärts- und Rückwärtsskript.
+/// A migration with forward and reverse script.
 #[derive(Debug, Clone, Copy)]
 pub struct Migration {
     pub nummer: i32,
@@ -26,7 +26,7 @@ impl Migration {
     }
 }
 
-/// Alle Migrationen in Reihenfolge.
+/// All migrations in sequence.
 pub const MIGRATIONEN: &[Migration] = &[
     Migration {
         nummer: 1,
@@ -88,22 +88,28 @@ pub const MIGRATIONEN: &[Migration] = &[
         vorwaerts: include_str!("../../../migrationen/0010_admin_zugang.sql"),
         zurueck: include_str!("../../../migrationen/0010_admin_zugang.zurueck.sql"),
     },
+    // Co-author: OpenAI Codex
+    Migration {
+        nummer: 11,
+        name: "console",
+        vorwaerts: include_str!("../../../migrationen/0011_console.sql"),
+        zurueck: include_str!("../../../migrationen/0011_console.zurueck.sql"),
+    },
 ];
 
-/// Schlüssel der Advisory-Sperre für Migrationen ('PPCM').
+/// Key of Advisory Block for Migrations ('PPCM').
 const SPERRE: i64 = 0x5050_434D;
 
 #[derive(Debug)]
 pub enum MigrationsFehler {
     Datenbank(postgres::Error),
-    /// Eine angewendete Migration wurde nachträglich verändert.
+    /// An applied migration was subsequently changed.
     Veraendert {
         nummer: i32,
         name: String,
     },
-    /// In der Datenbank ist eine Migration, die dieses Programm nicht kennt
-    /// (neuere Version lief schon). Rückfall bleibt erlaubt, weil Migrationen nur
-    /// erweitern; gemeldet wird es trotzdem.
+    /// In the database is a migration that this program does not know (the latest version was
+    /// already running). Relapse is allowed because migrations only expand; it is reported anyway.
     Unbekannt(i32),
     NichtsZurueckzunehmen,
 }
@@ -138,12 +144,12 @@ impl From<postgres::Error> for MigrationsFehler {
     }
 }
 
-/// Ergebnis eines Laufs.
+/// Result of a run.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Lauf {
     pub angewendet: Vec<i32>,
     pub schon_da: Vec<i32>,
-    /// Migrationen einer neueren Programmversion (nur Hinweis, kein Fehler).
+    /// Migration of a newer version of the program (only hint, no error).
     pub neuere: Vec<i32>,
 }
 
@@ -160,7 +166,7 @@ fn protokoll_anlegen(c: &mut Client) -> Result<(), postgres::Error> {
     )
 }
 
-/// Wendet alle fehlenden Migrationen an.
+/// Apply all missing migrations.
 pub fn migrieren(c: &mut Client) -> Result<Lauf, MigrationsFehler> {
     migrieren_mit(c, MIGRATIONEN)
 }
@@ -213,7 +219,7 @@ fn einzeln(tx: &mut Transaction<'_>, m: &Migration) -> Result<(), postgres::Erro
     sp.commit()
 }
 
-/// Nimmt die zuletzt angewendete Migration mit ihrem Rückwärtsskript zurück.
+/// Returns the last migration applied with its reverse script.
 pub fn zuruecknehmen(c: &mut Client) -> Result<i32, MigrationsFehler> {
     zuruecknehmen_mit(c, MIGRATIONEN)
 }

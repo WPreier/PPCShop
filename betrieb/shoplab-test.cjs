@@ -1,4 +1,4 @@
-// Co-Autor: OpenAI Codex
+// Co-author: OpenAI Codex
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict');
 const url=process.argv[2]||require('node:url').pathToFileURL(__dirname+'/shoplab/index.html').href;
 (async()=>{
@@ -17,6 +17,20 @@ const url=process.argv[2]||require('node:url').pathToFileURL(__dirname+'/shoplab
  await p.click('#review');assert.match((await p.innerText('#body')).replaceAll('.',''),/1798,00/);
  await p.click('#back');await p.click('[data-minus]');await p.click('#review');await p.click('#finish');
  assert.equal(await p.innerText('#cart'),'Warenkorb (0)');assert.deepEqual(errors,[]);
+ await p.click('#close');
+ await p.fill('#query','');
+ await p.selectOption('#group','');
+ const locales=await p.locator('#language option').evaluateAll(nodes=>nodes.map(n=>n.value));
+ assert.ok(locales.length>=24);
+ for(const locale of locales){
+   await p.selectOption('#language',locale);
+   await p.click('#mode');
+   assert.equal(await p.locator('html').getAttribute('lang'),locale);
+   assert.equal(await p.locator('article').count(),6);
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),locale);
+   await p.locator('[data-add]').first().click();await p.click('#cart');await p.click('#review');await p.click('#finish');await p.click('#close');
+ }
+ assert.deepEqual(errors,[]);
  console.log(width,'OK',url);await p.close();
  }}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

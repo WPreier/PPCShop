@@ -1,8 +1,9 @@
-//! Pflichtangaben vor dem Erzeugen (ShopPlan Kap. 12: „fehlt ein Merkmal,
-//! entsteht kein Beleg“).
+// Co-author: OpenAI Codex
+//! Compulsory information before creating (ShopPlan, chap. 12: "If a feature is missing, no proof
+//! is given").
 //!
-//! Für Rechnungen und Gutschriften die Merkmale nach § 11 Abs. 1 Z 3 UStG
-//! (Rechnungen über 400 € brutto, PPC stellt immer die volle Form aus):
+//! For invoices and credits, the characteristics according to § 11 para. 1 Z 3 UStG (invoices over
+//! 400 € gross, PPC always issues the full form):
 //!
 //! | Merkmal | Prüfung |
 //! |---|---|
@@ -17,8 +18,8 @@
 //! | UID des Empfängers | über 10.000 € brutto; immer bei ig Lieferung und Reverse Charge |
 //! | Vermerke | ig Lieferung, Reverse Charge, Ausfuhr (aus der Kategorie) |
 //!
-//! Dazu die Regeln der anderen Belegarten (Bezug der Gutschrift, Posten der
-//! Mahnung, Gültigkeit des Angebots).
+//! The rules of the other types of documents (reference to credit, item of reminder, validity of
+//! the offer).
 
 use ppc_beleg::Belegnummer;
 
@@ -29,13 +30,13 @@ use crate::rechnen::Summen;
 /// (§ 11 Abs. 1 Z 3 lit. i UStG).
 pub const UID_EMPFAENGER_AB: i64 = 1_000_000;
 
-/// EU-Mitgliedstaaten (ISO 3166-1, Griechenland als `GR`; UID-Präfix `EL`).
+/// EU Member States (ISO 3166-1, Greece as a `GR`; UID prefix `EL`).
 pub const EU: [&str; 27] = [
     "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT",
     "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK",
 ];
 
-/// Ein fehlendes oder falsches Merkmal.
+/// A missing or false feature.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Mangel {
     pub feld: String,
@@ -77,7 +78,7 @@ fn uid_gueltig(uid: &str) -> bool {
         && uid.bytes().skip(2).all(|b| b.is_ascii_alphanumeric())
 }
 
-/// Prüft einen Beleg mit seinen Summen. Leer heißt: darf erzeugt werden.
+/// Check a receipt with its sums. Empty means: can be created.
 pub fn pruefen(b: &Beleg, s: &Summen) -> Vec<Mangel> {
     let mut m = Vec::new();
     let mut fehlt = |feld: &str, text: &'static str| {

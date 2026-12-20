@@ -1,16 +1,17 @@
-//! Der Signierdienst als Netzdienst (Signier-VM, ShopPlan Kap. 06).
+// Co-author: OpenAI Codex
+//! The signing service as a network service (Signier-VM, ShopPlan, chap. 06).
 //!
-//! * `GET  /v1/gesund` – ohne Anmeldung, nur Version
-//! * `GET  /v1/schluessel` – öffentliche Schlüssel aller Zwecke des Clients
-//! * `POST /v1/journal-siegel` – Siegelkörper (JSON) → signiertes Siegel (JSON)
+//! * `GET  /v1/gesund` – without registration, only version
+//! * `GET  /v1/schluessel` – Public keys of all client purposes
+//! * `POST /v1/journal-siegel` – Seal body (JSON) → signed seal (JSON)
 //!
 //! Jede Anfrage außer `gesund` muss nach [`crate::protokoll`] signiert sein,
 //! und der Client muss den Zweck dürfen. Antworten: 200, 400 (Form), 401
 //! (Anmeldung, Zeit, Nonce), 403 (Zweck), 409 (Siegel abgelehnt, z. B. kein
 //! Anschluss), 413 (zu groß), 404.
 //!
-//! Läuft einfädig: Siegel werden der Reihe nach signiert, das schützt den
-//! Anschluss an das letzte Siegel ohne weitere Sperre.
+//! Runs onefold: Seals are signed in turn, which protects the connection to the last seal without
+//! further lock.
 
 use std::collections::HashMap;
 use std::io::Read;
@@ -25,14 +26,14 @@ use crate::protokoll::{
     nonce_gueltig, signierzeile,
 };
 
-/// Größte Anfrage in Bytes.
+/// Biggest request in bytes.
 const KOERPER_MAX: u64 = 64 * 1024;
 
-/// Ein Client in `clients.json`.
+/// A client in `clients.json`.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Client {
     pub id: String,
-    /// Geheimnis (hex, mindestens 32 Bytes).
+    /// Secret (hex, at least 32 bytes).
     pub geheimnis_hex: String,
     pub zwecke: Vec<Zweck>,
 }
@@ -46,22 +47,22 @@ impl std::fmt::Debug for Client {
     }
 }
 
-/// Inhalt von `clients.json`.
+/// Contents of `clients.json`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Clients {
     pub clients: Vec<Client>,
 }
 
-/// Zustand des Dienstes.
+/// State of service.
 #[derive(Debug)]
 pub struct Dienst {
     signierer: HashMap<Zweck, Signierer>,
     clients: HashMap<String, (Vec<u8>, Vec<Zweck>)>,
-    /// Gesehene Nonces mit Zeit, je Client; älter als das Zeitfenster wird verworfen.
+    /// Seen nonces with time, per client; older than the window is discarded.
     nonces: HashMap<(String, String), i64>,
 }
 
-/// Fehlerantwort.
+/// Error response.
 #[derive(Debug, Serialize)]
 struct Fehler<'a> {
     fehler: &'a str,
@@ -88,8 +89,7 @@ impl Dienst {
         })
     }
 
-    /// Bearbeitet eine Anfrage; reine Funktion für Tests ohne Netz.
-    /// Antwort: (Status, JSON-Körper).
+    /// Edit a request; pure function for tests without a network. Answer: (Status, JSON body).
     pub fn bearbeiten(
         &mut self,
         methode: &str,
@@ -113,7 +113,7 @@ impl Dienst {
                 ),
             );
         }
-        // Anmeldung
+        // Notification
         let (Some(client), Some(zeit), Some(nonce), Some(sig)) = (
             kopf(KOPF_CLIENT),
             kopf(KOPF_ZEIT),
@@ -173,14 +173,14 @@ impl Dienst {
         }
     }
 
-    /// Bedient Anfragen auf `adresse` (z. B. `10.0.5.10:7443`), bis der Prozess endet.
+    /// Opens up requests `adresse` (z. B. `10.0.5.10:7443`) until the process ends.
     pub fn laufen(self, adresse: &str) -> Result<(), String> {
         let server = Server::http(adresse).map_err(|e| e.to_string())?;
         self.laufen_mit(&server);
         Ok(())
     }
 
-    /// Bedient Anfragen eines schon gebundenen Servers (Tests: Port 0).
+    /// Controls requests from an already bound server (Tests: Port 0).
     pub fn laufen_mit(mut self, server: &Server) {
         for anfrage in server.incoming_requests() {
             self.eine(anfrage);
@@ -291,7 +291,7 @@ mod tests {
         let mut d = dienst(&o);
         let n1 = "a".repeat(32);
         assert_eq!(senden(&mut d, "ledger", 0x11, 1000, &n1, 1000), 200);
-        // Wiederholung derselben Nonce, falsches Geheimnis, Zeit außerhalb, unbekannter Client.
+        // Repetition of the same nonce, false secret, time outside, unknown client.
         assert_eq!(senden(&mut d, "ledger", 0x11, 1000, &n1, 1001), 401);
         assert_eq!(
             senden(&mut d, "ledger", 0x12, 1000, &"b".repeat(32), 1000),
@@ -306,7 +306,7 @@ mod tests {
             401
         );
         assert_eq!(senden(&mut d, "ledger", 0x11, 1000, "kurz", 1000), 401);
-        // Ohne Köpfe: 401; gesund ohne Anmeldung: 200.
+        // Without heads: 401; healthy without registration: 200.
         assert_eq!(
             d.bearbeiten("GET", "/v1/schluessel", &|_| None, b"", 1000)
                 .0,
@@ -316,7 +316,7 @@ mod tests {
             d.bearbeiten("GET", "/v1/gesund", &|_| None, b"", 1000).0,
             200
         );
-        // Client ohne Zweck journal darf nicht siegeln.
+        // Client without purpose journal must not seal.
         let zeile = signierzeile(
             "POST",
             "/v1/journal-siegel",

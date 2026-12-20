@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.11 (20.12.2026) · Lokale Konsole
+
+Co-Autor OpenAI Codex. Migration 0011, Kontenverwaltung, Sperren und Benachrichtigungen. Admin DE/EN, Shop mit 24 Sprachen, hell und dunkel. Englische Dokumentation als maschineller Entwurf.
+
 ## 0.8.10 (20.12.2026) · Konten und Passkeys
 
 Co-Autor: OpenAI Codex. Interne Kontenübersicht, Anträge, Bestätigungslink, Abbruch und Ausführung. Stufe 4 bleibt verbindlich.

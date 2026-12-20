@@ -1,3 +1,4 @@
+# Co-author: OpenAI Codex
 # Bewertungen von Sicherheitsmeldungen (wie VEX, CRA Anhang I Teil II).
 # Je Meldung: id, status (betroffen | nicht_betroffen | behoben | in_arbeit), begruendung, optional frist (JJJJ-MM-TT).
 # Der Sicherheitsbericht (ci/sicherheitsbericht.sh) übernimmt diese Angaben.
@@ -8,11 +9,10 @@
 # status = "nicht_betroffen"
 # begruendung = "Funktion X wird nicht aufgerufen (geprüft in crates/…)."
 
-# quick-xml 0.38 kommt nur über typst-library → hayagriva → citationberg
-# (Literaturverzeichnisse, CSL-Stile). Die Belegvorlage nutzt kein
-# Literaturverzeichnis und liest kein fremdes XML; Typst sieht nur die von
-# ppc-docgen selbst erzeugten Dateien (crates/ppc-docgen/src/pdf.rs, Welt::file).
-# Wird mit der nächsten Typst-Fassung (quick-xml ≥ 0.41) behoben.
+# quick-xml 0.38 comes only via typst-library → hayagriva → citationberg (literature directories,
+# CSL styles). The document template does not use a bibliography and does not read any foreign XML;
+# Typest only sees the files created by ppc-docgen itself (crates/ppc-docgen/src/pdf.rs,
+# Welt::file). Fixed with the next Typest version (quick-xml ≥ 0.41).
 [[bewertung]]
 id = "RUSTSEC-2026-0194"
 status = "nicht_betroffen"

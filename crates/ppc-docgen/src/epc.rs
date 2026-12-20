@@ -1,15 +1,16 @@
-//! EPC-QR-Code („Zahlen mit Code“, EPC069-12 Version 002) für Überweisungen.
+// Co-author: OpenAI Codex
+//! EPC QR code ("Numbers with code", EPC069-12 version 002) for credit transfers.
 //!
-//! Der Verwendungszweck ist die numerische Zahlungsreferenz (unstrukturiert),
-//! das strukturierte Feld bleibt leer: es nimmt nur RF-Referenzen nach
-//! ISO 11649 an (`docs/zahlungsreferenz.md`).
+//! The purpose of the payment is the numerical payment reference (unstructured), the structured
+//! field remains empty: it only accepts RF references according to ISO 11649
+//! (`docs/zahlungsreferenz.md`).
 
 use qrcodegen::{QrCode, QrCodeEcc};
 
 use crate::rechnen::dezimal;
 
-/// Inhalt des Codes. `None`, wenn der Betrag außerhalb von 0,01 bis
-/// 999.999.999,99 € liegt oder Pflichtfelder fehlen.
+/// Content of the code. `None`where the amount is not equal to 0,01 to
+/// 999.999.999,99 € is missing or mandatory.
 pub fn inhalt(name: &str, iban: &str, bic: &str, cent: i64, referenz: &str) -> Option<String> {
     if !(1..=99_999_999_999).contains(&cent) || name.is_empty() || iban.is_empty() {
         return None;
@@ -23,7 +24,7 @@ pub fn inhalt(name: &str, iban: &str, bic: &str, cent: i64, referenz: &str) -> O
     ))
 }
 
-/// QR-Code als SVG (Fehlerkorrektur M, wie EPC069-12 verlangt), Ruhezone 4 Module.
+/// QR code as SVG (error correction M, as EPC069-12 requires), resting zone 4 modules.
 pub fn svg(text: &str) -> Option<String> {
     let qr = QrCode::encode_text(text, QrCodeEcc::Medium).ok()?;
     let n = qr.size();

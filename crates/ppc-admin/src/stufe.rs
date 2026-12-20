@@ -1,5 +1,4 @@
-//! Die vier Admin-Stufen (ShopPlan Kap. 41 Abschnitt 4, O-82) und die Fristen
-//! des Dienstes.
+//! The four admin levels (ShopPlan chapter 41 section 4, O-82) and the deadlines of the service.
 //!
 //! | Stufe | Schutz |
 //! |---|---|
@@ -10,29 +9,27 @@
 
 use jiff::SignedDuration;
 
-/// Leerlauf einer Sitzung (Kap. 41: 30 min).
+/// Idle of a session (Ch. 41: 30 min).
 pub const LEERLAUF: SignedDuration = SignedDuration::from_mins(30);
-/// Höchste Dauer einer Sitzung, auch bei Arbeit (Auslegung A-ADM-03: 12 h).
+/// Maximum duration of a meeting, even at work (interpretation A-ADM-03: 12 h).
 pub const SITZUNG_MAX: SignedDuration = SignedDuration::from_hours(12);
-/// Freigabesitzung für Stufe 3 und 4 (Kap. 41: höchstens 15 min).
+/// Release meeting for levels 3 and 4 (Ch. 41: not more than 15 min).
 pub const FREIGABE: SignedDuration = SignedDuration::from_mins(15);
-/// Gültigkeit einer WebAuthn-Challenge (Auslegung A-ADM-03: 5 min).
+/// Validity of a WebAuthn Challenge (design A-ADM-03: 5 min).
 pub const CHALLENGE: SignedDuration = SignedDuration::from_mins(5);
-/// Eine Einzelbestätigung (Stufe 3) ist so lange einlösbar (A-ADM-03: 5 min).
+/// A single confirmation (level 3) is redeemable for so long (A-ADM-03: 5 min).
 pub const EINZELBESTAETIGUNG: SignedDuration = SignedDuration::from_mins(5);
-/// Wartezeit zwischen Bestätigung und Ausführung (Kap. 41: 24 h).
+/// Waiting period between confirmation and execution (Ch. 41: 24 h).
 pub const WARTEZEIT: SignedDuration = SignedDuration::from_hours(24);
-/// Ein Vorgang muss binnen 1 h am zweiten Gerät bestätigt werden (A-ADM-03).
+/// A process must be confirmed within 1 h on the second device (A-ADM-03).
 pub const BESTAETIGEN_BIS: SignedDuration = SignedDuration::from_hours(1);
-/// Nach der Wartezeit bleibt ein Vorgang 7 Tage ausführbar (A-ADM-03).
+/// After waiting time, a process remains executable for 7 days (A-ADM-03).
 pub const AUSFUEHRBAR: SignedDuration = SignedDuration::from_hours(7 * 24);
-/// Einrichtungscode für einen neuen Passkey (A-ADM-03: 24 h).
+/// Configuration code for a new passkey (A-ADM-03: 24 h).
 pub const EINRICHTUNG: SignedDuration = SignedDuration::from_hours(24);
-/// Sperre nach Fehlversuchen: so viele in diesem Fenster (A-ADM-03: 5 in 15 min).
-pub const FEHLVERSUCHE: i64 = 5;
-pub const FEHLVERSUCHE_FENSTER: SignedDuration = SignedDuration::from_mins(15);
+// Co-author: OpenAI Codex. Login lockouts are enforced by migration 0011.
 
-/// Admin-Stufe einer Aktion.
+/// Admin level of an action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Stufe {
     Lesen = 1,
@@ -57,7 +54,7 @@ impl Stufe {
     }
 }
 
-/// Aktionen der Stufe 4, die nur als Vorgang laufen (Kap. 41 §4: neue
+/// Step 4 actions which are only in operation (Ch. 41 §4: new
 /// Admin-Zugänge, Schlüssel). Weitere (Bankverbindung, Erstattung > 1.000 €,
 /// Massenlöschung) kommen mit ihren Fachendpunkten (AP-6).
 pub const VORGANG_AKTIONEN: &[&str] = &[

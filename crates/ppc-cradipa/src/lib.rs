@@ -1,21 +1,22 @@
-//! `ppc-cradipa`: Anbindung von CRADiPa an PPCShop (ShopPlan Kap. 50).
+// Co-author: OpenAI Codex
+//! `ppc-cradipa`: Connection of CRADiPa to PPCShop (ShopPlan, chap. 50).
 //!
-//! CRADiPa läuft als eigener Dienst (`cradipa-edge`) in der Netzzone Kern und
-//! ist von außen nicht erreichbar. PPCShop baut nichts nach, was CRADiPa kann:
-//! Regelprüfung, Produktpass, PPWR-Leerraum, EPR-Summen, Monitoring und
-//! ENISA-Entwurf kommen von dort. Dieses Crate enthält
+//! CRADiPa is operating as its own service (`cradipa-edge`) in the core network zone and is not
+//! accessible from the outside. PPCShop does not replicate anything that CRADiPa can do: Control
+//! check, product pass, PPWR empty space, EPR sum, monitoring and ENISA draft come from there. This
+//! Crate contains:
 //!
-//! * [`cce`]: den Datenumschlag CCE v0.1 (CRADiPa Compliance Envelope) mit
-//!   Prüfsumme für das Journal,
-//! * [`abbildung`]: Shop-Artikel → CCE (SD-04),
-//! * [`client`]: Aufrufe an `cradipa-edge` mit HMAC v1 (SD-04 bis SD-07),
-//! * [`antworten`]: Antworttypen (Ampel, Pass, PPWR, EPR, Meldungsentwurf),
-//! * [`zwischenspeicher`]: Rückfall auf den zuletzt gültigen Pass,
-//! * [`journal`]: Journal-Ereignisse für jeden Nachweis (SD-08 Weg 1),
-//! * [`katalog`]: die Gegenrichtung `GET /api/v1/compliance/katalog`
-//!   (Prüfung der Anmeldung von CRADiPa und Antwort mit `etag`).
+//! * [`cce`]: the data envelope CCE v0.1 (CRADiPa Compliance Envelope) with
+//!   checksum for the journal,
+//! * [`abbildung`]: Shop item → CCE (SD-04),
+//! * [`client`]: Calls to `cradipa-edge` with HMAC v1 (SD-04 to SD-07),
+//! * [`antworten`]: Types of response (light, pass, PPWR, EPR, draft message),
+//! * [`zwischenspeicher`]: relapse to the last valid passport,
+//! * [`journal`]: Journal events for each proof (SD-08 way 1),
+//! * [`katalog`]: the opposite direction `GET /api/v1/compliance/katalog`
+//!   (Examination of the registration of CRADiPa and reply with `etag`).
 //!
-//! Vertrag: `docs/schnittstellen/cradipa.md`.
+//! Contract: `docs/schnittstellen/cradipa.md`.
 
 pub mod abbildung;
 pub mod antworten;
@@ -25,14 +26,14 @@ pub mod journal;
 pub mod katalog;
 pub mod zwischenspeicher;
 
-/// Protokollkennung der Signierzeile für alle Aufrufe zwischen PPCShop und
-/// CRADiPa (Aufbau wie SD-01, andere erste Zeile).
+/// Log identifier of the signing line for all calls between PPCShop and CRADiPa (structure like
+/// SD-01, other first line).
 pub const PROTOKOLL: &str = "PPC-CRADIPA-v1";
 
-/// Kleinste Version von `cradipa-edge`, mit der dieses Crate getestet ist.
+/// Smallest version of `cradipa-edge`with which this Crate is tested.
 pub const CRADIPA_MIN_VERSION: (u64, u64, u64) = (0, 9, 0);
 
-/// Prüft eine GTIN (8, 12, 13 oder 14 Ziffern, Prüfziffer nach GS1).
+/// Checks a GTIN (8, 12, 13 or 14 digits, GS1 check digit).
 pub fn gtin_gueltig(gtin: &str) -> bool {
     let b = gtin.as_bytes();
     if !matches!(b.len(), 8 | 12 | 13 | 14) || !b.iter().all(u8::is_ascii_digit) {

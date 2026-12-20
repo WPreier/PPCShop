@@ -1,5 +1,9 @@
 # Admin-API (`ppc-admin`)
 
+## Entscheidung vom 20.12.2026 · Co-Autor OpenAI Codex
+
+Diese Regel ersetzt für die Zugangsverwaltung die bisherigen Webfreigaben der Stufen 3 und 4. Konten und Passkeys werden an der lokalen Serverkonsole verwaltet. Nur die Bindung eines vorher genehmigten Passkeys per Einmalcode bleibt im Browser möglich. Die Verwaltung über SSH ist in der CLI gesperrt. Die dritte Fehlanmeldung sperrt zehn Minuten. Die zehnte Sperre bleibt bis zur manuellen Freigabe bestehen und erzeugt eine Mail- und Ticketaufgabe. [Betriebsanleitung](https://github.com/WPreier/PPCShop/blob/main/docs/console.md). Der bisherige Ablauf ist historisch. Die übrigen Fachfreigaben bleiben getrennt zu behandeln.
+
 Stand 11.12.2026, Arbeitspaket AP-3 (Modulwoche 5, Teil a). ShopPlan Kap. 13 (Sicherheit, Admin-MCP), Kap. 14, Kap. 41 Abschnitt 4 (vier Admin-Stufen, O-82), Kap. 48 §2.3 (IT-Ticket je Admin-Aktion), O-30 (nur Büronetz).
 
 `ppc-admin` ist ein eigener Dienst. Die Admin-App (WPF) und später der Admin-MCP sprechen nur mit ihm. Dieser Stand enthält den **Kern**: Anmeldung mit Passkey, Sitzungen, Stufenprüfung, Vorgänge der Stufe 4 und die Verwaltung der Admin-Zugänge selbst. Die Fachendpunkte (Katalog, Preise, Läger, Kunden, Aufträge, Journal lesen) folgen in AP-6 und nutzen dieselbe Prüfung.

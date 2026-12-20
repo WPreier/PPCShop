@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Reproduzierbarer Build (ShopPlan Kap. 46): baut zweimal in zwei getrennten
-# Verzeichnissen und vergleicht die Prüfsummen der Programme.
+# Co-author: OpenAI Codex
+# Reproducible Build (ShopPlan, chap. 46): builds twice in two separate directories and compares the
+# checksum of the programs.
 #
-# Stufe 0 prüft "gleiche Werkzeugkette, anderer Pfad, andere Zeit". Der
-# Vergleich zweier Bauumgebungen (z. B. CI und PC im Spiegel) nutzt dasselbe
-# Skript und vergleicht die ausgegebenen SHA256SUMS.
+# Level 0 checks "same tool chain, other path, other time". The comparison of two building
+# environments (e.g. B. CI and PC in the mirror) uses the same script and compares the SHA256SUMS
+# output.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 QUELLE="$(pwd)"

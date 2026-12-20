@@ -1,6 +1,7 @@
-//! Beispieldaten für Tests, Vorschau und die Prüfung in der CI
-//! (`examples/beispiele.rs`, `ci/belege-pruefen.sh`). Verkäufer mit den
-//! Firmendaten von PPC, aber **Beispiel-IBAN**; Käufer erfunden.
+// Co-author: OpenAI Codex
+//! Sample data for tests, previews and tests in CI (`examples/beispiele.rs`,
+//! `ci/belege-pruefen.sh`). Seller with the company data of PPC, but **Example IBAN**; Buyer
+//! invented.
 
 use jiff::civil::{Date, date};
 
@@ -20,7 +21,7 @@ pub fn verkaeufer() -> Verkaeufer {
             kennung: None,
             peppol: Some("9915:ATU44653709".into()),
         },
-        // Beispiel-IBAN aus den Unterlagen der Banken, nicht das Firmenkonto.
+        // Example IBAN from the bank's documents, not the company account.
         iban: "AT61 1904 3002 3457 3201".into(),
         bic: "BKAUATWW".into(),
         bank: "Beispielbank".into(),
@@ -99,7 +100,7 @@ pub fn tag() -> Date {
     date(2027, 1, 15)
 }
 
-/// Rechnung an eine Firma in Österreich mit Rabatt, Seriennummer, Abo-Zeitraum und Skonto.
+/// Invoice to a company in Austria with discount, serial number, subscription period and discount.
 pub fn rechnung() -> Beleg {
     let mut b = Beleg::neu(Art::Rechnung, tag(), verkaeufer(), firma());
     b.leistungsdatum = Some(date(2027, 1, 14));
@@ -154,7 +155,7 @@ pub fn rechnung() -> Beleg {
     b
 }
 
-/// Rechnung an eine Privatperson, mit Karte bezahlt.
+/// Invoice to a private person, paid with a card.
 pub fn rechnung_privat() -> Beleg {
     let mut b = Beleg::neu(Art::Rechnung, tag(), verkaeufer(), privat());
     b.leistungsdatum = Some(tag());
@@ -171,7 +172,7 @@ pub fn rechnung_privat() -> Beleg {
     b
 }
 
-/// Innergemeinschaftliche Lieferung nach Deutschland mit SEPA-Lastschrift.
+/// Intra-Community delivery to Germany with SEPA direct debit.
 pub fn rechnung_ig() -> Beleg {
     let mut b = Beleg::neu(Art::Rechnung, tag(), verkaeufer(), firma_de());
     b.leistungsdatum = Some(date(2027, 1, 13));
@@ -194,7 +195,7 @@ pub fn rechnung_ig() -> Beleg {
     b
 }
 
-/// Gutschrift zur Rechnung (Rückgabe einer Position).
+/// Credit to the account (return of a position).
 pub fn gutschrift(bezug: &str) -> Beleg {
     let mut b = Beleg::neu(Art::Gutschrift, date(2027, 1, 20), verkaeufer(), firma());
     b.leistungsdatum = Some(date(2027, 1, 19));
@@ -299,7 +300,7 @@ pub fn mahnung(rechnung: &str) -> Beleg {
     b
 }
 
-/// Alle Beispiele mit festen Nummern (ohne Datenbank).
+/// All examples with fixed numbers (without database).
 pub fn alle() -> Vec<Beleg> {
     let mut v = vec![
         rechnung(),

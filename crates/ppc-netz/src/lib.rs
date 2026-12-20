@@ -1,12 +1,12 @@
-// Co-Autor: OpenAI Codex
+// Co-author: OpenAI Codex
 //! Gemeinsamer HTTP-Client für Zeitstempeldienst, WORM-Speicher und
 //! Signierdienst.
 //!
-//! * TLS über rustls mit dem Kryptoanbieter AWS-LC: X25519MLKEM768 wird zuerst
-//!   angeboten (ADR-30), wie bei der Datenbankverbindung.
-//! * Wurzelzertifikate: eigene Datei (`PEM`, z. B. die Test-CA eines Simulators
-//!   oder die CA des eigenen Objektspeichers) oder die Mozilla-Liste.
-//! * Feste Zeitgrenzen, damit ein hängender Dienst den Siegellauf nicht blockiert.
+//! * TLS over rustls with the crypto provider AWS-LC: X25519MLKEM768 will be first
+//!   offered (ADR-30), as in the database connection.
+//! * Root certificates: own file (`PEM`, z. The test CA of a simulator, for example,
+//!   or the CA of your own object memory) or the Mozilla list.
+//! * Fixed time limits so that a hanging service does not block the seal run.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -15,17 +15,17 @@ pub use ureq;
 use ureq::Agent;
 use ureq::tls::{Certificate, RootCerts, TlsConfig, TlsProvider};
 
-/// Einstellungen eines Clients.
+/// Client settings.
 #[derive(Debug, Clone, Default)]
 pub struct Einstellung {
-    /// Wurzelzertifikate im PEM-Format; `None` = Mozilla-Liste.
+    /// root certificates in PEM format; `None` = Mozilla list.
     pub wurzeln_pem: Option<Vec<u8>>,
-    /// Gesamtzeit je Anfrage; Vorgabe 30 s.
+    /// Total time per request; default 30 s.
     pub zeitgrenze: Option<Duration>,
 }
 
-/// Baut einen Client. HTTP-Statuscodes ≥ 400 sind keine Fehler, damit die
-/// Aufrufer die Antwort des Dienstes selbst auswerten können.
+/// Build a client. HTTP status codes ≥ 400 are not errors so that callers can evaluate the
+/// service's response themselves.
 pub fn client(e: &Einstellung) -> Result<Agent, String> {
     let wurzeln = match &e.wurzeln_pem {
         None => RootCerts::WebPki,
@@ -61,7 +61,7 @@ pub fn client(e: &Einstellung) -> Result<Agent, String> {
         .new_agent())
 }
 
-/// Liest eine Antwort vollständig, höchstens `grenze` Bytes.
+/// Reads a complete answer, maximum `grenze` Bytes.
 pub fn koerper(
     antwort: &mut ureq::http::Response<ureq::Body>,
     grenze: u64,
@@ -90,7 +90,7 @@ mod tests {
     }
 }
 
-/// Base64 (Standardalphabet mit `=`), z. B. für `x-amz-checksum-sha256`.
+/// Base64 (standard alphabet with `=`), z. For `x-amz-checksum-sha256`.
 pub fn base64(daten: &[u8]) -> String {
     const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut s = String::with_capacity(daten.len().div_ceil(3) * 4);

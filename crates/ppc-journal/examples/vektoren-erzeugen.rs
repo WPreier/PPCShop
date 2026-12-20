@@ -1,7 +1,8 @@
-//! Erzeugt `journal/vektoren-v1.json`.
+// Co-author: OpenAI Codex
+//! Produce `journal/vektoren-v1.json`.
 //!
-//! Nur einmal zum Anlegen gedacht: Die Datei ist danach fest und darf sich nicht
-//! mehr ändern (Vertragsversion 1). Neue Fälle bekommen eine neue Datei.
+//! Just once for creating: The file is fixed afterwards and must not change (contract version 1).
+//! New cases get a new file.
 //!
 //! cargo run -p ppc-journal --example vektoren-erzeugen > journal/vektoren-v1.json
 
@@ -11,7 +12,7 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 fn main() {
-    // 2027-01-01T07:30:00Z, danach unregelmäßige Abstände.
+    // 2027-01-01T07:30:00Z, then irregular distances.
     let start_us: i64 = 1_798_788_600_000_000;
     let faelle: Vec<(&str, u16, &str, Value)> = vec![
         (
@@ -117,7 +118,7 @@ fn main() {
             "RE-2027-0001",
             json!({"grund": "Testfall Storno (JOU-04)", "storno_von_seq": 10}),
         ),
-        // Sonderfälle der Kanonisierung (RFC 8785):
+        // Special cases of canonization (RFC 8785):
         (
             "BELEG_ERFASST",
             1,

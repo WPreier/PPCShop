@@ -1,3 +1,4 @@
+# Co-author: OpenAI Codex
 [package]
 name = "ppc-zeitstempel"
 description = "Zeitstempel nach RFC 3161 (qualifiziert nach eIDAS beim Vertrauensdiensteanbieter): Anfrage, Abruf und vollständige Prüfung"
@@ -22,7 +23,7 @@ jiff.workspace = true
 cmpv2 = "0.2"
 
 [features]
-# Test-Zeitstempeldienst (für Tests anderer Crates, z. B. ppc-ledger).
+# Test timestamp service (for tests of other Crates, e.g. ==References==
 testdienst = []
 
 [lints]

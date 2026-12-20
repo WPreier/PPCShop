@@ -1,22 +1,22 @@
-//! `ppc-admin` – Admin-API (nur Büronetz).
+//! `ppc-admin` – Admin API (office network only).
 //!
 //! ```text
-//! PPC_DATABASE_URL=… ppc-admin dienst
-//! PPC_DATABASE_URL=… ppc-admin einrichten <konto> <name>
+//! PPC_DATABASE_URL=... ppc-admin serve
+//! PPC_DATABASE_URL=… ppc-admin bootstrap <account> <name>
 //! ppc-admin --version
 //! ```
 //!
-//! Umgebung des Dienstes:
+//! Environment of the service:
 //!
-//! | Variable | Vorgabe | Bedeutung |
+//! | Variable | Default | Purpose |
 //! |---|---|---|
-//! | `PPC_ADMIN_ADRESSE` | `127.0.0.1:8095` | Adresse und Port |
+//! | `PPC_ADMIN_ADRESSE` | `127.0.0.1:8095` | Listen address |
 //! | `PPC_ADMIN_RP_ID` | `admin.ppcshop.online` | WebAuthn-RP-ID |
-//! | `PPC_ADMIN_ORIGINS` | `https://admin.ppcshop.online` | zulässige Origins, mit Komma |
-//! | `PPC_ADMIN_NETZE` | `127.0.0.1/32,::1/128` | Büronetz (O-30), CIDR mit Komma |
-//! | `PPC_ADMIN_CLIENTS` | – | JSON-Datei mit Maschinen-Clients (Protokoll v1, nur lesen) |
+//! | `PPC_ADMIN_ORIGINS` | `https://admin.ppcshop.online` | Allowed origins, comma-separated |
+//! | `PPC_ADMIN_NETZE` | `127.0.0.1/32,::1/128` | Office networks, comma-separated CIDR |
+//! | `PPC_ADMIN_CLIENTS` | – | Read-only machine clients (JSON, protocol v1) |
 //!
-//! Datenbank wie `ppc-core` (Rolle `ppc_core`, TLS über `PPC_DATABASE_CA`).
+//! Database such as `ppc-core` (Role `ppc_core`, TLS over `PPC_DATABASE_CA`).
 
 use std::process::ExitCode;
 
@@ -36,34 +36,34 @@ fn main() -> ExitCode {
             println!("ppc-admin {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
-        Some("dienst") => match laufen() {
+        Some("serve" | "dienst") => match laufen() {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
-                eprintln!("FEHLER: {e}");
+                eprintln!("ERROR: {e}");
                 ExitCode::FAILURE
             }
         },
-        Some("einrichten") if args.len() == 4 => {
+        Some("bootstrap") if args.len() == 4 && local_console() => {
             let r = datenbank().and_then(|mut c| {
                 dienst::einrichten(&mut c, &args[2], &args[3], SystemUhr.jetzt())
             });
             match r {
                 Ok(code) => {
                     println!(
-                        "Konto {} angelegt. Einrichtungscode (24 h, einmal):",
+                        "Account {} created. Single-use enrollment code (24 h):",
                         args[2]
                     );
                     println!("{code}");
                     ExitCode::SUCCESS
                 }
                 Err(e) => {
-                    eprintln!("FEHLER: {e}");
+                    eprintln!("ERROR: {e}");
                     ExitCode::FAILURE
                 }
             }
         }
         _ => {
-            eprintln!("Aufruf: ppc-admin dienst | einrichten <konto> <name> | --version");
+            eprintln!("Usage: ppc-admin serve | bootstrap <account> <name> | --version");
             ExitCode::from(2)
         }
     }
@@ -104,4 +104,28 @@ fn laufen() -> Result<(), String> {
     eprintln!("ppc-admin {} auf {adresse}", env!("CARGO_PKG_VERSION"));
     Dienst::neu(e, Box::new(SystemUhr)).laufen(&mut c, &server);
     Ok(())
+}
+
+// Co-author: OpenAI Codex. Only a foreground Linux virtual console is eligible.
+fn local_console() -> bool {
+    let Ok(active) = std::fs::read_to_string("/sys/class/tty/tty0/active") else {
+        return false;
+    };
+    let name = active.trim();
+    let Some(n) = name.strip_prefix("tty").and_then(|v| v.parse::<u32>().ok()) else {
+        return false;
+    };
+    let Ok(stat) = std::fs::read_to_string("/proc/self/stat") else {
+        return false;
+    };
+    let tty = stat
+        .rsplit_once(')')
+        .and_then(|(_, s)| s.split_whitespace().nth(4))
+        .and_then(|s| s.parse::<u32>().ok());
+    (1..=63).contains(&n)
+        && tty == Some(1024 + n)
+        && (0..3).all(|fd| {
+            std::fs::read_link(format!("/proc/self/fd/{fd}"))
+                .is_ok_and(|p| p == std::path::Path::new(&format!("/dev/{name}")))
+        })
 }

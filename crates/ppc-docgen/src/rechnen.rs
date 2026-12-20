@@ -1,14 +1,15 @@
-//! Eigene Rechenprüfung (Kap. 40): Positionsbeträge, Steuer je Satz, Summen.
+// Co-author: OpenAI Codex
+//! Own calculation check (Ch. 40): item amounts, tax per rate, sums.
 //!
-//! Regeln (gleich für PDF und alle XML-Ausgaben, damit EN 16931 BR-CO-10,
-//! BR-CO-13, BR-CO-15, BR-S-08 und BR-CO-17 halten):
+//! Rules (equal to PDF and all XML outputs, so that EN 16931 BR-CO-10, BR-CO-13, BR-CO-15, BR-S-08
+//! and BR-CO-17 hold):
 //!
-//! * Positionsbetrag = Menge × Einzelpreis, kaufmännisch auf Cent gerundet,
-//!   minus Positionsrabatt.
-//! * Steuer **je Kategorie und Satz** auf die Summe der Positionsbeträge, auf
-//!   Cent gerundet (nicht je Position; so verlangt es EN 16931).
-//! * Brutto = Netto + Steuer. Zahlbar = Brutto − schon bezahlt.
-//! * Kaufmännisch runden: ab einem halben Cent weg von null.
+//! * Position amount = quantity × unit price, rounded to cents,
+//!   - Min. position discount.
+//! * Tax payable by: **per category and rate** to the sum of the items, on
+//!   Cents rounded (not per position; so it requires EN 16931).
+//! * Gross = net + tax. Payable = gross − already paid.
+//! * Commercial round: from half a cent away from zero.
 
 use std::collections::BTreeMap;
 
@@ -28,61 +29,61 @@ pub fn runden(zaehler: i128, nenner: i128) -> i64 {
     i64::try_from(q).unwrap_or(if q > 0 { i64::MAX } else { i64::MIN })
 }
 
-/// Eine gerechnete Position.
+/// A calculated position.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Zeile {
     pub nr: u32,
-    /// Menge × Einzelpreis, gerundet.
+    /// Quantity × Unit price, rounded.
     pub grund: i64,
     pub rabatt: i64,
-    /// Positionsbetrag netto (BT-131).
+    /// Net position amount (BT-131).
     pub betrag: i64,
     pub steuer: Steuer,
 }
 
-/// Summe je Steuerkategorie und Satz (BG-23).
+/// Total per tax category and rate (BG-23).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SteuerSumme {
     pub steuer: Steuer,
     /// Bemessungsgrundlage (BT-116).
     pub basis: i64,
-    /// Steuerbetrag (BT-117).
+    /// Tax amount (BT-117).
     pub betrag: i64,
 }
 
-/// Skonto bei Zahlung bis zum Datum.
+/// Discount on payment by date.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SkontoBetrag {
     pub bis: Date,
     pub prozent: u32,
     pub betrag: i64,
-    /// Zahlbar mit Skonto.
+    /// Payable with discount.
     pub zahlbar: i64,
 }
 
-/// Alle Summen eines Belegs.
+/// All sums of a receipt.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Summen {
     pub zeilen: Vec<Zeile>,
     pub steuern: Vec<SteuerSumme>,
-    /// Summe der Positionsbeträge (BT-106 = BT-109, keine Belegrabatte).
+    /// Total of item amounts (BT-106 = BT-109, no receipt discounts).
     pub netto: i64,
-    /// Summe der Steuer (BT-110).
+    /// Total tax (BT-110).
     pub steuer: i64,
     /// BT-112.
     pub brutto: i64,
     /// BT-113.
     pub bezahlt: i64,
-    /// BT-115; bei der Mahnung offene Posten + Spesen + Zinsen.
+    /// BT-115; outstanding items + expenses + interest.
     pub zahlbar: i64,
     pub skonto: Option<SkontoBetrag>,
 }
 
-/// Rechenfehler: Beträge außerhalb des Bereichs.
+/// Calculation error: amounts outside the range.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ueberlauf;
 
-/// Rechnet einen Beleg.
+/// Get a receipt.
 pub fn rechnen(b: &Beleg) -> Result<Summen, Ueberlauf> {
     let mut zeilen = Vec::with_capacity(b.positionen.len());
     let mut je_satz: BTreeMap<Steuer, i64> = BTreeMap::new();
@@ -152,26 +153,26 @@ fn summe(mut i: impl Iterator<Item = i64>) -> Result<i64, Ueberlauf> {
     i.try_fold(0i64, |a, x| a.checked_add(x)).ok_or(Ueberlauf)
 }
 
-/// Cent als Dezimalzahl mit Punkt: `123456` → `1234.56` (für XML).
+/// Cent as decimal with point: `123456` → `1234.56` (for XML).
 pub fn dezimal(cent: i64) -> String {
     let v = if cent < 0 { "-" } else { "" };
     let a = cent.unsigned_abs();
     format!("{v}{}.{:02}", a / 100, a % 100)
 }
 
-/// Tausendstel als Dezimalzahl: `1500` → `1.500`.
+/// Thousandths of a decimal number: `1500` → `1.500`.
 pub fn menge(tausendstel: i64) -> String {
     let v = if tausendstel < 0 { "-" } else { "" };
     let a = tausendstel.unsigned_abs();
     format!("{v}{}.{:03}", a / 1000, a % 1000)
 }
 
-/// Hundertstel Prozent als Dezimalzahl: `2000` → `20.00`.
+/// One hundredth of a percent decimal: `2000` → `20.00`.
 pub fn prozent(hundertstel: u32) -> String {
     format!("{}.{:02}", hundertstel / 100, hundertstel % 100)
 }
 
-/// Cent für den Beleg: `123456` → `1.234,56` (deutsche Schreibweise).
+/// Cent for the receipt: `123456` → `1.234,56` (German spelling).
 pub fn euro(cent: i64) -> String {
     let v = if cent < 0 { "−" } else { "" };
     let a = cent.unsigned_abs();
@@ -186,14 +187,14 @@ pub fn euro(cent: i64) -> String {
     format!("{v}{gruppiert},{:02}", a % 100)
 }
 
-/// Menge für den Beleg: `1000` → `1`, `1500` → `1,5`.
+/// Quantity for the document: `1000` → `1`, `1500` → `1,5`.
 pub fn menge_text(tausendstel: i64) -> String {
     let s = menge(tausendstel);
     let s = s.trim_end_matches('0').trim_end_matches('.');
     s.replace('.', ",")
 }
 
-/// Prozent für den Beleg: `2000` → `20`, `250` → `2,5`.
+/// Percentage for the proof: `2000` → `20`, `250` → `2,5`.
 pub fn prozent_text(hundertstel: u32) -> String {
     let s = prozent(hundertstel);
     s.trim_end_matches('0')

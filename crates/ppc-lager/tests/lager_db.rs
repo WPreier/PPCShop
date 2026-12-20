@@ -1,9 +1,9 @@
-//! Datenbanktests für Läger, Lagerregel, Verfügbarkeit K-07, Reservierungen,
-//! Nachbestellvorschlag und offene Punkte (Migration 0008; Kap. 38, 47 G-04,
-//! 48 §2 und §3; RF-29, LAG-01).
+// Co-author: OpenAI Codex
+//! Database tests for carriers, warehouse rules, availability K-07, reservations, reorder proposal
+//! and open points (migration 0008; chap. 38, 47 G-04, 48 §2 and §3; RF-29, LAG-01).
 //!
-//! Wie `ppc-katalog/tests/katalog_db.rs`: brauchen `PPC_TEST_DATABASE_URL`
-//! (Superuser), sonst übersprungen; mit `PPC_DB_PFLICHT=1` Pflicht.
+//! Wie `ppc-katalog/tests/katalog_db.rs`: need `PPC_TEST_DATABASE_URL` (Superuser), otherwise
+//! skipped; with `PPC_DB_PFLICHT=1` Duty.
 
 #![allow(clippy::unwrap_used)]
 
@@ -54,7 +54,7 @@ impl TestDb {
         })
     }
 
-    /// Transaktion mit Rolle.
+    /// Transaction with Roll.
     fn als<T>(&mut self, rolle: &str, f: impl FnOnce(&mut Transaction<'_>) -> T) -> T {
         let mut tx = self.client.transaction().unwrap();
         tx.batch_execute(&format!("SET LOCAL ROLE {rolle}"))
@@ -135,8 +135,8 @@ fn artikel(nr: &str, gtin: Option<&str>, mpn: &str) -> Artikel {
     }
 }
 
-/// Hersteller, Gruppe (15 % Aufschlag, 8 % Mindest, Rundung auf Cent,
-/// damit die Prozentrechnung im Test genau bleibt), zwei Lieferanten.
+/// Manufacturer, group (15 % surcharge, 8 % minimum, rounding to cent, so that the percentage
+/// calculation remains accurate in the test), two suppliers.
 fn stammdaten(d: &mut TestDb) {
     d.als("ppc_core", |tx| {
         db::hersteller_anlegen(
@@ -222,7 +222,7 @@ fn punkt(d: &mut TestDb, nr: &str) -> Option<aufgabe::Punkt> {
     })
 }
 
-/// Artikel mit Preis: Feed mit Bestand 5, Zuordnung, erster Preis freigegeben.
+/// Items with price: Feed with inventory 5, assignment, first price released.
 fn artikel_mit_preis(d: &mut TestDb, z: &Zeit) {
     d.als("ppc_core", |tx| {
         db::artikel_anlegen(
@@ -232,7 +232,7 @@ fn artikel_mit_preis(d: &mut TestDb, z: &Zeit) {
             z,
         )
         .unwrap();
-        // Kap. 48 §3.1: ohne Lagerregel nicht veröffentlichbar.
+        // Chapter 48 §3.1: not available without the rule of storage.
         let e = db::status_setzen(tx, "A-000001", "aktiv", "w", z).unwrap_err();
         assert!(e.contains("Lagerregel fehlt für pilgersdorf"), "{e}");
         lager::lagerort_anlegen(tx, "pilgersdorf", "R1-01", "Regal 1 Fach 1").unwrap();
@@ -252,7 +252,7 @@ fn artikel_mit_preis(d: &mut TestDb, z: &Zeit) {
         .unwrap();
         db::status_setzen(tx, "A-000001", "aktiv", "w", z).unwrap();
     });
-    // Ohne Preis nicht im Verkauf.
+    // Not in sale without price.
     assert_eq!(verf(d, "A-000001", z), Verfuegbarkeit::NichtImVerkauf);
     einlesen(d, &liste(&[("D-1", "4043619838691", "1000,00", 5)]), z);
     d.als("ppc_core", |tx| {
@@ -278,9 +278,8 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
     let z0 = zeit(0);
     artikel_mit_preis(&mut d, &z0);
 
-    // Mindestlager 2 bei Bestand 0: Punkt „dringend“. Nach dem Feed-Lauf
-    // (ppc-core preise-berechnen prüft danach das Mindestlager) mit
-    // Vorschlag 6 Stück bei api.
+    // Minimum Camp 2 at inventory 0: point ‘Principally'. After the feed run (ppc-core price
+    // calculation then checks the minimum stock) with proposal 6 pieces at api.
     d.als("ppc_core", |tx| {
         let g = lager::mindestlager_pruefen(tx, "A-000001", &z0).unwrap();
         assert!(matches!(g[..], [Gemeldet::Aktualisiert(_)]), "{g:?}");
@@ -291,13 +290,13 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
     assert_eq!(p.daten["lieferant"], "api");
     assert_eq!(p.admin_stufe, 2);
 
-    // Eigener Bestand 0, Lieferant 5 → „Lieferbar in 2 bis 4 Tagen“.
+    // Own inventory 0, supplier 5 → "Available in 2 to 4 days".
     assert_eq!(
         verf(&mut d, "A-000001", &z0).text(),
         "Lieferbar in 2 bis 4 Tagen"
     );
 
-    // Wareneingang 3 → „Auf Lager (3 Stück)“, Punkt hinfällig.
+    // Incoming goods 3 → "In stock (3 pieces)" , point lapses.
     d.als("ppc_core", |tx| {
         lager::wareneingang(tx, &eingang("A-000001", "R1-01", 3, None), &z0).unwrap();
     });
@@ -307,7 +306,7 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
     );
     assert!(punkt(&mut d, "A-000001").is_none());
 
-    // Reservierung 5: 3 aus eigenem Bestand, 2 zu beschaffen; Ablauf in 24 h (G-04).
+    // Reservation 5: 3 from own inventory, 2 to procure; expiration in 24 h (G-04).
     let ablauf = z0.jetzt + SignedDuration::from_hours(24);
     let r = d.als("ppc_core", |tx| {
         lager::reservieren(tx, "A-000001", 5, "BESTELLUNG:B-1", ablauf, &z0).unwrap()
@@ -320,7 +319,7 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
     let p = punkt(&mut d, "A-000001").unwrap();
     assert_eq!(p.prioritaet, Prioritaet::Dringend);
 
-    // RF-29: Lieferant meldet 0 → „Derzeit nicht bestellbar“.
+    // RF-29: Supplier reports 0 → "Currently not ordered.
     let z1 = zeit(1);
     einlesen(
         &mut d,
@@ -331,7 +330,7 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
     assert_eq!(v, Verfuegbarkeit::DerzeitNichtBestellbar);
     assert!(!v.bestellbar());
 
-    // G-04: Fristenlauf nach 25 h gibt die Reservierung frei.
+    // G-04: Time limit after 25 hours frees the reservation.
     let z25 = zeit(25);
     let frei = d.als("ppc_core", |tx| {
         lager::reservierungen_ablaufen(tx, &z25).unwrap()
@@ -358,10 +357,10 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
     let p = punkt(&mut d, "A-000001").unwrap();
     assert_eq!(p.prioritaet, Prioritaet::Normal);
     assert_eq!(p.daten["menge"], 6);
-    // api meldet 0 und ist kein Kandidat: Vorschlag ohne Lieferant.
+    // api reports 0 and is not a candidate: proposal without supplier.
     assert_eq!(p.daten["lieferant"], serde_json::Value::Null);
 
-    // Zurückstellen bis morgen: eine neue Meldung öffnet ihn nicht wieder.
+    // Cancel until tomorrow: a new message will not open it again.
     let morgen = z25.datum.tomorrow().unwrap();
     d.als("ppc_core", |tx| {
         aufgabe::zurueckstellen(tx, &p.nummer, morgen, "wolfgang", z25.jetzt).unwrap();
@@ -370,7 +369,7 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
         aufgabe::ticket_eintragen(tx, &p.nummer, "IT-2027-0007").unwrap();
     });
 
-    // Bestätigen ohne Lieferant geht nicht; mit api: Bestellung 6, Punkt erledigt.
+    // Confirmation without supplier is not possible; with api: order 6, point done.
     let e = d
         .client
         .transaction()
@@ -394,12 +393,12 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
             .unwrap();
         (r.get(0), r.get(1))
     };
-    // Die IT-Ticket-ID des Punkts steht bei der Admin-Aktion (Kap. 48 §2.3).
+    // The IT ticket ID of the point is given in the Admin action (Ch. 48 §2.3).
     assert_eq!(
         (status.as_str(), ticket.as_str()),
         ("erledigt", "IT-2027-0007")
     );
-    // Bestellt ist bestellt: frei 1 + offen 6 ≥ 2, kein neuer Punkt.
+    // Ordered is ordered: free 1 + open 6 ≥ 2, no new point.
     d.als("ppc_core", |tx| {
         assert!(
             lager::mindestlager_pruefen(tx, "A-000001", &z25)
@@ -409,7 +408,7 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
     });
     assert!(punkt(&mut d, "A-000001").is_none());
 
-    // Wareneingang zur Bestellung schließt sie ab.
+    // Incoming goods to order completes them.
     d.als("ppc_core", |tx| {
         lager::wareneingang(tx, &eingang("A-000001", "R1-02", 6, Some(bestellung)), &z25).unwrap();
         lager::reservierung_fest(tx, r2.ids[0], &z25).unwrap();
@@ -430,13 +429,13 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
         Verfuegbarkeit::AufLager { menge: 7 }
     );
     assert_eq!(verf(&mut d, "A-000001", &z25).text(), "Auf Lager (7 Stück)");
-    // Feste Zuordnung läuft nicht ab.
+    // Fixed assignment is not complete.
     let frei = d.als("ppc_core", |tx| {
         lager::reservierungen_ablaufen(tx, &zeit(100)).unwrap()
     });
     assert!(frei.is_empty());
 
-    // Gesperrt (O-94) schlägt eigenen Bestand.
+    // Locked (O-94) strikes own stock.
     d.client
         .execute(
             "UPDATE preis.aktuell SET bestellbar = false, sperrgrund = 'mindestaufschlag'",
@@ -448,7 +447,7 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
         "Vorübergehend nicht bestellbar"
     );
 
-    // Journal vollständig und Kette heil.
+    // Journal complete and chain heal.
     assert_eq!(anzahl(&mut d.client, "WARENEINGANG"), 2);
     assert_eq!(anzahl(&mut d.client, "RESERVIERUNG_ANGELEGT"), 2);
     assert_eq!(anzahl(&mut d.client, "RESERVIERUNG_FREIGEGEBEN"), 1);
@@ -459,8 +458,9 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
     let kette = ppc_db::journal::lesen(&mut d.client, 1).unwrap();
     ppc_journal::kette::pruefen_ganz(&kette).unwrap();
 
-    // Leere 0010 (Admin-Zugang) und 0009 (Belege) gehen zuerst zurück,
-    // dann verweigert 0008 wegen der Lagerdaten den Rückbau.
+    // Empty 0010 (admin access) and 0009 (stocks) go back first, then 0008 refuses to dismantle due
+    // to the storage data.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 11);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 10);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 9);
     let e = migration::zuruecknehmen(&mut d.client).unwrap_err();
@@ -487,7 +487,7 @@ fn lag_01_umlagerung_korrektur_und_rechte() {
             &z,
         )
         .unwrap();
-        // Zweites Verkaufslager braucht seine eigene Regel.
+        // Second store needs its own rule.
         let e = db::status_setzen(tx, "A-000002", "aktiv", "w", &z).unwrap_err();
         assert!(e.contains("wolkersdorf"), "{e}");
         lager::lagerregel_setzen(
@@ -512,7 +512,7 @@ fn lag_01_umlagerung_korrektur_und_rechte() {
         .unwrap();
         assert_eq!(r.eigen, 4);
     });
-    // Reservierte Ware verlässt das Lager nicht.
+    // Reserved goods do not leave the warehouse.
     let e = d
         .client
         .transaction()
@@ -529,7 +529,7 @@ fn lag_01_umlagerung_korrektur_und_rechte() {
         })
         .unwrap();
     assert!(e.unwrap_err().contains("nur 1 Stück frei"));
-    // LAG-01: unterwegs nicht verkaufbar.
+    // LAG-01: not available on the move.
     let id = d.als("ppc_core", |tx| {
         let Umlagerung::Unterwegs(id) = lager::umlagern(
             tx,
@@ -551,7 +551,7 @@ fn lag_01_umlagerung_korrektur_und_rechte() {
         lager::umlagerung_eingang(tx, id, "w", &z).unwrap();
         assert_eq!(lager::frei(tx, "A-000002").unwrap(), 1);
         assert_eq!(lager::unterwegs(tx, "A-000002").unwrap(), 0);
-        // Innerhalb eines Lagers: sofort.
+        // Within a camp: immediately.
         assert_eq!(
             lager::umlagern(
                 tx,
@@ -565,7 +565,7 @@ fn lag_01_umlagerung_korrektur_und_rechte() {
             .unwrap(),
             Umlagerung::Direkt
         );
-        // Zählung ergibt 1 statt 2 am Ort R1-02: Korrektur mit Grund, frei bleibt ≥ 0.
+        // Count returns 1 instead of 2 at location R1-02: correction with reason, remains free ≥ 0.
         lager::bestand_korrigieren(
             tx,
             "A-000002",
@@ -581,7 +581,7 @@ fn lag_01_umlagerung_korrektur_und_rechte() {
         let p = s.iter().find(|s| s.lager == "pilgersdorf").unwrap();
         assert_eq!((p.bestand, p.gebunden, p.frei()), (3, 4, 0));
     });
-    // Mehr entnehmen als da ist, geht nicht.
+    // More than there is, I can't.
     let e = d
         .client
         .transaction()
@@ -602,7 +602,7 @@ fn lag_01_umlagerung_korrektur_und_rechte() {
     assert_eq!(anzahl(&mut d.client, "UMLAGERUNG_EINGANG"), 1);
     assert_eq!(anzahl(&mut d.client, "UMLAGERUNG"), 1);
     assert_eq!(anzahl(&mut d.client, "BESTAND_KORRIGIERT"), 1);
-    // Rechte: ppc_feed darf das Lager nicht sehen, niemand darf löschen.
+    // Rights: ppc_feed must not see the camp, no one must delete it.
     for (rolle, sql) in [
         ("ppc_feed", "SELECT count(*) FROM lager.bestand"),
         ("ppc_core", "DELETE FROM lager.bestand"),

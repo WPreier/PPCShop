@@ -1,22 +1,23 @@
-//! `ppc-preis`: die Preisrechnung von PPCShop (ShopPlan Kap. 07, 35, 42, 47, 48).
+// Co-author: OpenAI Codex
+//! `ppc-preis`The price calculation of PPCShop (ShopPlan, chap. 07, 35, 42, 47, 48).
 //!
-//! Alles ist ganzzahlig (Kap. 40, kein Gleitkomma bei Geld):
+//! Everything is integer (Ch. 40, no floating point in money):
 //!
-//! * [`Betrag`]: Zehntausendstel Euro (4 Nachkommastellen), so genau wie die
-//!   Preislisten der Distributoren; Einkauf und Kalkulation,
-//! * [`Cent`]: Verkaufspreise, Rechnungen, Anzeige,
-//! * [`Bp`]: Prozentsätze in Basispunkten (1 bp = 0,01 %).
+//! * [`Betrag`]: ten thousandths of euro (4 decimal places), just as the
+//!   Price lists of distributors; purchase and calculation,
+//! * [`Cent`]: sales prices, invoices, display,
+//! * [`Bp`]: Percentages in base points (1 bp = 0.01 %).
 //!
-//! Module:
+//! Modules:
 //!
-//! * [`kalkulation`]: effektiver EK → Gestehungspreis → Listenpreis mit
-//!   Aufschlag, Produkt- und Gruppenrabatt, Mindestaufschlag und Rundung,
-//! * [`kondition`]: Endpreis an der Kasse in der festen Reihenfolge
+//! * [`kalkulation`]: effective EC → production price → list price with
+//!   surcharge, product and group discount, minimum surcharge and rounding,
+//! * [`kondition`]: Final price at the cash register in the fixed order
 //!   Staffel/Produkt → Kunde → Aktion → Zahlart; Mindestaufschlag vor dem
 //!   Zahlart-Rabatt; Streichpreis nur mit 30-Tage-Tiefstpreis (§ 9a PrAG),
-//! * [`schutz`]: automatische Veröffentlichung nur innerhalb von ±5 % gegen
-//!   den zuletzt manuell freigegebenen Referenzpreis (A-25, A-26, O-94),
-//! * [`quelle`]: Lieferantenwahl nach Kategorie, Termin und Preis (Kap. 48 §4.2, O-99).
+//! * [`schutz`]: automatic publication only within ±5 % against
+//!   the last manual release of the reference price (A-25, A-26, O-94),
+//! * [`quelle`]: Supplier choice by category, date and price (Ch. 48 §4.2, O-99).
 
 pub mod kalkulation;
 pub mod kondition;
@@ -25,19 +26,19 @@ pub mod schutz;
 
 use serde::{Deserialize, Serialize};
 
-/// Geldbetrag in Zehntausendstel Euro (1 € = 10 000).
+/// Amount of money in tens of thousands of euros (1 € = 10 000).
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
 )]
 pub struct Betrag(pub i64);
 
-/// Geldbetrag in Cent.
+/// Money in cents.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
 )]
 pub struct Cent(pub i64);
 
-/// Prozentsatz in Basispunkten: 100 % = 10 000.
+/// Percentage in base points: 100 % = 10 000.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
 )]
@@ -46,7 +47,7 @@ pub struct Bp(pub i64);
 /// Umsatzsteuer Normalsatz Österreich (20 %).
 pub const UST_AT: Bp = Bp(2000);
 
-/// Ganzzahlige Division mit kaufmännischer Rundung (halbe Einheit weg von null).
+/// Innumerable division with commercial rounding (half unit away from zero).
 pub(crate) fn div_runden(z: i128, n: i128) -> i128 {
     debug_assert!(n > 0);
     if z >= 0 {
@@ -56,7 +57,7 @@ pub(crate) fn div_runden(z: i128, n: i128) -> i128 {
     }
 }
 
-/// Ganzzahlige Division, aufgerundet (nur für nicht negative Werte genutzt).
+/// Intangible division, rounded (used only for non-negative values).
 pub(crate) fn div_auf(z: i128, n: i128) -> i128 {
     debug_assert!(n > 0);
     if z >= 0 { (z + n - 1) / n } else { z / n }
@@ -65,29 +66,28 @@ pub(crate) fn div_auf(z: i128, n: i128) -> i128 {
 impl Betrag {
     pub const NULL: Betrag = Betrag(0);
 
-    /// `x × (1 + p)`, kaufmännisch gerundet.
+    /// `x × (1 + p)`, rounded commercial.
     pub fn plus_prozent(self, p: Bp) -> Betrag {
         Betrag(div_runden(i128::from(self.0) * i128::from(10_000 + p.0), 10_000) as i64)
     }
 
-    /// `x × (1 − p)`, kaufmännisch gerundet.
+    /// `x × (1 − p)`, rounded commercial.
     pub fn minus_prozent(self, p: Bp) -> Betrag {
         Betrag(div_runden(i128::from(self.0) * i128::from(10_000 - p.0), 10_000) as i64)
     }
 
-    /// Auf ganze Cent, kaufmännisch.
+    /// All the cents, commercial.
     pub fn cent(self) -> Cent {
         Cent(div_runden(i128::from(self.0), 100) as i64)
     }
 
-    /// Auf ganze Cent, aufgerundet.
+    /// All the cents, rounded up.
     pub fn cent_auf(self) -> Cent {
         Cent(div_auf(i128::from(self.0), 100) as i64)
     }
 
-    /// Liest `12,3456`, `12.3456`, `1.234,50` (mit `dezimal = ','`) oder
-    /// `1,234.50` (mit `dezimal = '.'`). Höchstens 4 Nachkommastellen,
-    /// keine Exponenten, kein Vorzeichen außer `-`.
+    /// Read `12,3456`, `12.3456`, `1.234,50` (with `dezimal = ','`) or `1,234.50` (with `dezimal =
+    /// '.'`). Not more than 4 decimal places, no exponents, no sign except `-`.
     pub fn lesen(text: &str, dezimal: char) -> Result<Betrag, String> {
         let t = text.trim();
         let tausender = if dezimal == ',' { '.' } else { ',' };
@@ -122,24 +122,24 @@ impl Betrag {
 }
 
 impl Cent {
-    /// In Zehntausendstel Euro.
+    /// In ten thousandths of euros.
     pub fn betrag(self) -> Betrag {
         Betrag(self.0 * 100)
     }
 
-    /// `x × (1 − p)`, kaufmännisch auf Cent.
+    /// `x × (1 − p)`- I'm a businessman.
     pub fn minus_prozent(self, p: Bp) -> Cent {
         Cent(div_runden(i128::from(self.0) * i128::from(10_000 - p.0), 10_000) as i64)
     }
 
-    /// `x × (1 + p)`, kaufmännisch auf Cent.
+    /// `x × (1 + p)`- I'm a businessman.
     pub fn plus_prozent(self, p: Bp) -> Cent {
         Cent(div_runden(i128::from(self.0) * i128::from(10_000 + p.0), 10_000) as i64)
     }
 }
 
 impl std::fmt::Display for Cent {
-    /// `1.234,50 €` (österreichische Schreibweise).
+    /// `1.234,50 €` (Austrian spelling).
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let neg = self.0 < 0;
         let a = self.0.unsigned_abs();
@@ -161,13 +161,13 @@ impl std::fmt::Display for Cent {
 }
 
 impl Bp {
-    /// Relative Abweichung `(neu − alt) / alt` in Basispunkten, gerundet.
-    /// `None`, wenn `alt` nicht positiv ist.
+    /// Relative deviation `(neu − alt) / alt` in base points, rounded. `None`if: `alt` is not
+    /// positive.
     pub fn abweichung(alt: i64, neu: i64) -> Option<Bp> {
         (alt > 0).then(|| Bp(div_runden(i128::from(neu - alt) * 10_000, i128::from(alt)) as i64))
     }
 
-    /// Liest `20`, `20,5`, `20.25` (Prozent) in Basispunkte.
+    /// Read `20`, `20,5`, `20.25` (percentage) in base points.
     pub fn lesen_prozent(text: &str) -> Result<Bp, String> {
         let t = text.trim().replace(',', ".");
         let b = Betrag::lesen(&t, '.')?;

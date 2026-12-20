@@ -1,5 +1,5 @@
-//! Co-Autor: OpenAI Codex
-//! SD-10: interner PPC-Seals-v1-Adapter. Kein automatischer Versand.
+//! Co-author: OpenAI Codex
+//! SD-10: internal PPC Seals v1 adapter. No automatic shipment.
 use hmac::{Hmac, Mac};
 use ppc_netz::ureq::http::Request;
 use serde_json::{Value, json};
@@ -40,7 +40,7 @@ pub struct Antwort {
     pub daten: Vec<u8>,
 }
 
-/// Transport erhält nur den signierten Request. Keine Weiterleitungen zulassen.
+/// Transport receives only the signed request. Do not allow redirects.
 pub trait Transport {
     fn senden(&self, anfrage: Request<Vec<u8>>) -> Result<Antwort, Fehler>;
 }

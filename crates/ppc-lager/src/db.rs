@@ -1,14 +1,13 @@
-//! Abläufe der Läger mit Datenbank und Journal (Migration 0008).
+// Co-author: OpenAI Codex
+//! The database and journal (migration 0008) are the main sources of information.
 //!
-//! Jede Funktion läuft in der Transaktion des Aufrufers und bucht ihr
-//! Ereignis darin (O-79). Änderungen am Bestand eines Artikels laufen unter
-//! einer Transaktionssperre je Artikel, damit zwei Reservierungen nicht
-//! denselben freien Bestand bekommen. Rolle: `ppc_core`.
+//! Each function runs in the transaction of the caller and books its event in it (O-79). Changes to
+//! the inventory of an item are under a transaction lock per item, so that two reservations do not
+//! get the same free inventory. Role: `ppc_core`.
 //!
-//! Nach jeder Änderung von Bestand, Reservierung oder Lagerregel prüft
-//! [`mindestlager_pruefen`] die Lagerregel und legt den offenen Punkt
-//! „Mindestlager unterschritten“ mit Nachbestellvorschlag an, aktualisiert
-//! ihn oder schließt ihn als hinfällig (Kap. 48 §2 und §3).
+//! After each change of inventory, reservation or storage rule checked [`mindestlager_pruefen`] the
+//! rule of the camp and sets the open point "Minimum camps were underwent with reordering proposal,
+//! updated it or closed it as obsolete (Ch. 48 §2 and §3).
 
 use jiff::Timestamp;
 use postgres::GenericClient;
@@ -52,7 +51,7 @@ fn buchen<C: GenericClient>(
     Ok(a.event_id)
 }
 
-/// Bezug eines Mindestlager-Punkts.
+/// Purchase of a minimum storage point.
 pub fn lager_bezug(nr: &str, lager: &str) -> String {
     format!("ARTIKEL:{nr}/LAGER:{lager}")
 }
@@ -102,7 +101,7 @@ fn admin_aktion<C: GenericClient>(
 
 // ------------------------------------------------------------ Stammdaten
 
-/// Weiteres Lager (Kap. 38); `verkauf = false` für ein Ersatzteil-Depot.
+/// Other storage (Ch. 38); `verkauf = false` for a spare part depot.
 pub fn lager_anlegen<C: GenericClient>(
     c: &mut C,
     id: &str,
@@ -131,8 +130,7 @@ pub fn lagerort_anlegen<C: GenericClient>(
     Ok(())
 }
 
-/// Setzt die Lagerregel eines Artikels für ein Lager (Admin-Stufe 2) und
-/// prüft danach das Mindestlager.
+/// Set the stock rule of an item for a store (admin level 2) and then check the minimum store.
 pub fn lagerregel_setzen<C: GenericClient>(
     c: &mut C,
     nr: &str,
@@ -233,7 +231,7 @@ pub fn lagerregel_lesen<C: GenericClient>(
 
 // ------------------------------------------------------------ Bestand
 
-/// Bestand, gebunden (Reservierungen und feste Zuordnungen) und frei je Lager.
+/// Stock, bound (reservations and fixed assignments) and free per warehouse.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Stand {
     pub lager: String,
@@ -243,13 +241,13 @@ pub struct Stand {
 }
 
 impl Stand {
-    /// Freier Bestand; nach einer Bestandskorrektur unter die Reservierungen nie negativ.
+    /// Free stock; after a stock correction under reservations never negative.
     pub fn frei(&self) -> i64 {
         (self.bestand - self.gebunden).max(0)
     }
 }
 
-/// Bestand je aktivem Lager.
+/// Stock per active stock.
 pub fn stand<C: GenericClient>(c: &mut C, nr: &str) -> Result<Vec<Stand>, String> {
     Ok(c.query(
         "SELECT l.id, l.verkauf,
@@ -271,7 +269,7 @@ pub fn stand<C: GenericClient>(c: &mut C, nr: &str) -> Result<Vec<Stand>, String
     .collect())
 }
 
-/// Freier eigener Bestand über alle Verkaufsläger (K-07).
+/// Free own inventory over all sales warehouses (K-07).
 pub fn frei<C: GenericClient>(c: &mut C, nr: &str) -> Result<i64, String> {
     Ok(stand(c, nr)?
         .iter()
@@ -313,21 +311,21 @@ fn bestand_aendern<C: GenericClient>(
     Ok(neu)
 }
 
-/// Ein Wareneingang (Kap. 38 „Eingang“).
+/// A receipt of goods (Ch. 38 "Entry").
 #[derive(Debug, Clone)]
 pub struct Eingang {
     pub artikelnummer: String,
     pub lager: String,
     pub lagerort: String,
     pub menge: i32,
-    /// Lieferantenbestellung, deren offene Menge sinkt.
+    /// Supplier order, the open quantity of which is decreasing.
     pub bestellung: Option<Uuid>,
-    /// Kontrolleur und Anmerkung der Eingangskontrolle.
+    /// Inspector and note of the entrance check.
     pub kontrolleur: String,
     pub anmerkung: String,
 }
 
-/// Bucht einen Wareneingang (WARENEINGANG) und prüft das Mindestlager.
+/// Bay a goods receipt (WARENEINGANG) and check the minimum stock.
 pub fn wareneingang<C: GenericClient>(c: &mut C, e: &Eingang, z: &Zeit) -> Result<Uuid, String> {
     if e.menge <= 0 {
         return Err("Menge muss positiv sein".into());
@@ -426,17 +424,16 @@ pub fn bestand_korrigieren<C: GenericClient>(
     Ok(ev)
 }
 
-/// Ergebnis einer Umlagerung.
+/// Result of a relocation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Umlagerung {
     /// Innerhalb eines Lagers sofort umgebucht (UMLAGERUNG).
     Direkt,
-    /// Zwischen Lägern: unterwegs, nicht verkaufbar (UMLAGERUNG_START, LAG-01).
+    /// Between lorry: on the move, not available for sale (UMLAGERUNG_START, LAG-01).
     Unterwegs(Uuid),
 }
 
-/// Lagert `menge` von (Lager, Ort) nach (Lager, Ort) um. Reservierte Ware
-/// kann das Lager nicht verlassen.
+/// Stored `menge` from (camp, place) to (camp, place) Reserved goods cannot leave the warehouse.
 #[allow(clippy::too_many_arguments)]
 pub fn umlagern<C: GenericClient>(
     c: &mut C,
@@ -531,7 +528,7 @@ pub fn umlagerung_eingang<C: GenericClient>(
     Ok(())
 }
 
-/// Menge unterwegs zwischen Lägern (nicht verkaufbar, aber im Inventurwert).
+/// Volume on the way between lorry (not available but in inventory value).
 pub fn unterwegs<C: GenericClient>(c: &mut C, nr: &str) -> Result<i64, String> {
     Ok(c.query_one(
         "SELECT coalesce(sum(menge), 0)::bigint FROM lager.umlagerung
@@ -544,22 +541,21 @@ pub fn unterwegs<C: GenericClient>(c: &mut C, nr: &str) -> Result<i64, String> {
 
 // ------------------------------------------------------------ Reservierungen
 
-/// Ergebnis einer Reservierung.
+/// Result of a reservation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Reserviert {
-    /// Eine Reservierung je Lager, aus dem Bestand kommt.
+    /// A reservation per warehouse from which stock comes.
     pub ids: Vec<Uuid>,
-    /// Aus eigenem Bestand reserviert.
+    /// Reserved from own stock.
     pub eigen: i64,
-    /// Rest, der beschafft werden muss (A-13).
+    /// Rest that needs to be procured (A-13).
     pub zu_beschaffen: i64,
 }
 
-/// Reserviert eigenen Bestand für einen Vorgang (Bestellbutton, Kap. 47
-/// Schritt 4), jede Reservierung mit Ablauf (G-04). Reicht der freie Bestand
-/// nicht, wird der Rest als „zu beschaffen“ gemeldet. Bei mehreren
-/// Verkaufslägern kommt zuerst das mit dem meisten freien Bestand dran (die
-/// Lagerwahl nach Weg zum Kunden folgt in Woche 20, Kap. 38).
+/// Reserves your own inventory for a process (Order button, chap. 47 step 4), each reservation with
+/// expiration (G-04). If the free stock is not sufficient, the rest is reported as "to be
+/// procured". For several sales agents, the first thing that comes with the most free stock (the
+/// choice of warehouse by way of customer is followed in week 20, chap. 38).
 pub fn reservieren<C: GenericClient>(
     c: &mut C,
     nr: &str,
@@ -619,8 +615,7 @@ pub fn reservieren<C: GenericClient>(
     })
 }
 
-/// Auftrag angenommen: die Reservierung wird feste Zuordnung ohne Ablauf
-/// (Kap. 47 „OK“).
+/// Order accepted: the reservation is fixed without expiration (Ch. 47 "OK").
 pub fn reservierung_fest<C: GenericClient>(c: &mut C, id: Uuid, z: &Zeit) -> Result<(), String> {
     let r = c
         .query_opt(
@@ -675,7 +670,7 @@ fn freigeben<C: GenericClient>(
     Ok(nr)
 }
 
-/// Gibt eine Reservierung oder Zuordnung frei (Rückzug, Storno, Erlöschen).
+/// Frees a reservation or assignment (return, cancellation, extinction).
 pub fn reservierung_freigeben<C: GenericClient>(
     c: &mut C,
     id: Uuid,
@@ -697,7 +692,7 @@ pub fn reservierung_freigeben<C: GenericClient>(
     Ok(())
 }
 
-/// Fristenlauf (G-04): gibt abgelaufene Reservierungen frei. Ergebnis: ihre ids.
+/// Timetable (G-04): Release expired reservations. Result: their ids.
 pub fn reservierungen_ablaufen<C: GenericClient>(c: &mut C, z: &Zeit) -> Result<Vec<Uuid>, String> {
     let faellig: Vec<(Uuid, String)> = c
         .query(
@@ -728,7 +723,7 @@ pub fn reservierungen_ablaufen<C: GenericClient>(c: &mut C, z: &Zeit) -> Result<
 
 // ------------------------------------------------------------ Verfügbarkeit
 
-/// K-07 für einen Artikel der Art „Ware“.
+/// K-07 for an article of the kind "Ware".
 pub fn verfuegbarkeit<C: GenericClient>(
     c: &mut C,
     nr: &str,
@@ -785,9 +780,8 @@ fn offen_bestellt<C: GenericClient>(c: &mut C, nr: &str, lager: &str) -> Result<
     .get(0))
 }
 
-/// Prüft die Mindestlager-Regeln eines Artikels in allen Lägern und hält die
-/// offenen Punkte „Mindestlager unterschritten“ aktuell. Ergebnis: die
-/// angelegten oder aktualisierten Punkte.
+/// Checks the minimum stock rules of an article in all ladders and keeps the open points "Minimum
+/// stock below current" . Result: the created or updated points.
 pub fn mindestlager_pruefen<C: GenericClient>(
     c: &mut C,
     nr: &str,
@@ -868,9 +862,9 @@ pub fn mindestlager_pruefen<C: GenericClient>(
     Ok(gemeldet)
 }
 
-/// Kap. 48 §3.3: Der Admin bestätigt den Nachbestellvorschlag mit einem
-/// Klick oder ändert Menge bzw. Lieferant. Legt eine Lieferantenbestellung
-/// (Status „angelegt“, der Versand folgt mit A-13) an und schließt den Punkt.
+/// Chapter 48 §3.3: The admin confirms the reorder proposal with one click or changes the quantity
+/// or quantity. Supplier. Creates a supplier order (status "created", shipping follows with A-13)
+/// and closes the point.
 pub fn nachbestellung_bestaetigen<C: GenericClient>(
     c: &mut C,
     punkt: &str,

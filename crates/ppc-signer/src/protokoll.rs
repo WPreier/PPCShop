@@ -1,6 +1,7 @@
-//! Signier-Protokoll v1 zwischen App-VM und Signier-VM.
+// Co-author: OpenAI Codex
+//! Signing protocol v1 between App-VM and Signing-VM.
 //!
-//! Jede Anfrage trägt vier Köpfe:
+//! Each request has four heads:
 //!
 //! | Kopf | Inhalt |
 //! |---|---|
@@ -11,8 +12,8 @@
 //!
 //! Signierzeile: `PPC-SIGNER-v1\n<METHODE>\n<PFAD>\n<Client>\n<Zeit>\n<Nonce>\n<SHA-256 des Körpers, hex>`.
 //!
-//! Die Antwort braucht keinen eigenen HMAC: Ein Siegel trägt die Signaturen des
-//! Dienstes, der Client prüft sie mit den bekannten öffentlichen Schlüsseln.
+//! The answer does not need a separate HMAC: a seal bears the signatures of the service, the client
+//! checks them with the known public keys.
 
 use hmac::{Hmac, Mac};
 use sha2::{Digest, Sha256};
@@ -23,15 +24,15 @@ pub const KOPF_CLIENT: &str = "PPC-Client";
 pub const KOPF_ZEIT: &str = "PPC-Zeit";
 pub const KOPF_NONCE: &str = "PPC-Nonce";
 pub const KOPF_SIGNATUR: &str = "PPC-Signatur";
-/// Höchste Abweichung der Uhr in Sekunden.
+/// Maximum deviation of the clock in seconds.
 pub const ZEITFENSTER: i64 = 120;
-/// Mindestlänge eines Client-Geheimnisses in Bytes.
+/// Minimum length of a client secret in bytes.
 pub const GEHEIMNIS_MIN: usize = 32;
 
-/// Kennung des Signierprotokolls (erste Zeile der Signierzeile).
+/// Signing log identifier (first line of the signing line).
 pub const PROTOKOLL_SIGNER: &str = "PPC-SIGNER-v1";
 
-/// Die Zeile, über die der HMAC gebildet wird (Signierdienst SD-01).
+/// The line via which the HMAC is formed (signing service SD-01).
 pub fn signierzeile(
     methode: &str,
     pfad: &str,
@@ -51,9 +52,9 @@ pub fn signierzeile(
     )
 }
 
-/// Dieselbe Signierzeile für einen anderen Dienst mit eigener Protokollkennung
-/// (z. B. `PPC-CRADIPA-v1`, SD-04 bis SD-09). Die Kennung trennt die Dienste:
-/// eine Signatur für den einen gilt nie beim anderen, auch bei gleichem Geheimnis.
+/// The same signing line for another service with its own log identifier (e.g. B.
+/// `PPC-CRADIPA-v1`), SD-04 to SD-09). The identification separates the services: one signature for
+/// one never applies to the other, even with the same secret.
 pub fn signierzeile_fuer(
     protokoll: &str,
     methode: &str,
@@ -74,14 +75,14 @@ fn mac(geheimnis: &[u8]) -> HmacSha256 {
         .unwrap_or_else(|_| unreachable!("HMAC nimmt jede Schlüssellänge"))
 }
 
-/// HMAC über die Signierzeile (hex).
+/// HMAC via the signing line (hex).
 pub fn hmac_hex(geheimnis: &[u8], zeile: &str) -> String {
     let mut m = mac(geheimnis);
     m.update(zeile.as_bytes());
     hex::encode(m.finalize().into_bytes())
 }
 
-/// Prüft einen HMAC in konstanter Zeit.
+/// Checks a HMAC in constant time.
 pub fn hmac_pruefen(geheimnis: &[u8], zeile: &str, sig_hex: &str) -> bool {
     let Ok(sig) = hex::decode(sig_hex) else {
         return false;
@@ -91,7 +92,7 @@ pub fn hmac_pruefen(geheimnis: &[u8], zeile: &str, sig_hex: &str) -> bool {
     m.verify_slice(&sig).is_ok()
 }
 
-/// Gültige Nonce: genau 32 Hex-Zeichen (Kleinbuchstaben).
+/// Valid None: exactly 32 Hex characters (small letters).
 pub fn nonce_gueltig(n: &str) -> bool {
     n.len() == 32
         && n.bytes()
@@ -104,7 +105,7 @@ mod tests {
 
     #[test]
     fn hmac_rfc4231_fall_2() {
-        // RFC 4231, Testfall 2 (Schlüssel "Jefe").
+        // RFC 4231, test case 2 (key "jefe").
         assert_eq!(
             hmac_hex(b"Jefe", "what do ya want for nothing?"),
             "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"

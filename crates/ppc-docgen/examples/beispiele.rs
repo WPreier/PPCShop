@@ -1,6 +1,6 @@
-//! Erzeugt alle Beispielbelege in ein Verzeichnis (Vorschau und Prüfung in
-//! `ci/belege-pruefen.sh`): je Beleg das PDF, bei Rechnung und Gutschrift die
-//! eingebetteten XML-Dateien und die Peppol-Datei (UBL).
+// Co-author: OpenAI Codex
+//! Creates all sample documents in a directory (Preview and Review in `ci/belege-pruefen.sh`): The
+//! PDF, the embedded XML files and the Peppol file (UBL) for each document.
 //!
 //! `cargo run -p ppc-docgen --example beispiele -- <Verzeichnis>`
 
@@ -20,7 +20,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         {
             std::fs::write(ziel.join(format!("{}.peppol-ubl.xml", b.nummer)), u)?;
         }
-        // Modell ohne Nummer für `ppc-core beleg-erzeugen` (Rauch- und Simulatortest).
+        // Model without number for `ppc-core beleg-erzeugen` (Smoky and simulator test).
         let mut ohne = b.clone();
         ohne.nummer.clear();
         std::fs::write(

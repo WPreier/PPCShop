@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Täglicher Siegellauf (ShopPlan Kap. 06 Ebene 3, "Öffentliche Siegel"):
+# Co-author: OpenAI Codex
+# Daily seal run (ShopPlan chap. 06 level 3, "Public seal"):
 #   1. ppc-ledger siegelt den offenen Bereich des Journals (Signierdienst auf der Signier-VM),
 #   1a. qualifizierter Zeitstempel je Siegel (RFC 3161, eIDAS), Datei siegel-NNNNNN.tsr,
 #   1b. Siegel und Zeitstempel mit Compliance-Sperre in den WORM-Speicher,
-#   2. die Siegeldatei kommt als Commit in das öffentliche Repository ppcshop-siegel,
+#   2. the seal file comes as a commit to the public repository ppcshop seal,
 #   3. erst wenn der Commit beim Server liegt, bucht ppc-ledger SIEGEL_VEROEFFENTLICHT
-#      mit dem Commit, der die Datei hinzugefügt hat.
-# Jeder Schritt ist wiederholbar: ein abgebrochener Lauf wird beim nächsten nachgeholt,
-# doppelt gebucht wird nichts (Antrags-UUID aus Siegel, Art und Commit).
+#      with the commit that added the file.
+# Each step is repeatable: one canceled run is made up for the next, and nothing is booked twice
+# (application UUID from seal, type and commit).
 #
-# Umgebung (über EnvironmentFile der systemd-Einheit):
+# Environment (via EnvironmentFile of the systemd unit):
 #   PPC_SIEGEL_REPO      lokaler Klon von ppcshop-siegel (Remote "origin", Git-Identität gesetzt)
 #   PPC_SIEGEL_ZWEIG     Zweig im Repository (Vorgabe main)
 #   PPC_LEDGER           Programm ppc-ledger (Vorgabe aus PATH)
@@ -33,9 +34,9 @@ else
   echo "Hinweis: PPC_TSA_URL fehlt, kein Zeitstempel" >&2
 fi
 # Fehlt eine Datei (Abbruch nach dem Ablegen), schreibt siegel-export sie neu;
-# vorhandene Dateien bleiben byte-gleich.
+# existing files remain byte-equal.
 "$LEDGER" siegel-export "$REPO/siegel" >/dev/null
-# Öffentliche Seite /siegel/ (index.html neben dem Ordner siegel/).
+# Public page /siegel/ (index.html next to the folder seal/).
 "$LEDGER" siegel-seite "$REPO/siegel" "$REPO/index.html" >/dev/null
 if [[ -n "${PPC_WORM_ENDPUNKT:-}" ]]; then
   "$LEDGER" worm-ablegen "$REPO/siegel"
@@ -50,7 +51,7 @@ fi
 git push -q origin "HEAD:$ZWEIG"
 git fetch -q origin "$ZWEIG"
 
-# Gebucht wird nur, was im öffentlichen Repository angekommen ist.
+# Only what has arrived in the public repository is booked.
 mapfile -t DATEIEN < <(find siegel -maxdepth 1 -name 'siegel-*.json' | sort | tail -n "$NACHHOLEN")
 for f in "${DATEIEN[@]}"; do
   c="$(git log -n 1 --diff-filter=A --format=%H "origin/$ZWEIG" -- "$f")"

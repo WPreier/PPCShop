@@ -1,4 +1,5 @@
-//! base64url ohne Auffüllung (RFC 4648 §5), wie WebAuthn es verwendet.
+// Co-author: OpenAI Codex
+//! base64url without refilling (RFC 4648 §5), as WebAuthn uses it.
 
 const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
@@ -26,7 +27,7 @@ fn wert(b: u8) -> Option<u32> {
     }))
 }
 
-/// Streng: kein `=`, keine anderen Zeichen, keine überzähligen Bits.
+/// Strict: none `=`No other characters, no extra bits.
 pub fn decode(s: &str) -> Option<Vec<u8>> {
     let b = s.as_bytes();
     if b.len() % 4 == 1 {
@@ -40,7 +41,7 @@ pub fn decode(s: &str) -> Option<Vec<u8>> {
         }
         let bytes = [(n >> 16) as u8, (n >> 8) as u8, n as u8];
         let k = c.len() - 1;
-        // überzählige Bits müssen 0 sein (kanonische Form)
+        // extra bits must be 0 (canonical form)
         if k < 3 && (n & ((1 << (8 * (3 - k))) - 1)) != 0 {
             return None;
         }

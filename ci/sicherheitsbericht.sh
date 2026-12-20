@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# Sicherheitsbericht nach Cyber Resilience Act (Verordnung (EU) 2024/2847, Anhang I Teil II):
-# Schwachstellen der Komponenten erkennen, bewerten und dokumentieren.
+# Co-author: OpenAI Codex
+# Cyber Resilience Act (Regulation (EU) 2024/2847, Part II of Annex I): Identify, evaluate and
+# document vulnerabilities in the components.
 #
 # Erzeugt ziel/sicherheitsbericht/bericht.md und bericht.json aus:
-#   * cargo deny (Schwachstellen, nicht gepflegte und zurückgezogene Pakete, Lizenzen)
-#   * cargo metadata (Anzahl der Komponenten = Umfang der SBOM)
+#   * cargo deny (weak spots, unmaintained and withdrawn packages, licenses)
+#   * cargo metadata (number of components = scope of SBOM)
 #   * Geheimnissuche (ci/geheimnisse.sh)
 #   * eigene Bewertungen je Meldung in sicherheit/bewertungen.toml (wie VEX:
-#     betroffen / nicht betroffen / behoben, mit Begründung)
-# Der Bericht entsteht immer; die Ampel darin sagt, ob etwas zu tun ist.
-# In der CI legt der Arbeitsablauf "Sicherheitsbericht" ihn wöchentlich und bei
-# jedem Merge auf dem Zweig `sicherheitsberichte` ab (online, mit Verlauf).
+#     affected / not affected / fixed, with justification)
+# The report always comes up; the traffic light in it says whether something is to be done. In the
+# CI, the "Safety Report" workflow places it weekly and at each merge on the branch
+# `sicherheitsberichte` from (online, with history).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 AUS=ziel/sicherheitsbericht

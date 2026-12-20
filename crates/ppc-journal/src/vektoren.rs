@@ -1,7 +1,9 @@
-//! Testvektoren des Hash-Vertrags (`journal/vektoren-v1.json`, ShopPlan Kap. 40).
+// Co-author: OpenAI Codex
+//! Test vectors of the Hash Treaty (`journal/vektoren-v1.json`The following are the main features
+//! of the "shop plan" in Chapter 40.
 //!
-//! ppc-core, ppc-ledger, ppc-verify, die Datenbankfunktion `journal.buchen()` und
-//! das Prüfprogramm für Kunden müssen alle Vektoren bestehen.
+//! ppc-core, ppc-ledger, ppc-verify, the database function `journal.buchen()` and the customer test
+//! program shall be all vectors.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -25,15 +27,15 @@ pub struct Vektor {
     pub prev_hash: String,
     pub typ: String,
     pub schema_version: u16,
-    /// RFC 3339 in UTC mit sechs Nachkommastellen.
+    /// RFC 3339 in UTC with six decimal places.
     pub zeitpunkt: String,
     pub zeitpunkt_us: i64,
     pub geschaefts_ref: String,
-    /// Inhalt in beliebiger Schlüsselreihenfolge, wie ihn ein Dienst liefern könnte.
+    /// Content in any key order as a service could deliver it.
     pub payload: Value,
-    /// Kanonische Bytes des Inhalts als Text (UTF-8).
+    /// Canonic bytes of content as text (UTF-8).
     pub payload_kanon: String,
-    /// Die vollständige Hash-Eingabe in Hex (zur Fehlersuche in anderen Sprachen).
+    /// The complete hash input in Hex (for troubleshooting in other languages).
     pub hash_eingabe_hex: String,
     pub hash: String,
 }
@@ -59,14 +61,14 @@ pub fn hex32(s: &str) -> Result<[u8; 32], String> {
         .map_err(|_| "Hash muss 32 Bytes haben".to_string())
 }
 
-/// RFC 3339 mit Mikrosekunden aus Mikrosekunden seit 1970.
+/// RFC 3339 with microseconds from microseconds since 1970.
 pub fn zeit_text(us: i64) -> Option<String> {
     let t = jiff::Timestamp::from_microsecond(us).ok()?;
     let mikro = us.rem_euclid(1_000_000);
     Some(format!("{}.{mikro:06}Z", t.strftime("%Y-%m-%dT%H:%M:%S")))
 }
 
-/// Prüft alle Vektoren: Zeit, Kanonisierung, Hash-Eingabe, Hash und Kette.
+/// Checks all vectors: time, canonization, hash input, hash and chain.
 pub fn pruefen(datei: &Vektordatei) -> Result<(), String> {
     if datei.vertrag != crate::VERTRAG_VERSION {
         return Err(format!("Vertrag {} unbekannt", datei.vertrag));

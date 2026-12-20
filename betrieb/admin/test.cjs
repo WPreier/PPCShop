@@ -1,4 +1,4 @@
-// Co-Autor: OpenAI Codex. Nur mit kurzlebiger Testdatenbank.
+// Co-author: OpenAI Codex. Only with short-lived test database.
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 const path=require('node:path');
@@ -62,33 +62,15 @@ const path=require('node:path');
  await p.getByText(/Testkabel · entwurf/).waitFor();
  assert.equal(await post(JSON.parse(draft)),409);
  assert.equal((await list()).artikel.length,1);
- p.on('dialog',d=>d.accept('Probe'));
  await p.click('#people');
- await p.getByText('Keine offenen Vorgänge').waitFor();
- await p.fill('#why','Reserve');
- await p.click('#request button');
- await p.waitForSelector('#secret');
- await p.click('#requests button');
- await p.getByText('Keine offenen Vorgänge').waitFor();
- await p.selectOption('#action','new');
- await p.fill('#identifier','anna');
- await p.fill('#display','Anna');
- await p.fill('#why','Neue Kollegin');
- await p.click('#request button');
- await p.waitForSelector('#secret');
- const link=await p.inputValue('#secret');
- assert.ok(link.startsWith(origin+'/#/v1/vorgang/'));
- await p.waitForSelector('#requests button');
+ await p.getByText(/Shoplab ·/).waitFor();
+ assert.equal(await p.locator('#request').count(),0);
+ for(const path of ['vorgaenge','konten/probe/sperren','passkeys/test/widerrufen']){
+   assert.equal((await fetch(endpoint.replace('artikel',path),{headers,method:'POST',body:'{}'})).status,403);
+ }
  await p.click('#logout');
  await p.getByText('Abgemeldet.').waitFor();
- assert.equal(await p.inputValue('#secret'),'');
- await p.goto('about:blank');
- await p.goto(link);
- await p.waitForSelector('#approve');
- assert.ok((await p.textContent('#facts')).includes('Anna'));
- await p.click('#approve');
- await p.getByText(/Bestätigt. Ausführbar/).waitFor();
  assert.equal((await fetch(endpoint,{headers})).status,401);
- console.log('Passkey, Artikel, Abbruch und Admin-Bestätigung OK');
+ console.log('Passkey, Artikel, Konten und Zugriffsschutz OK');
  } finally {await browser.close();}
 })().catch(e=>{console.error(e.message);process.exitCode=1});

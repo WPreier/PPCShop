@@ -1,22 +1,23 @@
-//! Belege von PPCShop (Modulwoche 3, ShopPlan Kap. 12, 40; Arbeitspaket AP-2).
+// Co-author: OpenAI Codex
+//! Documents from PPCShop (Module Week 3, ShopPlan, chap. 12, 40; Work Package AP-2).
 //!
-//! Ablauf je Beleg:
+//! Expiry per document:
 //!
-//! 1. Das Modell [`Beleg`] (`beleg/1`) kommt aus dem Fachmodul (Auftrag,
-//!    Rückgabe, Mahnwesen …).
-//! 2. [`rechnen`] bildet Positionsbeträge, Steuer je Satz und Summen.
-//! 3. [`pflicht::pruefen`] prüft die Pflichtangaben; fehlt etwas, entsteht kein
-//!    Beleg ([`Fehler::Pflicht`]).
-//! 4. Für Rechnung und Gutschrift entstehen `factur-x.xml` (CII, EN 16931)
-//!    und `ebinterface.xml` (ebInterface 6.1) aus denselben Summen.
-//! 5. Typst setzt die Vorlage `vorlagen/belege/beleg.typ` zu PDF/A-3b und
-//!    bettet beide XML-Dateien ein; dazu EPC-QR-Code und Zahlungsreferenz.
-//! 6. [`ablage::ablegen`] vergibt in der Datenbanktransaktion die Belegnummer,
+//! 1. The model [`Beleg`] (`beleg/1`) comes from the module (contract,
+//!    Return, rebuke ...).
+//! 2. [`rechnen`] forms the items, taxes per rate and sums.
+//! 3. [`pflicht::pruefen`] checks the mandatory information; if something is missing, no
+//!    Subsidy ([`Fehler::Pflicht`]).
+//! 4. For account and crediting arise `factur-x.xml` (CII, EN 16931)
+//!    and `ebinterface.xml` (ebInterface 6.1) from the same sums.
+//! 5. Typest sets the template `vorlagen/belege/beleg.typ` on PDF/A-3b and
+//!    embeds both XML files, including EPC QR code and payment reference.
+//! 6. [`ablage::ablegen`] assigns the supporting number in the database transaction;
 //!    speichert PDF, XML und Modell unveränderlich (Migration 0009) und bucht
 //!    den SHA-256 des PDFs ins Journal (`RECHNUNG_ERSTELLT` …).
 //!
-//! Peppol (UBL) entsteht getrennt mit [`ubl::erzeugen`], wenn ein Empfänger
-//! über Peppol beliefert wird (Adapter `ppc-peppol` folgt).
+//! Peppol (UBL) is produced separately with [`ubl::erzeugen`] if a receiver is supplied via Peppol
+//! (adapter `ppc-peppol` The
 
 pub mod ablage;
 pub mod ansicht;
@@ -38,14 +39,14 @@ pub use modell::{Art, Beleg};
 pub use pflicht::Mangel;
 pub use rechnen::{Summen, rechnen};
 
-/// Eine erzeugte Datei.
+/// A created file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Datei {
     pub name: String,
     pub mime: String,
     pub inhalt: Vec<u8>,
     pub sha256: [u8; 32],
-    /// Im PDF eingebettet?
+    /// Embedded in PDF?
     pub eingebettet: bool,
 }
 
@@ -61,30 +62,30 @@ impl Datei {
     }
 }
 
-/// Ergebnis von [`erzeugen`].
+/// Result of [`erzeugen`].
 #[derive(Debug, Clone)]
 pub struct Ausgabe {
     pub pdf: Datei,
-    /// Eingebettete E-Rechnungen (leer außer bei Rechnung und Gutschrift).
+    /// Embedded e-invoices (empty except for invoice and credit).
     pub xml: Vec<Datei>,
     pub summen: Summen,
-    /// Kennung der Vorlage (`beleg-1@…`), wird mit dem Beleg gespeichert.
+    /// Template identifier (`beleg-1@…`), is stored with the receipt.
     pub vorlage: String,
-    /// Sichtbarer Text des Belegs (Leerraum zusammengefasst).
+    /// Visible text of the document (empty space summarized).
     pub text: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Fehler {
-    /// Pflichtangaben fehlen: kein Beleg.
+    /// Mandatory information missing: no supporting document.
     Pflicht(Vec<Mangel>),
-    /// Beträge außerhalb des Bereichs.
+    /// Amounts outside the scope.
     Rechnen,
-    /// Typst konnte die Vorlage nicht setzen.
+    /// Typest could not set the template.
     Satz(String),
-    /// PDF-Nachbearbeitung (Factur-X-Metadaten).
+    /// PDF post-processing (factur X metadata).
     Pdf(String),
-    /// Datenbank oder Journal.
+    /// Database or journal.
     Ablage(String),
 }
 
@@ -111,7 +112,7 @@ impl std::fmt::Display for Fehler {
 
 impl std::error::Error for Fehler {}
 
-/// Zahlungsreferenz (16 Ziffern, MOD 97) zur Belegnummer.
+/// Payment reference (16 digits, MOD 97) to the supporting number.
 pub fn zahlungsreferenz(nummer: &str) -> Option<String> {
     nummer
         .parse::<ppc_beleg::Belegnummer>()
@@ -119,7 +120,7 @@ pub fn zahlungsreferenz(nummer: &str) -> Option<String> {
         .map(|n| n.zahlungsreferenz())
 }
 
-/// Ländername für Anschrift und ebInterface.
+/// Country name for address and ebInterface.
 pub fn land_name(code: &str) -> &str {
     match code {
         "AT" => "Österreich",
@@ -141,9 +142,8 @@ pub fn land_name(code: &str) -> &str {
     }
 }
 
-/// Lieferanschrift für die E-Rechnung: die abweichende Lieferadresse, bei
-/// ig Lieferung sonst die Anschrift des Käufers (EN 16931 BR-IC-12 verlangt
-/// das Lieferland).
+/// Delivery address for e-invoice: the different delivery address, otherwise the address of the
+/// buyer for delivery (EN 16931 BR-IC-12 requires the delivery country).
 pub fn lieferziel(b: &Beleg) -> Option<modell::Partei> {
     b.lieferadresse.clone().or_else(|| {
         b.positionen
@@ -153,7 +153,7 @@ pub fn lieferziel(b: &Beleg) -> Option<modell::Partei> {
     })
 }
 
-/// Zahlungsbedingungen als Satz (PDF, CII BT-20, UBL PaymentTerms).
+/// Payment terms as set (PDF, CII BT-20, UBL PaymentTerms).
 pub fn zahlungstext(b: &Beleg, s: &Summen) -> String {
     let Some(z) = &b.zahlung else {
         return String::new();
@@ -183,10 +183,10 @@ pub fn zahlungstext(b: &Beleg, s: &Summen) -> String {
     t
 }
 
-/// Rechnet, prüft und erzeugt PDF/A-3b mit eingebetteter E-Rechnung.
+/// Calculates, checks and generates PDF/A-3b with embedded e-invoice.
 ///
-/// `b.nummer` muss gesetzt sein (siehe [`ablage::ablegen`], die die Nummer
-/// vergibt und dann diese Funktion aufruft).
+/// `b.nummer` must be set (see [`ablage::ablegen`] that gives the number and then calls this
+/// function).
 pub fn erzeugen(b: &Beleg) -> Result<Ausgabe, Fehler> {
     let summen = rechnen(b).map_err(|_| Fehler::Rechnen)?;
     let maengel = pflicht::pruefen(b, &summen);
@@ -247,8 +247,8 @@ pub fn erzeugen(b: &Beleg) -> Result<Ausgabe, Fehler> {
         dateien.push((pfad, d.inhalt.clone()));
     }
     let (mut roh, text) = pdf::setzen(&dateien, &b.nummer, b.datum).map_err(Fehler::Satz)?;
-    // Kap. 40: PDF-Text und XML zeigen dieselben Werte. Die XML-Dateien
-    // entstehen aus `summen`; hier wird geprüft, dass der gesetzte Text sie zeigt.
+    // Chapter 40: PDF text and XML show the same values. The XML files are generated from `summen`;
+    // here it is checked that the text is shown.
     let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let gruppiert = b
         .nummer

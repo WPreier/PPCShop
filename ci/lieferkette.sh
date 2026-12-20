@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Lieferkette (ShopPlan Kap. 46): Lizenzen und Schwachstellen der Abhängigkeiten,
-# eingebettete SBOM (cargo auditable), CycloneDX-SBOM.
+# Co-author: OpenAI Codex
+# Supply chain (ShopPlan, chap. 46): Licenses and vulnerabilities of dependencies, embedded SBOM
+# (cargo auditory), CycloneDX-SBOM.
 #
-# Braucht cargo-deny, cargo-auditable und cargo-cyclonedx:
+# Needs cargo-deny, cargo-auditable and cargo-cyclonedx:
 #   cargo install --locked cargo-deny cargo-auditable cargo-cyclonedx
 # Ergebnisse unter ziel/lieferkette/.
 set -euo pipefail

@@ -1,13 +1,11 @@
-//! Client für `cradipa-edge` (SD-04 bis SD-07). Jede Anfrage ist nach HMAC v1
-//! angemeldet (Köpfe wie SD-01, erste Zeile der Signierzeile
-//! [`crate::PROTOKOLL`]); der Pfad in der Signierzeile enthält den
-//! Abfrageteil genau wie gesendet.
+// Co-author: OpenAI Codex
+//! Client for `cradipa-edge` (SD-04 to SD-07). Each request is registered for HMAC v1 (heads like
+//! SD-01, first line of the sign line [`crate::PROTOKOLL`]); the path in the sign line contains the
+//! query part exactly as sent.
 //!
-//! Zeitgrenzen: 5 s je Anfrage, Packplatz (PPWR) 2 s. Bis zu 3 Wiederholungen
-//! bei Ausfall (Verbindung, Zeitüberschreitung, HTTP 502/503/504) mit 200,
-//! 400 und 800 ms Wartezeit; jede Wiederholung mit neuer Nonce und Zeit.
-//! Schreibende Aufrufe tragen `Idempotency-Key`, damit eine Wiederholung
-//! nichts doppelt bucht.
+//! Time limits: 5 s per request, packing space (PPWR) 2 s. Up to 3 reruns in case of failure
+//! (connection, time out, HTTP 502/503/504) with 200, 400 and 800 ms waiting time; each rerun with
+//! new None and time. Carrying written calls `Idempotency-Key`so that a repetition does not double.
 
 use std::time::Duration;
 
@@ -23,25 +21,25 @@ use crate::antworten::{
 };
 use crate::cce::Umschlag;
 
-/// Größte Antwort in Bytes (Pass mit QR-SVG, Katalogabgleich).
+/// Largest response in bytes (pass with QR-SVG, catalog matching).
 const ANTWORT_MAX: u64 = 4 << 20;
 const WARTEN_MS: [u64; 3] = [200, 400, 800];
 
-/// Fehler eines Aufrufs.
+/// Error of a call.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Fehler {
-    /// Dienst nicht erreichbar oder überlastet (nach allen Wiederholungen).
+    /// Service not accessible or overloaded (after all repetitions).
     Ausfall(String),
-    /// Dienst hat fachlich abgelehnt (4xx, 500).
+    /// Service has technically rejected (4xx, 500).
     Abgelehnt { status: u16, text: String },
-    /// Antwort nicht im erwarteten Format.
+    /// Answer not in expected format.
     Antwort(String),
-    /// Fehler auf Shop-Seite (Eingabe, Zwischenspeicher).
+    /// Error on shop page (input, cache).
     Lokal(String),
 }
 
 impl Fehler {
-    /// Ausfall: Rückfall erlaubt (Kap. 50 §3).
+    /// Failure: Relapse allowed (Ch. 50 §3).
     pub fn ausfall(&self) -> bool {
         matches!(self, Self::Ausfall(_))
     }
@@ -60,7 +58,7 @@ impl std::fmt::Display for Fehler {
 
 impl std::error::Error for Fehler {}
 
-/// Antwort auf `GET /health`.
+/// Answer to `GET /health`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Gesundheit {
     pub status: String,
@@ -68,7 +66,7 @@ pub struct Gesundheit {
     pub version: String,
 }
 
-/// Zugang zu `cradipa-edge`.
+/// Access to `cradipa-edge`.
 pub struct Cradipa {
     basis: String,
     client: String,
@@ -87,7 +85,7 @@ impl std::fmt::Debug for Cradipa {
     }
 }
 
-/// Wert für den Abfrageteil: nur Buchstaben, Ziffern und `-`.
+/// Value for the query section: letters, digits and `-`.
 fn abfragewert(s: &str) -> Result<&str, Fehler> {
     if !s.is_empty() && s.len() <= 32 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
         Ok(s)
@@ -113,7 +111,7 @@ fn zufall_hex() -> Result<String, Fehler> {
     Ok(hex::encode(b))
 }
 
-/// Versionsvergleich `a.b.c` gegen [`crate::CRADIPA_MIN_VERSION`].
+/// Version comparison `a.b.c` against [`crate::CRADIPA_MIN_VERSION`].
 pub fn version_ausreichend(v: &str) -> bool {
     let mut t = v.trim_start_matches('v').split(['.', '-', '+']);
     let mut n = || t.next().and_then(|x| x.parse::<u64>().ok());
@@ -125,7 +123,7 @@ pub fn version_ausreichend(v: &str) -> bool {
 
 impl Cradipa {
     /// `basis` z. B. `http://127.0.0.1:8787`; `client` die Kennung des Shops
-    /// bei CRADiPa (Vorschlag `ppcshop`), `geheimnis` mindestens 32 Bytes.
+    /// CRADiPa (proposal) `ppcshop`), `geheimnis` At least 32 bytes.
     pub fn neu(
         basis: &str,
         client: &str,
@@ -149,7 +147,7 @@ impl Cradipa {
         })
     }
 
-    /// Für Tests: Wiederholungen ohne Wartezeit.
+    /// For tests: repeats without waiting time.
     pub fn ohne_warten(mut self) -> Self {
         self.warten = false;
         self
@@ -257,7 +255,7 @@ impl Cradipa {
         serde_json::to_vec(w).map_err(|e| Fehler::Lokal(e.to_string()))
     }
 
-    /// `GET /health` und Mindestversion (Prüfung beim Start).
+    /// `GET /health` and minimum version (test at start).
     pub fn gesund(&self) -> Result<Gesundheit, Fehler> {
         let g: Gesundheit = Self::json(&self.anfrage(false, "GET", "/health", b"", None)?)?;
         if g.status != "ok" || !version_ausreichend(&g.version) {
@@ -269,8 +267,8 @@ impl Cradipa {
         Ok(g)
     }
 
-    /// SD-04: Umschlag speichern (`POST /api/v1/products`). Idempotenz über
-    /// den CCE-Hash. Ergebnis: CCE-Hash für das Journal.
+    /// SD-04: Save envelope (`POST /api/v1/products`). Idempotence via CCE hash. Result: CCE-Hash
+    /// for the journal.
     pub fn produkt_speichern(&self, u: &Umschlag) -> Result<String, Fehler> {
         u.pruefen().map_err(Fehler::Lokal)?;
         let hash = u.hash_hex().map_err(Fehler::Lokal)?;
@@ -295,8 +293,8 @@ impl Cradipa {
         Self::json(&self.anfrage(false, "GET", &pfad, b"", None)?)
     }
 
-    /// SD-04 ganz: speichern, dann je Zielland bewerten. Der zurückgegebene
-    /// Hash und die Entscheidungen gehen ins Journal (`COMPLIANCE_GEPRUEFT`).
+    /// SD-04 whole: save, then rate each destination country. The returned hash and the decisions
+    /// go to the journal (`COMPLIANCE_GEPRUEFT`).
     pub fn pruefen_und_speichern(
         &self,
         u: &Umschlag,
@@ -317,7 +315,7 @@ impl Cradipa {
         Ok((hash, v))
     }
 
-    /// SD-07: öffentliche Projektion für `ppc-sitegen`.
+    /// SD-07: Public projection for `ppc-sitegen`.
     pub fn pass(&self, g: &str, land: &str, sprache: &str) -> Result<Pass, Fehler> {
         let pfad = format!(
             "/api/v1/public/passport/{}?country={}&lang={}",
@@ -332,37 +330,36 @@ impl Cradipa {
         Ok(p)
     }
 
-    /// SD-05: Leerraum am Packplatz (2 s Zeitgrenze).
+    /// SD-05: Empty space at the packing place (2 s time limit).
     pub fn ppwr_bewerten(&self, a: &PpwrAnfrage) -> Result<PpwrBewertung, Fehler> {
         let b = Self::json_koerper(a)?;
         Self::json(&self.anfrage(true, "POST", "/api/v1/ppwr/assess", &b, None)?)
     }
 
-    /// SD-05: EPR-Buchung je Sendung und Material; `schluessel` z. B.
+    /// SD-05: EPR booking per consignment and material; `schluessel` z. B.
     /// `<Sendungsnummer>:<Materialcode>`.
     ///
-    /// **Ohne Wiederholung**, solange CRADiPa `Idempotency-Key` nicht
-    /// auswertet (Befund CR-08): eine Wiederholung nach einer verlorenen
-    /// Antwort würde die Masse doppelt zählen. Bei Ausfall markiert der Shop
-    /// die Sendung zur Nachbuchung.
+    /// **Without repetition**, as long as CRADiPa `Idempotency-Key` not evaluated (referred to
+    /// CR-08): a repetition after a lost answer would double the mass. In case of failure, the shop
+    /// marks the shipment for subsequent booking.
     pub fn epr_buchen(&self, e: &EprBuchung, schluessel: &str) -> Result<(), Fehler> {
         let b = Self::json_koerper(e)?;
         self.anfrage_mit(false, 0, "POST", "/api/v1/epr/record", &b, Some(schluessel))?;
         Ok(())
     }
 
-    /// SD-05: Summe je Zeitraum (`JJJJ-MM`).
+    /// SD-05: Total per period (`JJJJ-MM`).
     pub fn epr_summe(&self, periode: &str) -> Result<EprSumme, Fehler> {
         let pfad = format!("/api/v1/epr/summary?period={}", abfragewert(periode)?);
         Self::json(&self.anfrage(false, "GET", &pfad, b"", None)?)
     }
 
-    /// SD-06: Abgleich aller Produkte mit den Feeds.
+    /// SD-06: Matching all products with the feeds.
     pub fn monitoring_scan(&self) -> Result<serde_json::Value, Fehler> {
         Self::json(&self.anfrage(false, "GET", "/api/v1/monitoring/scan", b"", None)?)
     }
 
-    /// SD-06: ENISA-Meldungsentwurf; abgeschickt wird nur durch Wolfgang (Stufe 3).
+    /// SD-06: ENISA draft message; sent only by Wolfgang (level 3).
     pub fn enisa_entwurf(&self, a: &EnisaAnfrage) -> Result<serde_json::Value, Fehler> {
         gtin(&a.gtin)?;
         let b = Self::json_koerper(a)?;

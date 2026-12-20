@@ -1,22 +1,22 @@
-//! Uhr für alle Dienste von PPCShop.
+// Co-author: OpenAI Codex
+//! Clock for all services of PPCShop.
 //!
-//! ShopPlan ADR-16: Testuhr und Testdoppel gehören zur Architektur, sonst sind
-//! Fristen (Rücktritt, Mahnstufen, Vertragslaufzeiten …) nicht prüfbar.
-//! Jede Stelle, die "jetzt" braucht, bekommt eine [`Uhr`] übergeben und ruft
-//! nie selbst `Timestamp::now()` auf.
+//! ShopPlan ADR-16: Test clock and test doubles are part of the architecture, otherwise deadlines
+//! (return, reminder stages, contract terms ...) are not verifiable. Each job that needs "now" gets
+//! a [`Uhr`] and never calls himself `Timestamp::now()` The
 //!
-//! Die [`TestUhr`] läuft wie die Simulatoren in ShopTest nur **vorwärts**.
+//! Die [`TestUhr`] runs like the simulators in ShopTest only **forward**.
 
 use std::sync::Mutex;
 
 use jiff::{SignedDuration, Timestamp};
 
-/// Quelle der aktuellen Zeit (UTC, auf Mikrosekunden abgeschnitten wie PostgreSQL).
+/// Source of current time (UTC, cut to microseconds like PostgreSQL).
 pub trait Uhr: Send + Sync {
     fn jetzt(&self) -> Timestamp;
 }
 
-/// Echte Zeit des Servers (NTS-synchronisiert über chrony).
+/// Real time of the server (NTS synchronized via chrony).
 #[derive(Debug, Default, Clone, Copy)]
 pub struct SystemUhr;
 
@@ -26,13 +26,13 @@ impl Uhr for SystemUhr {
     }
 }
 
-/// Fest stehende Uhr für Tests, nur vorwärts verstellbar.
+/// Fixed watch for tests, only adjustable forward.
 #[derive(Debug)]
 pub struct TestUhr {
     zeit: Mutex<Timestamp>,
 }
 
-/// Fehler beim Verstellen der Testuhr.
+/// Error adjusting the test clock.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Rueckwaerts {
     pub jetzt: Timestamp,
@@ -61,7 +61,7 @@ impl TestUhr {
         }
     }
 
-    /// Stellt die Uhr um `dauer` vor. Negative Dauer wird abgelehnt.
+    /// Turn the clock around `dauer` The Negative duration is rejected.
     pub fn vorstellen(&self, dauer: SignedDuration) -> Result<Timestamp, Rueckwaerts> {
         let jetzt = self.jetzt();
         let neu = jetzt.checked_add(dauer).map_err(|_| Rueckwaerts {
@@ -71,7 +71,7 @@ impl TestUhr {
         self.setzen(neu)
     }
 
-    /// Setzt die Uhr auf einen Zeitpunkt, der nicht vor dem aktuellen liegt.
+    /// Set the clock to a time that is not before the current one.
     pub fn setzen(&self, zeit: Timestamp) -> Result<Timestamp, Rueckwaerts> {
         let mut z = self.zeit.lock().unwrap_or_else(|e| e.into_inner());
         if zeit < *z {
@@ -91,7 +91,7 @@ impl Uhr for TestUhr {
     }
 }
 
-/// Schneidet auf ganze Mikrosekunden ab (Auflösung von `timestamptz`).
+/// Cuts off on whole microseconds (resolution of `timestamptz`).
 pub fn auf_mikrosekunden(t: Timestamp) -> Timestamp {
     Timestamp::from_microsecond(t.as_microsecond()).unwrap_or(t)
 }

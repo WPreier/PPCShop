@@ -1,17 +1,17 @@
+// Co-author: OpenAI Codex
 //! WORM-Ablage (ShopPlan Kap. 06 Ebene 3, Kap. 40 D4, O-09).
 //!
-//! Siegel, Zeitstempel und später Belege werden in einen Objektspeicher mit
-//! **Object Lock im Compliance-Modus** gelegt: Bis zum Ablauf der Frist kann
-//! niemand, auch nicht der Inhaber des Speichers, das Objekt löschen oder die
-//! Frist verkürzen. Gesprochen wird die S3-Schnittstelle (AWS Signature
-//! Version 4), die eigene Objektspeicher (Zwischenlösung O-09 auf den externen
-//! Servern) und spätere Anbieter gleichermaßen verstehen.
+//! Seals, timestamps and later receipts are stored in an object memory with
+//! **Object Lock in Compliance Mode** laid: No one, even the owner of the memory, can delete the
+//! object or shorten the period until the expiry of the period. Spoken is the S3 interface (AWS
+//! Signature Version 4), the own object memory (intermediate solution O-09 on external servers) and
+//! later providers equally understand.
 //!
-//! Regeln des Clients:
-//! * Nie überschreiben: Vor dem Ablegen fragt `HEAD`, ob es den Schlüssel gibt.
-//!   Gleicher Inhalt → nichts zu tun (wiederholbar); anderer Inhalt → Fehler.
-//! * Jede Ablage trägt `x-amz-checksum-sha256`, der Speicher prüft den Inhalt.
-//! * Nach der Ablage wird mit `HEAD` geprüft, dass Modus und Frist gesetzt sind.
+//! Client rules:
+//! * Never overwrite: Before dropping asks `HEAD`Whether there's a key.
+//!   Same content → nothing to do (repeatable); other content → error.
+//! * Each shelf shall bear: `x-amz-checksum-sha256`, the memory checks the content.
+//! * After the storage, the `HEAD` verified that the mode and time limit are set.
 
 use hmac::{Hmac, Mac};
 use ppc_netz::ureq::Agent;
@@ -19,7 +19,7 @@ use sha2::{Digest, Sha256};
 
 type HmacSha256 = Hmac<Sha256>;
 
-/// Fehler mit Text.
+/// Error with text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WormFehler(pub String);
 
@@ -57,27 +57,28 @@ impl std::fmt::Debug for Zugang {
     }
 }
 
-/// Zustand eines abgelegten Objekts.
+/// State of a stored object.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Objekt {
     pub schluessel: String,
     pub version: Option<String>,
-    /// SHA-256 des Inhalts (hex), aus `x-amz-meta-ppc-sha256`.
+    /// SHA-256 of the content (hex), from `x-amz-meta-ppc-sha256`.
     pub sha256: String,
-    /// `COMPLIANCE` erwartet.
+    /// `COMPLIANCE` The
     pub modus: String,
-    /// Aufbewahrung bis (RFC 3339).
+    /// Storage up to (RFC 3339).
     pub bis: String,
-    /// `true`, wenn diese Ablage das Objekt neu angelegt hat.
+    /// `true`If this storage has re-created the object.
     pub neu: bool,
 }
 
-/// Frist „bis Ende des siebenten Folgejahres“ (Kap. 06): 1. Jänner des achten Folgejahres, 00:00 UTC.
+/// Date of the deadline ‘to the end of the seventh year following (Ch. 06): 1. January of the
+/// eighth following year, 00:00 UTC.
 pub fn frist_bis(jahr: i16) -> String {
     format!("{:04}-01-01T00:00:00Z", jahr + 8)
 }
 
-/// Kodiert einen Pfadteil nach SigV4 (alles außer A-Z a-z 0-9 - _ . ~ und `/`).
+/// Encodes a path part to SigV4 (all except A-Z a-z 0-9 - _ . ~ and `/`).
 fn uri_kodieren(s: &str) -> String {
     let mut o = String::new();
     for b in s.bytes() {
@@ -91,7 +92,7 @@ fn uri_kodieren(s: &str) -> String {
 }
 
 fn hmac(schluessel: &[u8], daten: &str) -> Vec<u8> {
-    // HMAC nimmt Schlüssel jeder Länge an.
+    // HMAC accepts keys of any length.
     let mut m = <HmacSha256 as Mac>::new_from_slice(schluessel).unwrap_or_else(|_| {
         <HmacSha256 as Mac>::new_from_slice(&[0]).unwrap_or_else(|_| unreachable!())
     });
@@ -99,8 +100,8 @@ fn hmac(schluessel: &[u8], daten: &str) -> Vec<u8> {
     m.finalize().into_bytes().to_vec()
 }
 
-/// Signatur nach AWS Signature Version 4. `kopf` enthält alle zu signierenden
-/// Köpfe (Kleinbuchstaben), mindestens `host`, `x-amz-date`, `x-amz-content-sha256`.
+/// Signature according to AWS Signature Version 4. `kopf` contains all heads to be signed (small
+/// letters), at least `host`, `x-amz-date`, `x-amz-content-sha256`.
 pub fn sigv4(
     z: &Zugang,
     methode: &str,
@@ -236,7 +237,7 @@ fn objekt_aus(schluessel: &str, a: &Antwort, neu: bool) -> Objekt {
     }
 }
 
-/// Zustand eines Objekts (`HEAD`); `None`, wenn es nicht existiert.
+/// State of an object (`HEAD`); `None`If it doesn't exist.
 pub fn zustand(
     agent: &Agent,
     z: &Zugang,
@@ -307,7 +308,7 @@ pub fn ablegen(
     Ok(o)
 }
 
-/// Liest ein Objekt und prüft den Inhalt gegen den abgelegten Hash.
+/// Read an object and check the content against the hash.
 pub fn lesen(
     agent: &Agent,
     z: &Zugang,

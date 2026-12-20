@@ -1,11 +1,10 @@
-// Co-Autor: OpenAI Codex
-//! `ppc-ledger` siegelt das Journal (ShopPlan Kap. 06, O-79). Er schreibt selbst
-//! keine Ereignisse; das tut `journal.buchen()` in der Transaktion von ppc-core.
+// Co-author: OpenAI Codex
+//! `ppc-ledger` The Journal is closed (ShopPlan, chap. 06, O-79). He does not write events himself;
+//! he does `journal.buchen()` in the transaction of ppc-core.
 //!
-//! Ablauf `siegeln`: offenen Bereich bestimmen (seit dem letzten Siegel), Merkle-
-//! Wurzel über die Beleg-Hashes bilden, vom Signierdienst signieren lassen
-//! (prüft den Anschluss selbst noch einmal), über `journal.siegel_ablegen()`
-//! ablegen und als Datei `siegel-NNNNNN.json` für die Veröffentlichung schreiben.
+//! Procedure `siegeln`: determine open area (since the last seal), form Merkle root over the
+//! document hashes, sign by the signing service (checks the connection itself again), over
+//! `journal.siegel_ablegen()` file `siegel-NNNNNN.json` for publication.
 //!
 //! Ablauf `veroeffentlicht`: nachdem die Siegeldatei im Repository
 //! `ppcshop-siegel` (bzw. im WORM-Speicher) liegt, bucht ppc-ledger
@@ -13,16 +12,15 @@
 //! die Zeile in `journal.export` ab. Die Antrags-UUID hängt nur von Siegel,
 //! Art und Ziel ab: ein zweiter Lauf bucht nichts doppelt.
 //!
-//! Ablauf `zeitstempeln`: für jedes Siegel ohne Zeitstempel einen
-//! qualifizierten Zeitstempel (RFC 3161) über den Siegel-Hash holen, prüfen,
-//! in `journal.zeitstempel` ablegen und als `siegel-NNNNNN.tsr` schreiben.
+//! Procedure `zeitstempeln`: for each seal without time stamp, fetch a qualified time stamp (RFC
+//! 3161) via the seal hash, check, in `journal.zeitstempel` and as `siegel-NNNNNN.tsr` The
 //!
 //! Ablauf `worm_ablegen`: Siegeldatei und Zeitstempel mit Compliance-Sperre
 //! bis Ende des siebenten Folgejahres in den WORM-Speicher legen und
 //! SIEGEL_VEROEFFENTLICHT (Art `worm`) buchen.
 //!
-//! Der Signierdienst läuft auf der Signier-VM ([`ppc_signer::client::Entfernt`])
-//! oder für Tests und den Übergang im selben Prozess ([`ppc_signer::Signierer`]).
+//! The signing service is running on the signing VM ([`ppc_signer::client::Entfernt`]) or for tests
+//! and transition in the same process ([`ppc_signer::Signierer`]).
 
 pub mod seals;
 pub mod seite;
@@ -37,7 +35,7 @@ use ppc_signer::SiegelSignieren;
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-/// Siegelt den offenen Bereich. `None`, wenn seit dem letzten Siegel nichts gebucht wurde.
+/// Seal the open area. `None`If nothing has been booked since the last seal.
 pub fn siegeln(
     c: &mut Client,
     signierer: &dyn SiegelSignieren,
@@ -62,12 +60,12 @@ pub fn siegeln(
 /// Namensraum der Antrags-UUIDs für SIEGEL_VEROEFFENTLICHT (UUID v5).
 const NAMENSRAUM: Uuid = Uuid::from_u128(0x5050_4353_4945_4745_4c56_4552_4f45_4646);
 
-/// Ergebnis von [`veroeffentlicht`].
+/// Result of [`veroeffentlicht`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Veroeffentlichung {
     pub event_id: Uuid,
     pub seq: i64,
-    /// `false`, wenn genau diese Veröffentlichung schon gebucht war.
+    /// `false`If this is exactly the same publication that was already booked.
     pub neu: bool,
 }
 
@@ -96,7 +94,7 @@ pub fn veroeffentlicht(
         return Err(format!("Siegel {nr} gibt es nicht"));
     };
     let (von, bis, koerper_hash): (i64, i64, Vec<u8>) = (z.get(0), z.get(1), z.get(2));
-    // Die Datei muss genau das abgelegte Siegel enthalten.
+    // The file must contain exactly the stored seal.
     let s: Siegel = serde_json::from_slice(datei).map_err(|e| format!("Siegeldatei: {e}"))?;
     let h = s.siegel.hash().map_err(|e| e.to_string())?;
     if s.siegel.nr != nr || h.as_slice() != koerper_hash.as_slice() {
@@ -156,7 +154,7 @@ fn fehler(e: &ppc_db::postgres::Error) -> String {
         .unwrap_or_else(|| e.to_string())
 }
 
-/// Schreibt `siegel-NNNNNN.json` (Quelle für `/siegel/` und das Repository `ppcshop-siegel`).
+/// Writes `siegel-NNNNNN.json` Source for `/siegel/` and the repository `ppcshop-siegel`).
 pub fn veroeffentlichen(s: &Siegel, ordner: &Path) -> Result<(), String> {
     std::fs::create_dir_all(ordner).map_err(|e| e.to_string())?;
     let text = serde_json::to_string_pretty(s).map_err(|e| e.to_string())?;
@@ -172,12 +170,12 @@ fn zeit_text(t: jiff::Timestamp) -> String {
     format!("{}.{us:06}Z", t.strftime("%Y-%m-%dT%H:%M:%S"))
 }
 
-/// Holt Zeitstempel über einen Siegel-Hash (Anbieter oder Test).
+/// Gets time stamps over a seal hash (provider or test).
 pub trait Stempler {
     fn stempeln(&self, hash: &[u8; 32]) -> Result<ppc_zeitstempel::Zeitstempel, String>;
 }
 
-/// Zeitstempeldienst über HTTP(S) (RFC 3161).
+/// Time stamp service via HTTP(S) (RFC 3161).
 #[derive(Debug)]
 pub struct TsaDienst {
     pub url: String,
@@ -195,9 +193,9 @@ fn tsr_datei(nr: i64) -> String {
     format!("siegel-{nr:06}.tsr")
 }
 
-/// Holt für jedes Siegel ohne Zeitstempel einen, legt ihn ab und schreibt
-/// `siegel-NNNNNN.tsr` nach `aus`. Gibt die Nummern der gestempelten Siegel zurück.
-/// Ein Fehler beim Anbieter bricht ab; die übrigen Siegel holt der nächste Lauf nach.
+/// Get one for each seal without time stamp, drop it off and write `siegel-NNNNNN.tsr` after `aus`.
+/// Returns the number of the stamped seals. A fault with the provider breaks off; the remaining
+/// seals catch up with the next run.
 pub fn zeitstempeln(
     c: &mut Client,
     stempler: &dyn Stempler,
@@ -243,7 +241,7 @@ pub fn zeitstempeln(
     Ok(fertig)
 }
 
-/// Schreibt alle abgelegten Zeitstempel als `siegel-NNNNNN.tsr` (holt fehlende Dateien nach).
+/// Writes all stored timestamps as `siegel-NNNNNN.tsr` (retrieves missing files).
 pub fn zeitstempel_export(c: &mut Client, aus: &Path) -> Result<usize, String> {
     std::fs::create_dir_all(aus).map_err(|e| e.to_string())?;
     let z = c

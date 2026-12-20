@@ -1,9 +1,9 @@
-//! Kleiner XML-Schreiber für die E-Rechnungen: eingerückt, UTF-8, sicher
-//! maskiert. Bewusst ohne Bibliothek: die drei Formate brauchen nur Elemente,
-//! Attribute und Text.
+// Co-author: OpenAI Codex
+//! Small XML writer for the e-invoices: indented, UTF-8, securely masked. Conscious of the library:
+//! the three formats only need elements, attributes and text.
 
-/// Maskiert Text und Attributwerte. Steuerzeichen außer Tab, LF und CR sind in
-/// XML 1.0 verboten und werden entfernt.
+/// Mask text and attribute values. Control characters except tab, LF and CR are forbidden in XML
+/// 1.0 and are removed.
 pub fn maskieren(s: &str) -> String {
     let mut o = String::with_capacity(s.len());
     for c in s.chars() {
@@ -54,7 +54,7 @@ impl Xml {
         }
     }
 
-    /// Öffnet ein Element mit Kindern.
+    /// Opens an element with children.
     pub fn auf(&mut self, tag: &str, attr: &[(&str, &str)]) -> &mut Self {
         self.kopf(tag, attr);
         self.s.push_str(">\n");
@@ -62,7 +62,7 @@ impl Xml {
         self
     }
 
-    /// Schließt das zuletzt geöffnete Element.
+    /// Closes the last element opened.
     pub fn zu(&mut self) -> &mut Self {
         if let Some(tag) = self.offen.pop() {
             self.einruecken();
@@ -73,7 +73,7 @@ impl Xml {
         self
     }
 
-    /// Element mit Text.
+    /// Element with text.
     pub fn text(&mut self, tag: &str, attr: &[(&str, &str)], text: &str) -> &mut Self {
         self.kopf(tag, attr);
         self.s.push('>');
@@ -84,7 +84,7 @@ impl Xml {
         self
     }
 
-    /// Element mit Text, nur wenn der Text nicht leer ist.
+    /// Element with text, only if the text is not empty.
     pub fn text_wenn(&mut self, tag: &str, text: Option<&str>) -> &mut Self {
         if let Some(t) = text.filter(|t| !t.trim().is_empty()) {
             self.text(tag, &[], t);
@@ -92,7 +92,7 @@ impl Xml {
         self
     }
 
-    /// Leeres Element.
+    /// Empty element.
     pub fn leer(&mut self, tag: &str) -> &mut Self {
         self.kopf(tag, &[]);
         self.s.push_str("/>\n");

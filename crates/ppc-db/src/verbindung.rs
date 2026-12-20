@@ -1,13 +1,12 @@
-// Co-Autor: OpenAI Codex
-//! Verbindung zur Datenbank mit TLS 1.3 und hybridem Schlüsselaustausch.
+// Co-author: OpenAI Codex
+//! Connection to the TLS 1.3 database and hybrid key exchange.
 //!
-//! ShopPlan ADR-30 und Kap. 14: zuerst immer das Stärkste (X25519MLKEM768).
-//! Ein klassischer Rückfall (X25519, P-256) ist nur erlaubt, wenn er
-//! ausdrücklich eingeschaltet ist, und wird gezählt ([`rueckfaelle`]).
-//! Die Kerndienste sprechen nie ohne TLS mit der Datenbank.
+//! ShopPlan ADR-30 and chap. 14: always the strongest (X25519MLKEM768). A classic relapse (X25519,
+//! P-256) is only allowed if it is explicitly switched on and is counted ([`rueckfaelle`]). The
+//! core services never speak to the database without TLS.
 //!
-//! Server weisen sich mit Let's-Encrypt-Zertifikaten aus (keine eigene PKI,
-//! ADR-15); für Tests kann eine eigene Test-CA angegeben werden.
+//! Servers are provided with Let's Encrypt certificates (no own PKI, ADR-15); for tests, a test CA
+//! can be specified.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -32,27 +31,27 @@ fn begrenzen(cfg: &mut Config) {
 
 static RUECKFAELLE: AtomicU64 = AtomicU64::new(0);
 
-/// Zahl der Verbindungen, die seit dem Start nur klassisch zustande kamen.
-/// Wird von `ppc-probe` und der Überwachung als Messwert gelesen.
+/// Number of connections that have only been established classically since the launch. If the
+/// `ppc-probe` and the monitoring read as measured value.
 pub fn rueckfaelle() -> u64 {
     RUECKFAELLE.load(Ordering::Relaxed)
 }
 
-/// Ausgehandelter Schlüsselaustausch.
+/// Negotiated key exchange.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Schluesselaustausch {
-    /// X25519MLKEM768 (hybrid, Post-Quanten).
+    /// X25519MLKEM768 (hybrid, post-quantum).
     Hybrid,
-    /// Nur klassisch (X25519 oder P-256): gezählter Rückfall.
+    /// Only classic (X25519 or P-256): counted relapse.
     Klassisch,
 }
 
-/// Wem der Client vertraut und ob ein Rückfall erlaubt ist.
+/// Who the client trusts and whether a relapse is allowed.
 #[derive(Debug, Clone)]
 pub struct TlsEinstellung {
     /// Vertrauenswürdige Wurzelzertifikate (PEM). Leer = keine Verbindung.
     pub wurzeln_pem: Vec<u8>,
-    /// Klassischen Schlüsselaustausch zulassen, wenn der Server kein ML-KEM kann.
+    /// Allow classic key exchange if the server cannot use ML-KEM.
     pub rueckfall_erlaubt: bool,
 }
 
@@ -61,7 +60,7 @@ pub enum VerbindungsFehler {
     Adresse(String),
     Zertifikate(String),
     Tls(rustls::Error),
-    /// Auch mit Rückfall (falls erlaubt) keine Verbindung.
+    /// Also with relapse (if allowed) no connection.
     Datenbank(postgres::Error),
 }
 
@@ -78,8 +77,8 @@ impl std::fmt::Display for VerbindungsFehler {
 
 impl std::error::Error for VerbindungsFehler {}
 
-/// Verbindet mit TLS 1.3. Versucht zuerst nur X25519MLKEM768; scheitert das
-/// und ist der Rückfall erlaubt, wird klassisch verbunden und gezählt.
+/// Connected to TLS 1.3. Try X25519MLKEM768 first; if this fails and the relapse is allowed, it is
+/// classically connected and counted.
 pub fn verbinden(
     adresse: &str,
     tls: &TlsEinstellung,
@@ -137,10 +136,9 @@ fn client_config(
         .with_no_client_auth())
 }
 
-/// Verbindet nach den Umgebungsvariablen der Dienste:
-/// `PPC_DATABASE_CA` (Wurzelzertifikate, PEM) schaltet TLS ein,
-/// `PPC_DATABASE_TLS_RUECKFALL=1` erlaubt den gezählten klassischen Rückfall.
-/// Ohne TLS nur über lokale Unix-Sockets.
+/// Connected according to the environment variables of the services: `PPC_DATABASE_CA` (root
+/// certificates, PEM) turns on TLS, `PPC_DATABASE_TLS_RUECKFALL=1` allows the counted classic
+/// relapse. Without TLS, only via local Unix sockets.
 pub fn verbinden_aus_umgebung(url: &str) -> Result<Client, String> {
     if let Ok(pfad) = std::env::var("PPC_DATABASE_CA") {
         let wurzeln_pem = std::fs::read(&pfad).map_err(|e| format!("{pfad}: {e}"))?;

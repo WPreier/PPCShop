@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Co-Autor: OpenAI Codex
-# Datenbanktests gegen eine frische, temporäre PostgreSQL-Instanz.
+# Co-author: OpenAI Codex
+# Database tests against a fresh, temporary PostgreSQL instance.
 #
-# Ist PPC_TEST_DATABASE_URL schon gesetzt (z. B. Dienst in der CI), wird diese
-# Instanz genommen. Sonst legt das Skript mit initdb eine Wegwerf-Instanz an
-# (nur Unix-Socket, kein TCP), führt die Tests aus und löscht sie wieder.
-# Unabhängig von GitHub (ShopPlan ADR-26): läuft auf jedem Linux mit PostgreSQL ab 16.
+# PPC_TEST_DATABASE_URL is already set (e.g. B. The CI service) is taken from this instance.
+# Otherwise, the script with initdb creates a throw-away instance (only Unix socket, not TCP),
+# executes the tests and deletes them again. Independent of GitHub (ShopPlan ADR-26): runs on every
+# Linux with PostgreSQL from 16.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,7 +17,7 @@ if [[ -z "${PPC_TEST_DATABASE_URL:-}" ]]; then
   TMP="$(mktemp -d)"
   LAEUFER=()
   if [[ "$(id -u)" == 0 ]]; then
-    # initdb verweigert root; als nobody ausführen.
+    # initdb denied root; as nobody run.
     chown -R nobody "$TMP"
     LAEUFER=(runuser -u nobody --)
   fi
@@ -41,7 +41,7 @@ if [[ -z "${PPC_TEST_DATABASE_URL:-}" ]]; then
   export PPC_TEST_TLS_URL="host=localhost port=$PORT user=postgres dbname=postgres"
   export PPC_TEST_TLS_CA="$TMP/tls/ca.pem"
   export PPC_TEST_TLS_FREMD_CA="$TMP/tls/fremd-ca.pem"
-  # PostgreSQL vor 18 kennt nur eine Kurve (ssl_ecdh_curve): kein ML-KEM möglich.
+  # PostgreSQL before 18 knows only one curve (ssl_ecdh_curve): no ML-KEM possible.
   export PPC_TEST_TLS_ERWARTET="${PPC_TEST_TLS_ERWARTET:-klassisch}"
 fi
 
@@ -52,22 +52,22 @@ cargo test --locked -p ppc-lager --test lager_db -- --test-threads=4 "$@"
 cargo test --locked -p ppc-docgen --test belege_db -- --test-threads=4 "$@"
 cargo test --locked -p ppc-admin --test admin_db -- --test-threads=4 "$@"
 
-# Rauchtest der Programme (nur mit der Wegwerf-Instanz über den Unix-Socket):
-# ppc-core migrieren → buchen → journal-export → ppc-verify kette → siegeln → ppc-verify siegel.
+# Smoke test of the programs (only with the disposable instance over the Unix socket): migrate
+# ppc-core → book → journal-export → ppc-verify chain → seal → ppc-verify seal.
 if [[ -n "${TMP:-}" ]]; then
   "${LAEUFER[@]}" "$PGBIN/createdb" -h "$TMP" -p "$PORT" -U postgres ppc_rauch
   export PPC_DATABASE_URL="host=$TMP port=$PORT user=postgres dbname=ppc_rauch"
   cargo run --locked -q -p ppc-core -- migrieren
   cargo run --locked -q -p ppc-core -- migrieren | grep -q "angewendet \[\]"
-  # Erstzugang der Admin-API über die Konsole (ppc-admin einrichten), zweiter Aufruf
-  # ohne Passkey nimmt dasselbe Konto (neuer Code).
+  # First access to the admin API via the console (set up ppc-admin), second call without passkey
+  # takes the same account (new code).
   cargo run --locked -q -p ppc-admin -- einrichten wolfgang "Rauchtest" | grep -q "Einrichtungscode"
   cargo run --locked -q -p ppc-admin -- --version
   psql -h "$TMP" -p "$PORT" -U postgres -d ppc_rauch -q -v ON_ERROR_STOP=1 -c \
     "SET ROLE ppc_core; SELECT * FROM journal.buchen(gen_random_uuid(), 'KUNDE_ANGELEGT', 1::smallint, current_date, 'rauchtest', convert_to('{\"kunde\":\"K-1\"}', 'UTF8'));" >/dev/null
   cargo run --locked -q -p ppc-core -- journal-export > "$TMP/journal.jsonl"
   cargo run --locked -q -p ppc-verify -- kette "$TMP/journal.jsonl"
-  # Siegel: Schlüssel erzeugen, siegeln, ohne Shop prüfen (JOU-05).
+  # Seal: Create key, seal, check without shop (JOU-05).
   cargo run --locked -q -p ppc-signer -- schluessel-erzeugen journal-rauch journal "$TMP/schluessel"
   PPC_SIGNER_SCHLUESSEL="$TMP/schluessel/journal-rauch.geheim.json" PPC_SIGNER_ZUSTAND="$TMP/signer" \
     cargo run --locked -q -p ppc-ledger -- siegeln "$TMP/siegel"
@@ -96,7 +96,7 @@ if [[ -n "${TMP:-}" ]]; then
   cargo run --locked -q -p ppc-core -- journal-export > "$TMP/journal.jsonl"
   cargo run --locked -q -p ppc-verify -- siegel "$TMP/siegel-repo/siegel" "$TMP/journal.jsonl" \
     "$TMP/schluessel/journal-rauch.oeffentlich.json"
-  # Preisliste (A-25): ppc-feed liest ein (0 = übernommen, 3 = verworfen), ppc-core rechnet.
+  # Pricelist (A-25): ppc-feed reads (0 = taken over, 3 = discarded), ppc-core calculates.
   psql -h "$TMP" -p "$PORT" -U postgres -d ppc_rauch -q -v ON_ERROR_STOP=1 -c \
     "INSERT INTO einkauf.lieferant (id, name, format) VALUES ('rauch', 'Rauchtest',
        '{\"spalten\": {\"haendlernummer\": \"Nr\", \"ek_netto\": \"EK\", \"bestand\": \"Lager\"}}')"

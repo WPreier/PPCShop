@@ -1,12 +1,12 @@
-//! Siegel des Journals, Format Version 1 (ShopPlan Kap. 06 Ebene 3, Kap. 40).
+// Co-author: OpenAI Codex
+//! Seal of the Journal, format version 1 (ShopPlan chapter 06 level 3, chapter 40).
 //!
-//! Ein Siegel hält einen lückenlosen Ereignisbereich fest: erste und letzte
-//! `seq`, den Hash des letzten Ereignisses, die Merkle-Wurzel über die
-//! Beleg-Hashes des Bereichs (RFC 9162) und den Hash des vorigen Siegels.
-//! Es enthält nur Hashes, keine Geschäftsdaten, und darf veröffentlicht werden.
+//! A seal holds a complete event range: first and last `seq`, the hash of the last event, the
+//! Merkle root over the document hashes of the area (RFC 9162) and the hash of the previous seal.
+//! It contains only hashes, no business data, and may be published.
 //!
-//! Signiert wird mit **Ed25519 und ML-DSA-65**; ein Siegel gilt nur, wenn
-//! **beide** Signaturen gültig sind (ADR-14). Signierte Bytes:
+//! Signed with **Ed25519 and ML-DSA-65**; a seal shall apply only if:
+//! **both** Signatures are valid (ADR-14). Signed bytes:
 //!
 //! ```text
 //! "PPC-SIEGEL" 0x00 0x01 ‖ kanonisches JSON des Siegelkörpers (RFC 8785)
@@ -22,40 +22,40 @@ pub mod schluessel;
 
 pub use schluessel::{OeffentlicheSchluessel, Schluesselpaar, Zweck};
 
-/// Domänentrenner und Formatversion vor dem Siegelkörper.
+/// Domain separator and format version in front of the seal body.
 pub const DOMAENE: &[u8] = b"PPC-SIEGEL\x00\x01";
-/// Länge einer ML-DSA-65-Signatur (FIPS 204).
+/// Length of a ML-DSA-65 signature (FIPS 204).
 pub const ML_DSA_65_SIGNATUR_LAENGE: usize = 3309;
 
-/// Der signierte Inhalt eines Siegels.
+/// The signed content of a seal.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Siegelkoerper {
-    /// Immer "PPC-SIEGEL".
+    /// Always "PPC-SIEGEL".
     pub art: String,
-    /// Formatversion, hier 1.
+    /// Format version, here 1.
     pub version: u8,
-    /// Fortlaufende Siegelnummer ab 1.
+    /// Continuous seal number from 1.
     pub nr: u64,
     pub von_seq: u64,
     pub bis_seq: u64,
-    /// Hash des Ereignisses `bis_seq` (Hex).
+    /// Hash of the event `bis_seq` (Hex).
     pub letzter_hash: String,
-    /// Merkle-Wurzel über alle Beleg-Hashes des Bereichs (Hex, RFC 9162).
+    /// Merkle root over all document hashes of the range (Hex, RFC 9162).
     pub merkle_wurzel: String,
     pub anzahl_belege: u64,
-    /// Zeitpunkt der Erstellung (RFC 3339, UTC).
+    /// Time of creation (RFC 3339, UTC).
     pub erstellt: String,
-    /// SHA-256 der signierten Bytes des vorigen Siegels (Hex); bei nr 1 Nullen.
+    /// SHA-256 of the signed bytes of the previous seal (Hex); at nr 1 zeros.
     pub vorgaenger: String,
     /// Kennung des Schlüsselpaars, z. B. "journal-2027-1".
     pub schluessel: String,
 }
 
-/// Ein Siegel mit beiden Signaturen, so wie es veröffentlicht wird.
+/// A seal with both signatures, as it is published.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Siegel {
     pub siegel: Siegelkoerper,
-    /// Ed25519-Signatur (Hex, 64 Bytes).
+    /// Ed25519 signature (Hex, 64 bytes).
     pub ed25519: String,
     /// ML-DSA-65-Signatur (Hex, 3309 Bytes).
     pub ml_dsa_65: String,
@@ -88,7 +88,7 @@ impl std::fmt::Display for SiegelFehler {
 impl std::error::Error for SiegelFehler {}
 
 impl Siegelkoerper {
-    /// Die zu signierenden Bytes.
+    /// The bytes to be signed.
     pub fn signierbytes(&self) -> Result<Vec<u8>, SiegelFehler> {
         if self.art != "PPC-SIEGEL" || self.version != 1 {
             return Err(SiegelFehler::Format("art/version".into()));
@@ -102,13 +102,13 @@ impl Siegelkoerper {
         Ok(b)
     }
 
-    /// SHA-256 der signierten Bytes; steht im nächsten Siegel als `vorgaenger`.
+    /// SHA-256 of the signed bytes; is in the next seal as `vorgaenger`.
     pub fn hash(&self) -> Result<[u8; 32], SiegelFehler> {
         Ok(Sha256::digest(self.signierbytes()?).into())
     }
 }
 
-/// Signiert einen Siegelkörper mit beiden Schlüsseln.
+/// Sign a seal body with both keys.
 pub fn signieren(koerper: &Siegelkoerper, paar: &Schluesselpaar) -> Result<Siegel, SiegelFehler> {
     if koerper.schluessel != paar.id {
         return Err(SiegelFehler::FalscherSchluessel {
@@ -125,7 +125,7 @@ pub fn signieren(koerper: &Siegelkoerper, paar: &Schluesselpaar) -> Result<Siege
     })
 }
 
-/// Prüft beide Signaturen gegen die öffentlichen Schlüssel.
+/// Check both signatures against the public keys.
 pub fn pruefen(s: &Siegel, oeffentlich: &OeffentlicheSchluessel) -> Result<(), SiegelFehler> {
     if s.siegel.schluessel != oeffentlich.id {
         return Err(SiegelFehler::FalscherSchluessel {
@@ -146,7 +146,7 @@ pub fn pruefen(s: &Siegel, oeffentlich: &OeffentlicheSchluessel) -> Result<(), S
     Ok(())
 }
 
-// Nur damit die Signier-Algorithmen an einer Stelle stehen.
+// Just so the signing algorithms are in one place.
 pub(crate) fn ml_dsa_paar(seed: &[u8]) -> Result<signature::PqdsaKeyPair, String> {
     signature::PqdsaKeyPair::from_seed(&ML_DSA_65_SIGNING, seed).map_err(|e| e.to_string())
 }
@@ -197,7 +197,7 @@ mod tests {
         falsch.siegel.bis_seq = 21;
         assert_eq!(pruefen(&falsch, &oeff), Err(SiegelFehler::Ed25519));
 
-        // Nur ML-DSA kaputt: Ed25519 allein reicht nicht.
+        // Only ML-DSA broken: Ed25519 alone is not enough.
         let mut nur_ed = s.clone();
         let mut ml = hex::decode(&nur_ed.ml_dsa_65).unwrap();
         ml[100] ^= 1;

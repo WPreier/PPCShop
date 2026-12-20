@@ -1,22 +1,20 @@
-//! `ppc-aufgabe`: die Seite „Offene Punkte“ von PPCShop (ShopPlan Kap. 48 §2).
+// Co-author: OpenAI Codex
+//! `ppc-aufgabe`The page "Open Points" of PPCShop (ShopPlan, chap. 48 §2).
 //!
-//! Grundregel: Kein Ablauf darf auf einen Admin warten, ohne dass ein offener
-//! Punkt existiert. Es gibt **höchstens einen offenen Punkt je Typ und
-//! Bezug**; tritt dieselbe Lage erneut auf, wird der bestehende Punkt
-//! aktualisiert (Kap. 48 §2.2).
+//! Basic rule: No process must wait for an admin without an open point. There are **Not more than
+//! one open point per type and reference**The current point is updated (Chapter 48, §2.2).
 //!
-//! * [`Typ`]: der Katalog der Typen aus Kap. 48 §2.4 als Aufzählung. Die
-//!   Tabelle im Plan und die Hilfe der Admin-App werden daraus erzeugt
-//!   ([`katalog_markdown`], `ppc-core aufgabentypen`).
+//! * [`Typ`]: the catalogue of types from chapter 48 §2.4 as a list. Die
+//!   Table in the plan and the help of the admin app are created from it ([`katalog_markdown`],
+//!   `ppc-core aufgabentypen`).
 //! * [`melden`], [`uebernehmen`], [`zurueckstellen`], [`abschliessen`],
 //!   [`offene`]: die Abläufe mit der Datenbank (Migration 0008, Schema
 //!   `aufgabe`), jeweils in der Transaktion des Aufrufers, mit den
 //!   Journal-Ereignissen AUFGABE_ANGELEGT und AUFGABE_ABGESCHLOSSEN.
 //!
-//! Das Ticket im IT-Ticketsystem (Kap. 48 §2.3) entsteht über die Spalte
-//! `ticket_status` als Warteschlange: `ausstehend` → der Ticket-Client legt
-//! es an und trägt die IT-Ticket-ID ein ([`ticket_eintragen`]). Der Client
-//! selbst kommt mit der Admin-API.
+//! The ticket in the IT ticket system (Ch. 48 §2.3) is created via the column `ticket_status` as
+//! queue: `ausstehend` → the ticket client creates it and enters the IT ticket ID
+//! ([`ticket_eintragen`]). The client itself comes with the Admin API.
 
 use jiff::civil::Date;
 use jiff::{SignedDuration, Timestamp};
@@ -27,7 +25,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-/// Typen offener Punkte (Kap. 48 §2.4).
+/// Types of open points (Ch. 48 §2.4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Typ {
@@ -49,14 +47,14 @@ pub enum Typ {
     Betrieb,
 }
 
-/// Priorität eines offenen Punkts.
+/// Priority of an open point.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Prioritaet {
     Normal,
-    /// Frist in weniger als 1 Werktag oder Kunde wartet.
+    /// Deadline in less than 1 working day or customer is waiting.
     Dringend,
-    /// Gesetzliche Frist, Sicherheit.
+    /// Legal deadline, security.
     Kritisch,
 }
 
@@ -78,14 +76,14 @@ impl Prioritaet {
     }
 }
 
-/// Beschreibung eines Typs, wie sie die Admin-App und der Plan zeigen.
+/// Description of a type as shown by the admin app and the plan.
 #[derive(Debug, Clone, Copy)]
 pub struct Beschreibung {
     pub name: &'static str,
     pub ausloeser: &'static str,
     pub entscheidungen: &'static [&'static str],
     pub frist: &'static str,
-    /// Admin-Stufe der Entscheidung (Kap. 41 §4).
+    /// Administrative level of the decision (Ch. 41 §4).
     pub admin_stufe: i16,
 }
 
@@ -109,7 +107,7 @@ impl Typ {
         Typ::Betrieb,
     ];
 
-    /// Kurzname in der Datenbank (`aufgabe.punkt.typ`).
+    /// Short name in the database (`aufgabe.punkt.typ`).
     pub fn als_text(self) -> &'static str {
         match self {
             Self::BestellungFreigabe => "bestellung_freigabe",
@@ -265,7 +263,7 @@ impl Typ {
     }
 }
 
-/// Der Typen-Katalog als Markdown-Tabelle (für Plan und Hilfe).
+/// The type catalog as a markdown table (for plan and help).
 pub fn katalog_markdown() -> String {
     let mut s = String::from(
         "| Typ | Kurzname | Auslöser | Mögliche Entscheidungen | Frist und Automatik | Admin-Stufe |\n|---|---|---|---|---|---|\n",
@@ -285,26 +283,27 @@ pub fn katalog_markdown() -> String {
     s
 }
 
-/// Ein neuer oder aktualisierter offener Punkt.
+/// A new or updated open point.
 #[derive(Debug, Clone)]
 pub struct Meldung {
     pub typ: Typ,
-    /// Bezug, z. B. `ARTIKEL:A-000001` oder `ARTIKEL:A-000001/LAGER:pilgersdorf`.
+    /// The B. `ARTIKEL:A-000001` or `ARTIKEL:A-000001/LAGER:pilgersdorf`.
     pub bezug: String,
-    /// Worum es geht, ein Satz.
+    /// What it's about, a sentence.
     pub satz: String,
     pub frist: Option<Timestamp>,
     pub prioritaet: Prioritaet,
-    /// Daten für die Entscheidung (z. B. vorgeschlagene Menge und Lieferant).
+    /// Data for the decision (e.g. The Commission has proposed a number of measures to improve the
+    /// quality of the products.
     pub daten: Value,
 }
 
-/// Was [`melden`] getan hat.
+/// Was [`melden`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Gemeldet {
     Neu(String),
     Aktualisiert(String),
-    /// Punkt ist bis zu einem Datum zurückgestellt und bleibt es.
+    /// Point is set to a date and remains.
     Zurueckgestellt(String),
 }
 
@@ -316,7 +315,7 @@ impl Gemeldet {
     }
 }
 
-/// Ein offener Punkt aus der Datenbank.
+/// An open point from the database.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Punkt {
     pub nummer: String,
@@ -388,7 +387,7 @@ const SPALTEN: &str =
     "nummer, typ, bezug, satz, frist, prioritaet, admin_stufe, status, bearbeiter,
                        zurueck_bis, it_ticket_id, daten";
 
-/// Der offene (auch in Arbeit oder zurückgestellte) Punkt zu Typ und Bezug.
+/// The open point (also in work or deferred) to type and reference.
 pub fn offener<C: GenericClient>(
     c: &mut C,
     typ: Typ,
@@ -402,16 +401,15 @@ pub fn offener<C: GenericClient>(
     .map(|r| zeile(&r)))
 }
 
-/// Legt einen offenen Punkt an oder aktualisiert den bestehenden (Kap. 48
-/// §2.2). Ein zurückgestellter Punkt bleibt bis zu seinem Datum
-/// zurückgestellt; danach öffnet ihn die nächste Meldung wieder.
+/// Create an open point or update the existing one (Ch. 48 §2.2). A reset point is set until its
+/// date, and the next message will open.
 pub fn melden<C: GenericClient>(
     c: &mut C,
     m: &Meldung,
     jetzt: Timestamp,
     datum: Date,
 ) -> Result<Gemeldet, String> {
-    // Gleichzeitige Meldungen derselben Lage dürfen keinen zweiten Punkt anlegen.
+    // Simultaneous reporting of the same situation shall not be allowed to create a second point.
     c.execute(
         "SELECT pg_advisory_xact_lock(hashtextextended('aufgabe:' || $1 || ':' || $2, 0))",
         &[&m.typ.als_text(), &m.bezug],
@@ -510,8 +508,7 @@ fn sperren<C: GenericClient>(c: &mut C, nummer: &str) -> Result<Punkt, String> {
     Ok(p)
 }
 
-/// Ein Admin übernimmt einen Punkt („in Arbeit“) oder gibt ihn mit `None`
-/// zurück (Kap. 48 §2.5 AB).
+/// An admin takes over a point ("in work") or gives it with `None` (Ch. 48 §2.5 AB).
 pub fn uebernehmen<C: GenericClient>(
     c: &mut C,
     nummer: &str,
@@ -532,7 +529,7 @@ pub fn uebernehmen<C: GenericClient>(
     Ok(())
 }
 
-/// Stellt einen Punkt bis zu einem Datum zurück („ignorieren bis Datum“).
+/// Reverts a point to a date ("ignore to date").
 pub fn zurueckstellen<C: GenericClient>(
     c: &mut C,
     nummer: &str,
@@ -551,7 +548,7 @@ pub fn zurueckstellen<C: GenericClient>(
     Ok(())
 }
 
-/// Wie ein Punkt endet.
+/// How a point ends.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Abschluss {
     /// Entscheidung eines Admins (mit Bezug auf seine ADMIN_AKTION).
@@ -560,7 +557,7 @@ pub enum Abschluss {
         admin: String,
         admin_event: Option<Uuid>,
     },
-    /// Die Lage ist von selbst weggefallen (z. B. Bestand wieder ausreichend).
+    /// The situation has fallen away by itself (e.g. B. Bestand wieder ausreichend).
     Hinfaellig { grund: String },
 }
 
@@ -628,7 +625,7 @@ pub fn abschliessen<C: GenericClient>(
     Ok(ev)
 }
 
-/// Schließt den offenen Punkt zu Typ und Bezug als hinfällig, falls es einen gibt.
+/// Close the open point to type and reference as obsolete if there is one.
 pub fn hinfaellig_falls_offen<C: GenericClient>(
     c: &mut C,
     typ: Typ,
@@ -652,7 +649,7 @@ pub fn hinfaellig_falls_offen<C: GenericClient>(
     Ok(Some(p.nummer))
 }
 
-/// Trägt die IT-Ticket-ID ein, die das Ticketsystem geliefert hat.
+/// Enters the IT ticket ID that the ticket system has supplied.
 pub fn ticket_eintragen<C: GenericClient>(
     c: &mut C,
     nummer: &str,
@@ -671,7 +668,7 @@ pub fn ticket_eintragen<C: GenericClient>(
     Ok(())
 }
 
-/// Alle offenen Punkte, dringende zuerst, dann nach Frist.
+/// All open points, urgent first, then by deadline.
 pub fn offene<C: GenericClient>(c: &mut C) -> Result<Vec<Punkt>, String> {
     Ok(c.query(
         &format!(

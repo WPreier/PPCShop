@@ -1,3 +1,4 @@
+# Co-author: OpenAI Codex
 [package]
 name = "ppc-verify"
 description = "Unabhängiges Prüfprogramm für das Journal von PPCShop (getrennt von ppc-journal geschrieben)"
@@ -8,14 +9,14 @@ repository.workspace = true
 rust-version.workspace = true
 publish = false
 
-# Absichtlich keine Abhängigkeit zu ppc-journal: ppc-verify rechnet den
-# Hash-Vertrag mit eigenem Code nach (ShopPlan Kap. 02, 06 Ebene 4).
+# Intentionally no dependence on ppc-journal: ppc-verify calculates the hash contract with its own
+# code (ShopPlan, chap. 02, 06 level 4).
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 hex.workspace = true
-# Eigene Krypto-Umsetzung (RustCrypto), getrennt von AWS-LC im Signierdienst.
+# Own crypto implementation (RustCrypto), separated from AWS-LC in the signing service.
 ed25519-dalek.workspace = true
 ml-dsa.workspace = true
 

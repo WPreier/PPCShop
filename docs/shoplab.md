@@ -41,19 +41,8 @@ Co-Autor: OpenAI Codex. Aus betrieb/shoplab ausschließlich index.html und lab.j
 
 Browserprobe mit installiertem Edge und playwright-core im Node-Suchpfad über `node betrieb/shoplab-test.cjs https://shoplab.ppc.at/`. Für diese URL verwendet der Test die öffentliche IP direkt, mit normaler TLS-Prüfung. Getrennt im LAN über Port 18443 testen. Beide Wege am Arbeitsplatz mit 390 und 1366 Pixel Breite geprüft. Kein unabhängiger Test aus einem Fremdnetz.
 
-## Interne Administration · 0.8.10
+## Interne Administration · 0.8.11
 
 Eigener Listener https://admin.shoplab.ppc.at:19443/ ohne öffentliche Weiterleitung. SeDat prüft die Quelladresse für Oberfläche und API getrennt. Die Liste enthält zunächst nur den Arbeitsplatz. Bei Adressänderung beide Einträge in conf/admin-sedat.toml prüfen. Eigene Benutzer-Units shoplab-internal-sedat und shoplab-internal-seda. Keine Testskripte im Webroot. Der Browser ruft /api/v1 auf, SeDat entfernt /api. Die Rust-API hört weiter nur auf Loopback. RP-ID admin.shoplab.ppc.at und Origin einschließlich Port 19443 müssen übereinstimmen.
 
-Erstzugang auf ppclmt2 mit sudo -u shopdeploy -H /home/shopdeploy/shoplab/bin/admin-erstzugang wolfgang "Wolfgang Preier". Einmalcode nur an der eigenen Konsole lesen und direkt in der internen Seite eingeben. Keine Übermittlung per Chat. Weitere Schlüssel gemäß Stufe 4. Der Timer shoplab-tls-check prüft beide Zertifikate und die Zugriffssperre vom Server aus. Der Webhook ist aufgeschoben. Beide Zertifikate vor 20.03.2027 erneuern.
-
-Bis zur ersten Inbetriebnahme Änderungen direkt in main integrieren. Vor jedem Push Tests, Änderungen und Ausschluss von Zugangsdaten prüfen.
-
-### Konten und Passkeys · Co-Autor OpenAI Codex
-
-Nach der Anmeldung „Konten & Passkeys“ öffnen. Ein synchronisierbarer Passkey reicht zum Anmelden. Fehlt ein aktiver gerätegebundener Schlüssel der Stufe 4, bleibt das Antragsformular gesperrt. Der Konsolenbefehl für den Erstzugang funktioniert nur ohne aktiven Zugang. Keine bestehenden Schlüssel löschen.
-
-1. Mit Stufe 4 ein Konto für einen weiteren Passkey auswählen oder eine neue Kennung mit Name und geringstmöglicher Stufe vergeben. Grund erfassen, Angaben prüfen und mit Passkey freigeben.
-2. Link vertraulich an das zweite zugelassene Gerät übergeben. Er bleibt fünf Minuten sichtbar. Bei Verlust Vorgang abbrechen und neu anlegen. Das Gerät braucht internes DNS und Freigabe für beide Routen. Dort Serverinhalt prüfen und mit gerätegebundenem Stufe-4-Schlüssel bestätigen.
-3. Nach 24 Stunden die Übersicht erneut öffnen und mit frischer Freigabe ausführen. Code direkt an den Kontoinhaber übergeben. Unter „Passkey einrichten“ innerhalb von 24 Stunden registrieren und Anmeldung testen.
-4. Browserprobe mit betrieb/admin/test.cjs ausschließlich in Wegwerfdatenbank. Sie simuliert den Gerätewechsel durch Abmeldung und erneuten Seitenaufruf. Prüfung bis Bestätigung einschließlich Abbruch des ersten Antrags. Zeitversetzte Ausführung separat in crates/ppc-admin/tests/admin_db.rs.
+[Lokale Serverkonsole](console.md) · Co-Autor OpenAI Codex. Die Browseransicht für Konten ist schreibgeschützt. Beide Zertifikate vor 20.03.2027 erneuern. Der Webhook ist aufgeschoben.

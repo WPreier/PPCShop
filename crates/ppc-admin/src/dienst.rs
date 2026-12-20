@@ -1,13 +1,9 @@
-// Co-Autor: OpenAI Codex
-//! Der Dienst `ppc-admin`: HTTP-Endpunkte, Anmeldung, Stufenprüfung.
+// Co-author: OpenAI Codex
+//! HTTP routing, WebAuthn and authorization.
+//! Each successful request commits its journal event and state change together.
+//! Failed assertions are recorded independently. Network clients must also pass network_route.
 //!
-//! [`Dienst::bearbeiten`] ist eine Funktion ohne Netz (Anfrage hinein, Antwort
-//! heraus) und läuft je Anfrage in **einer** Datenbanktransaktion: Ereignis im
-//! Journal, ADMIN_AKTION und Zustand entstehen zusammen oder gar nicht.
-//! Abgelehnte Anmeldungen werden danach in einer eigenen Anweisung ins
-//! Anmeldeprotokoll geschrieben.
-//!
-//! Endpunkte und Antworten: `docs/admin-api.md` (OpenAPI).
+//! Endpoints and responses: `docs/admin-api.md` (OpenAPI).
 
 use std::collections::HashMap;
 use std::io::Read;
@@ -34,15 +30,15 @@ use crate::netz::{self, Netz};
 use crate::stufe::{self, Stufe};
 use crate::webauthn::{self, Partei};
 
-/// Protokollkennung für Maschinenzugriffe (wie SD-01, eigene Kennung).
+/// Log ID for machine access (such as SD-01, own identifier).
 pub const PROTOKOLL_ADMIN: &str = "PPC-ADMIN-v1";
-/// Kopf mit der Einzelbestätigung der Stufe 3.
+/// Head with the individual confirmation of stage 3.
 pub const KOPF_BESTAETIGUNG: &str = "PPC-Bestaetigung";
-/// Größte Anfrage in Bytes.
+/// Biggest request in bytes.
 pub const KOERPER_MAX: usize = 64 * 1024;
 
-/// Ein Maschinen-Client (Admin-MCP, Berichte). Nur Stufe 1 (Kap. 13 Admin-MCP:
-/// ändernde Werkzeuge nie ohne Passkey).
+/// A machine client (admin-MCP, reports). Only level 1 (Ch. 13 Admin-MCP: changing tools never
+/// without passkey).
 #[derive(Clone)]
 pub struct Maschine {
     pub id: String,
@@ -57,7 +53,7 @@ impl std::fmt::Debug for Maschine {
     }
 }
 
-/// Inhalt der Datei mit den Maschinen-Clients (`PPC_ADMIN_CLIENTS`).
+/// Content of the file with the machine clients (`PPC_ADMIN_CLIENTS`).
 #[derive(Debug, Deserialize)]
 pub struct MaschinenDatei {
     pub clients: Vec<MaschinenEintrag>,
@@ -96,20 +92,20 @@ impl MaschinenDatei {
     }
 }
 
-/// Einstellungen des Dienstes.
+/// Service settings.
 #[derive(Debug, Clone)]
 pub struct Einstellung {
     pub partei: Partei,
-    /// Büronetz (O-30). Leer = nichts erlaubt.
+    /// Office network (O-30). Empty = nothing allowed.
     pub netze: Vec<Netz>,
     pub maschinen: Vec<Maschine>,
 }
 
-/// Eine Anfrage, unabhängig vom HTTP-Server.
+/// A request, regardless of the HTTP server.
 #[derive(Debug)]
 pub struct Anfrage<'a> {
     pub methode: &'a str,
-    /// Pfad mit Abfrage, z. B. `/v1/vorgang/…/anzeige?k=…`.
+    /// ==References== B. `/v1/vorgang/…/anzeige?k=…`.
     pub pfad: &'a str,
     pub koepfe: &'a [(String, String)],
     pub koerper: &'a [u8],
@@ -125,7 +121,7 @@ impl Anfrage<'_> {
     }
 }
 
-/// Antwort: Status und JSON-Körper.
+/// Answer: Status and JSON bodies.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Antwort {
     pub status: u16,
@@ -138,14 +134,14 @@ impl Antwort {
     }
 }
 
-/// Fehler eines Endpunkts.
+/// Endpoint error.
 #[derive(Debug)]
 struct F {
     status: u16,
     text: String,
-    /// Eintrag ins Anmeldeprotokoll (Konto, Grund).
+    /// Entry in the log (account, reason).
     protokoll: Option<(Option<String>, String)>,
-    /// Änderungen trotz Ablehnung behalten (z. B. beendete Sitzung).
+    /// The following changes are retained despite rejection (e.g. The meeting was closed.
     behalten: bool,
 }
 
@@ -158,20 +154,19 @@ fn f(status: u16, text: impl Into<String>) -> F {
     }
 }
 
-/// Abgelehnte Anmeldung: der Client erfährt nur „abgelehnt“, der Grund steht im Protokoll.
+/// Rejected registration: the client only experiences "rejected", the reason is in the protocol.
 fn abgelehnt(konto: Option<&str>, grund: impl Into<String>) -> F {
     F {
         status: 401,
         text: "Anmeldung abgelehnt".into(),
         protokoll: Some((konto.map(str::to_string), grund.into())),
-        // Verbrauchte Challenge bzw. Einrichtungscode bleiben verbraucht:
-        // jeder Versuch kostet eine neue Challenge.
+        // ==References== Setup code remains used: each attempt costs a new challenge.
         behalten: true,
     }
 }
 
 fn db(e: postgres::Error) -> F {
-    // Verletzte Prüfregeln sind Eingabefehler, alles andere ist intern.
+    // Injured test rules are input errors, everything else is internal.
     match e.as_db_error() {
         Some(d) if d.code().code().starts_with("23") => f(409, d.message().to_string()),
         Some(d) => f(500, d.message().to_string()),
@@ -181,10 +176,10 @@ fn db(e: postgres::Error) -> F {
 
 type Erg = Result<(u16, Value), F>;
 
-/// Geprüfte Assertion: Konto, Credential, Bindung der Challenge, Challenge-ID.
+/// Tested Assertion: account, credential, binding the challenge, challenge ID.
 type Geprueft = (String, Vec<u8>, Option<Vec<u8>>, Uuid);
 
-/// Wer fragt.
+/// Who asks?
 #[derive(Debug, Clone)]
 enum Wer {
     Sitzung {
@@ -205,7 +200,7 @@ impl Wer {
     }
 }
 
-/// Der Dienst.
+/// The service.
 pub struct Dienst {
     e: Einstellung,
     uhr: Box<dyn Uhr>,
@@ -251,7 +246,7 @@ fn konto_id_gueltig(k: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"._-".contains(c))
 }
 
-/// Bindung einer Einzelbestätigung (Stufe 3) an genau eine Anfrage.
+/// Binding a single confirmation (level 3) to exactly one request.
 pub fn bindung(pfad: &str, koerper: &[u8]) -> Result<Vec<u8>, String> {
     let k: Value = if koerper.is_empty() {
         Value::Null
@@ -262,7 +257,7 @@ pub fn bindung(pfad: &str, koerper: &[u8]) -> Result<Vec<u8>, String> {
     Ok(sha(&b))
 }
 
-/// Gemeinsame Felder jeder schreibenden Aktion.
+/// Common fields of each writing action.
 #[derive(Debug, Deserialize)]
 struct Aktion {
     grund: String,
@@ -270,7 +265,7 @@ struct Aktion {
     it_ticket_id: Option<String>,
 }
 
-/// Eine WebAuthn-Assertion aus dem Client (alles base64url).
+/// A WebAuthn assertion from the client (all base64url).
 #[derive(Debug, Deserialize)]
 struct Assertion {
     challenge_id: String,
@@ -292,14 +287,14 @@ impl Dienst {
 
     fn zufall(&self, n: usize) -> Vec<u8> {
         let mut v = vec![0u8; n];
-        // AWS-LC liest aus dem Betriebssystem; scheitert das, ist der Server unbrauchbar.
+        // AWS-LC reads from the operating system; if that fails, the server is useless.
         if self.zufall.fill(&mut v).is_err() {
             panic!("Zufallsquelle des Betriebssystems nicht verfügbar");
         }
         v
     }
 
-    /// Bearbeitet eine Anfrage.
+    /// Worked out a request.
     pub fn bearbeiten(&mut self, c: &mut Client, a: &Anfrage<'_>) -> Antwort {
         let jetzt = self.uhr.jetzt();
         if !netz::erlaubt(&self.e.netze, a.adresse) {
@@ -313,21 +308,29 @@ impl Dienst {
             Ok(mut tx) => match self.route(&mut tx, a, jetzt) {
                 Ok(r) => tx.commit().map(|()| r).map_err(db),
                 Err(e) if e.behalten => tx.commit().map_err(db).and(Err(e)),
-                Err(e) => Err(e), // tx wird verworfen
+                Err(e) => Err(e), // Roll back on error
             },
         };
         match erg {
             Ok((s, v)) => antwort(s, &v),
             Err(e) => {
-                if let Some((konto, grund)) = &e.protokoll {
-                    let _ = c.execute(
+                if let Some((konto, grund)) = &e.protokoll
+                    && c.execute(
                         "INSERT INTO admin.anmeldung (zeit, konto_id, adresse, ergebnis, grund)
                          VALUES ($1, $2, $3, 'abgelehnt', left($4, 200))",
                         &[&jetzt, konto, &a.adresse, grund],
-                    );
+                    )
+                    .is_err()
+                {
+                    return antwort(503, &json!({"error":"Audit unavailable"}));
                 }
                 if e.status >= 500 {
-                    eprintln!("ppc-admin: {} {}: {}", a.methode, a.pfad, e.text);
+                    eprintln!(
+                        "ppc-admin: {} {}: {}",
+                        a.methode,
+                        a.pfad.split('?').next().unwrap_or_default(),
+                        e.text
+                    );
                     return antwort(e.status, &json!({"fehler": "interner Fehler"}));
                 }
                 antwort(e.status, &json!({"fehler": e.text}))
@@ -537,7 +540,7 @@ impl Dienst {
 
     // ------------------------------------------------------------ Anmeldung
 
-    /// Sitzung (Bearer-Token) oder Maschine (Protokoll v1).
+    /// Session (bearer token) or machine (protocol v1).
     fn wer(
         &mut self,
         tx: &mut Transaction<'_>,
@@ -584,7 +587,7 @@ impl Dienst {
             None
         };
         if let Some(g) = ende {
-            // Das Beenden soll bleiben, auch wenn die Anfrage abgelehnt wird.
+            // The end should remain, even if the request is rejected.
             tx.execute(
                 "UPDATE admin.sitzung SET beendet_am = $2, beendet_grund = $3 WHERE id = $1",
                 &[&id, &jetzt, &g],
@@ -654,7 +657,7 @@ impl Dienst {
         Ok(Wer::Maschine(client.to_string()))
     }
 
-    /// Prüft die Stufe einer Aktion (Kap. 41 §4) und liefert die Art der Bestätigung.
+    /// Check the step of an action (Chapter 41 §4) and provide the type of confirmation.
     fn stufe(
         &self,
         tx: &mut Transaction<'_>,
@@ -757,7 +760,7 @@ impl Dienst {
         Ok(id)
     }
 
-    /// Optionen für `navigator.credentials.get` bzw. `WebAuthNAuthenticatorGetAssertion`.
+    /// Options for `navigator.credentials.get` ==References== `WebAuthNAuthenticatorGetAssertion`.
     fn get_optionen(&self, challenge: &[u8], erlaubt: &[Vec<u8>]) -> Value {
         json!({
             "challenge": b64::encode(challenge),
@@ -795,19 +798,18 @@ impl Dienst {
         if !konto_id_gueltig(&k.konto) {
             return Err(f(400, "Konto ungültig"));
         }
-        let fehl: i64 = tx
-            .query_one(
-                "SELECT count(*) FROM admin.anmeldung
-                  WHERE konto_id = $1 AND ergebnis = 'abgelehnt' AND zeit > $2",
-                &[&k.konto, &(jetzt - stufe::FEHLVERSUCHE_FENSTER)],
+        if tx
+            .query_opt(
+                "SELECT 1 FROM admin.konto WHERE id=$1 AND locked_until>$2",
+                &[&k.konto, &jetzt],
             )
             .map_err(db)?
-            .get(0);
-        if fehl >= stufe::FEHLVERSUCHE {
-            return Err(f(429, "zu viele Fehlversuche, später erneut versuchen"));
+            .is_some()
+        {
+            return Err(f(429, "Account temporarily locked"));
         }
-        // Unbekannte oder gesperrte Konten bekommen dieselbe Antwort ohne Schlüssel
-        // (keine Auskunft, welche Konten es gibt).
+        // Unknown or blocked accounts get the same answer without keys (no information about which
+        // accounts exist).
         let bekannt = tx
             .query_opt("SELECT 1 FROM admin.konto WHERE id = $1", &[&k.konto])
             .map_err(db)?
@@ -834,8 +836,8 @@ impl Dienst {
         ))
     }
 
-    /// Prüft eine Assertion gegen eine offene Challenge; verbraucht sie.
-    /// Liefert (Konto, Credential, Zähler neu).
+    /// Check an assertion against an open challenge; consume it. Delivered (account, credential,
+    /// counter new).
     fn assertion(
         &self,
         tx: &mut Transaction<'_>,
@@ -862,17 +864,17 @@ impl Dienst {
         let bindung: Option<Vec<u8>> = r.get(2);
         let p = tx
             .query_opt(
-                "SELECT p.konto_id, p.oeffentlich, p.zaehler, p.widerrufen_am IS NULL, NOT k.gesperrt
+                "SELECT p.konto_id, p.oeffentlich, p.zaehler, p.widerrufen_am IS NULL, NOT k.gesperrt AND (k.locked_until IS NULL OR k.locked_until <= $2)
                    FROM admin.passkey p JOIN admin.konto k ON k.id = p.konto_id
-                  WHERE p.credential_id = $1 FOR UPDATE OF p",
-                &[&cid],
+                  WHERE p.credential_id = $1 FOR UPDATE OF p,k",
+                &[&cid,&jetzt],
             )
             .map_err(db)?
             .ok_or_else(|| abgelehnt(ch_konto.as_deref(), "Passkey unbekannt"))?;
         let konto: String = p.get(0);
         if ch_konto.as_deref().is_some_and(|k| k != konto) {
             return Err(abgelehnt(
-                Some(&konto),
+                ch_konto.as_deref(),
                 "Passkey gehört zu einem anderen Konto",
             ));
         }
@@ -1515,7 +1517,7 @@ impl Dienst {
         if k.a.grund.trim().is_empty() || k.a.grund.chars().count() > 2000 {
             return Err(f(400, "Grund 1 bis 2000 Zeichen"));
         }
-        // Was bestätigt wird, legt der Server fest: Aktion, Inhalt, Grund, Ticket.
+        // The server determines what is confirmed: action, content, reason, ticket.
         let fest = json!({
             "aktion": k.aktion,
             "inhalt": k.inhalt,
@@ -1555,7 +1557,7 @@ impl Dienst {
         ))
     }
 
-    /// Lädt einen offenen Vorgang über den Anzeige-Link (zweites Gerät).
+    /// Loads an open process via the display link (second device).
     fn vorgang_offen(
         tx: &mut Transaction<'_>,
         id: &Uuid,
@@ -1587,7 +1589,7 @@ impl Dienst {
         Ok((r.get(0), r.get(1)))
     }
 
-    /// Stufe-4-Schlüssel: Hardware-Passkeys aller Konten mit Stufe 4.
+    /// Level 4 key: hardware passkeys of all accounts with level 4.
     fn hardware_schluessel(tx: &mut Transaction<'_>) -> Result<Vec<Vec<u8>>, F> {
         Ok(tx
             .query(
@@ -1612,8 +1614,8 @@ impl Dienst {
         if kanon.is_empty() {
             return Ok((410, json!({"fehler": "Vorgang abgelaufen"})));
         }
-        // Challenge aus dem Vorgang abgeleitet (Kap. 41 §4): SHA-256 über
-        // Kennung, Vorgang, Inhalt und Zufall, damit sie nur für diesen Inhalt gilt.
+        // Challenge derived from the process (Ch. 41 §4): SHA-256 on identification, process,
+        // content and chance, so that it applies only to this content.
         let mut m = b"PPC-ADMIN-VORGANG-v1\n".to_vec();
         m.extend(id.as_bytes());
         m.extend(&inhalt_sha);
@@ -1860,8 +1862,8 @@ impl Dienst {
 
     // ---------------------------------------------------------- HTTP-Server
 
-    /// Bedient Anfragen auf `adresse`, bis der Prozess endet. Einfädig: Anfragen
-    /// laufen nacheinander, das hält die Prüfungen ohne weitere Sperren einfach.
+    /// Opens up requests `adresse`Until the trial ends. One thing: requests run one after the
+    /// other, that keeps the tests simple without further locking.
     pub fn laufen(mut self, c: &mut Client, server: &Server) {
         for anfrage in server.incoming_requests() {
             self.eine(c, anfrage);
@@ -1894,7 +1896,11 @@ impl Dienst {
             .is_err()
             || k.len() > KOERPER_MAX;
         let a = match adresse {
+            // HTTP requests cannot invoke the legacy account mutation handlers.
             None => antwort(403, &json!({"fehler": "Absender unbekannt"})),
+            Some(_) if !network_route(methode, &pfad) => {
+                antwort(403, &json!({"error":"Local console only"}))
+            }
             Some(_) if zu_gross => antwort(413, &json!({"fehler": "Anfrage zu groß"})),
             Some(adresse) => self.bearbeiten(
                 c,
@@ -1928,7 +1934,7 @@ fn antwort(status: u16, v: &Value) -> Antwort {
     }
 }
 
-/// Prüft den Inhalt eines Vorgangs der Stufe 4 vor dem Anlegen und vor der Ausführung.
+/// Checks the contents of a step 4 process before it is created and before it is executed.
 fn inhalt_pruefen(tx: &mut Transaction<'_>, aktion: &str, i: &Value) -> Result<(), F> {
     let Some(konto) = i["konto"].as_str() else {
         return Err(f(400, "inhalt.konto fehlt"));
@@ -1980,7 +1986,7 @@ fn inhalt_pruefen(tx: &mut Transaction<'_>, aktion: &str, i: &Value) -> Result<(
     Ok(())
 }
 
-/// Legt einen Einrichtungscode an (nur sein SHA-256 wird gespeichert).
+/// Creates a configuration code (only its SHA-256 will be saved).
 pub fn einrichtung_speichern<C: postgres::GenericClient>(
     c: &mut C,
     konto: &str,
@@ -2068,4 +2074,37 @@ pub fn einrichten(
     )?;
     tx.commit().map_err(|e| e.to_string())?;
     Ok(code)
+}
+
+// Co-author: OpenAI Codex. Reject all other routes before authentication or dispatch.
+fn network_route(method: &str, path: &str) -> bool {
+    matches!(
+        (method, path.split('?').next().unwrap_or_default()),
+        (
+            "GET",
+            "/v1/gesund" | "/v1/ich" | "/v1/artikel" | "/v1/konten"
+        ) | (
+            "POST",
+            "/v1/anmeldung/start"
+                | "/v1/anmeldung/abschluss"
+                | "/v1/abmeldung"
+                | "/v1/passkey/registrierung/start"
+                | "/v1/passkey/registrierung/abschluss"
+                | "/v1/artikel/entwurf"
+        )
+    )
+}
+#[test]
+fn network_policy() {
+    assert!(network_route("POST", "/v1/passkey/registrierung/start"));
+    for path in [
+        "/v1/konten/alex/name",
+        "/v1/konten/alex/sperren",
+        "/v1/vorgaenge",
+        "/v1/vorgaenge/123/ausfuehren",
+        "/v1/passkeys/x/widerrufen",
+        "//v1/vorgaenge",
+    ] {
+        assert!(!network_route("POST", path));
+    }
 }

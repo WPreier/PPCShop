@@ -1,9 +1,8 @@
-//! ADM-01: Anmeldung mit Passkey, vier Admin-Stufen, Ablehnungen (Migration
-//! 0010; ShopPlan Kap. 13, 41 §4, O-30, O-82).
+//! ADM-01: Registration with passkey, four admin levels, rejections (Migration 0010; ShopPlan,
+//! chap. 13, 41 §4, O-30, O-82).
 //!
-//! Ein Software-Authenticator (ES256 und Ed25519 über AWS-LC) spielt Windows
-//! Hello bzw. den FIDO2-Schlüssel. Braucht `PPC_TEST_DATABASE_URL`
-//! (Superuser), sonst übersprungen; mit `PPC_DB_PFLICHT=1` Pflicht.
+//! A software authenticator (ES256 and Ed25519 via AWS-LC) plays Windows Hello or the FIDO2 key.
+//! Needs `PPC_TEST_DATABASE_URL` (Superuser), otherwise skipped; with `PPC_DB_PFLICHT=1` Duty.
 
 #![allow(clippy::unwrap_used)]
 
@@ -42,7 +41,7 @@ enum Schluessel {
     Ed(Ed25519KeyPair),
 }
 
-/// Software-Authenticator.
+/// Software Authenticator.
 struct Authenticator {
     cred: Vec<u8>,
     k: Schluessel,
@@ -125,7 +124,7 @@ impl Authenticator {
             .into_bytes()
     }
 
-    /// Antwort auf `registrierung/start`.
+    /// Answer to `registrierung/start`.
     fn registrieren(&self, optionen: &Value, bezeichnung: &str) -> Value {
         let ch = optionen["publicKey"]["challenge"].as_str().unwrap();
         let att = Wert::Tabelle(vec![
@@ -144,7 +143,7 @@ impl Authenticator {
         })
     }
 
-    /// Antwort auf eine Challenge zum Anmelden oder Bestätigen.
+    /// Answer to a challenge to log in or confirm.
     fn signieren(&mut self, optionen: &Value) -> Value {
         self.zaehler += 1;
         let ch = optionen["publicKey"]["challenge"].as_str().unwrap();
@@ -191,7 +190,7 @@ impl Umgebung {
         cfg.dbname(&name);
         let mut c = cfg.connect(NoTls).unwrap();
         migration::migrieren(&mut c).unwrap();
-        // Der Dienst läuft als ppc_core: so prüft der Test auch die Rechte.
+        // The service runs as ppc_core: the test also checks the rights.
         c.batch_execute("SET ROLE ppc_core").unwrap();
         let uhr = Arc::new(TestUhr::neu("2027-03-01T08:00:00Z".parse().unwrap()));
         let e = Einstellung {
@@ -326,14 +325,14 @@ fn adm01_anmeldung_stufen_ablehnung() {
     // --- Erstzugang über die Konsole
     let code = dienst::einrichten(&mut u.c, "wolfgang", "Wolfgang Preier", jetzt).unwrap();
     let mut hw = Authenticator::es256(false);
-    // Nur aus dem Büronetz (O-30)
+    // Only from the office network (O-30)
     let r = u.roh("GET", "/v1/gesund", &[], b"", "8.8.8.8");
     assert_eq!(r.status, 403);
     assert_eq!(u.rufen("GET", "/v1/gesund", &[], &Value::Null).status, 200);
     let r = u.registrieren(&code, &hw, "YubiKey 5 NFC");
     assert_eq!(r.status, 201, "{}", r.koerper);
     assert_eq!(r.json()["hardware"], true);
-    // Code nur einmal; Konsole verweigert weiteren Erstzugang.
+    // Code only once; console refuses further first access.
     assert_eq!(u.registrieren(&code, &hw, "nochmal").status, 401);
     assert!(dienst::einrichten(&mut u.c, "mallory", "M", jetzt).is_err());
     assert_eq!(
@@ -357,7 +356,7 @@ fn adm01_anmeldung_stufen_ablehnung() {
     assert_eq!(u.rufen("GET", "/v1/ich", &[], &Value::Null).status, 401);
     assert_eq!(u.mit("AAAA", "GET", "/v1/ich", &Value::Null).status, 401);
 
-    // Falsche Signatur, Wiederholung, fremder Schlüssel: abgelehnt und protokolliert.
+    // Wrong signature, repetition, foreign key: rejected and logged.
     let o = u
         .rufen(
             "POST",
@@ -398,7 +397,7 @@ fn adm01_anmeldung_stufen_ablehnung() {
         u.eine::<i64>("SELECT count(*) FROM admin.anmeldung WHERE ergebnis = 'abgelehnt' AND konto_id = 'wolfgang'"),
         2
     );
-    // Zähler: alte Assertion mit kleinerem Zähler (geklonter Schlüssel).
+    // Counter: old assertion with smaller counter (cloned key).
     let o = u
         .rufen(
             "POST",
@@ -415,6 +414,9 @@ fn adm01_anmeldung_stufen_ablehnung() {
         401
     );
     hw.zaehler = 10;
+    assert_eq!(u.mit(&token, "GET", "/v1/ich", &Value::Null).status, 401);
+    u.vor(SignedDuration::from_mins(10));
+    let token = u.anmelden("wolfgang", &mut hw);
 
     // --- Maschine (Protokoll v1): nur Stufe 1
     let zeit = u.uhr.jetzt().as_second();
@@ -486,7 +488,7 @@ fn adm01_anmeldung_stufen_ablehnung() {
         ),
         (2, "keine".into(), "IT-4711".into(), "wolfgang".into())
     );
-    // ohne Grund abgelehnt
+    // rejected without reason
     assert_eq!(
         u.mit(
             &token,
@@ -509,7 +511,7 @@ fn adm01_anmeldung_stufen_ablehnung() {
     let v = v.json();
     let vid = v["id"].as_str().unwrap().to_string();
     let anzeige = v["anzeige"].as_str().unwrap().to_string();
-    // Anzeige am zweiten Gerät: zeigt den festgelegten Inhalt
+    // Display on the second device: shows the specified content
     let a = u.rufen("GET", &anzeige, &[], &Value::Null);
     assert_eq!(a.status, 200, "{}", a.koerper);
     let a = a.json();
@@ -525,7 +527,7 @@ fn adm01_anmeldung_stufen_ablehnung() {
         404
     );
     let kk = anzeige.split("k=").nth(1).unwrap().to_string();
-    // Ausführen vor der Bestätigung geht nicht
+    // Execute before confirmation does not go
     assert_eq!(
         u.mit(
             &token,
@@ -540,7 +542,7 @@ fn adm01_anmeldung_stufen_ablehnung() {
     b["k"] = json!(kk);
     let r = u.rufen("POST", &format!("/v1/vorgang/{vid}/bestaetigen"), &[], &b);
     assert_eq!(r.status, 200, "{}", r.koerper);
-    // Wartezeit 24 h
+    // Withdrawal period 24 h
     assert_eq!(
         u.mit(
             &token,
@@ -552,10 +554,10 @@ fn adm01_anmeldung_stufen_ablehnung() {
         409
     );
     u.vor(SignedDuration::from_hours(24));
-    // Sitzung nach Leerlauf beendet, Beenden bleibt gespeichert
+    // Session finished after idle, exit is saved
     assert_eq!(u.mit(&token, "GET", "/v1/ich", &Value::Null).status, 401);
     assert_eq!(
-        u.eine::<String>("SELECT beendet_grund FROM admin.sitzung"),
+        u.eine::<String>("SELECT beendet_grund FROM admin.sitzung ORDER BY angelegt DESC LIMIT 1"),
         "ablauf"
     );
     let token = u.anmelden("wolfgang", &mut hw);
@@ -602,13 +604,13 @@ fn adm01_anmeldung_stufen_ablehnung() {
         "nur einmal"
     );
 
-    // technik registriert einen synchronisierten Passkey (kein Hardware-Schlüssel)
+    // technic registers a synchronized passkey (no hardware key)
     let mut sync = Authenticator::es256(true);
     let r = u.registrieren(&code_t, &sync, "Windows Hello");
     assert_eq!(r.status, 201, "{}", r.koerper);
     assert_eq!(r.json()["hardware"], false);
     let t_token = u.anmelden("technik", &mut sync);
-    // Stufe 3 über der Kontostufe
+    // Level 3 above the account level
     assert_eq!(
         u.mit(
             &t_token,
@@ -633,7 +635,7 @@ fn adm01_anmeldung_stufen_ablehnung() {
     // --- Stufe 3 einzeln bestätigt: Passkey von technik widerrufen
     let cid = b64::encode(&sync.cred);
     let pfad = format!("/v1/passkeys/{cid}/widerrufen");
-    // Freigabesitzung läuft noch (15 min) → zuerst ablaufen lassen
+    // Release session still running (15 min) → first run
     u.vor(SignedDuration::from_mins(16));
     let token = u.anmelden("wolfgang", &mut hw);
     let koerper = json!({"grund": "Gerät verloren", "it_ticket_id": "IT-4713"});
@@ -663,7 +665,7 @@ fn adm01_anmeldung_stufen_ablehnung() {
         ("Authorization", auth.as_str()),
         ("PPC-Bestaetigung", bid.as_str()),
     ];
-    // anderer Körper: Bestätigung gilt nicht
+    // other body: confirmation is not valid
     assert_eq!(
         u.rufen("POST", &pfad, &h, &json!({"grund": "anders"}))
             .status,
@@ -680,7 +682,7 @@ fn adm01_anmeldung_stufen_ablehnung() {
         u.eine::<String>("SELECT bestaetigung FROM journal.admin_aktion WHERE aktion = 'admin.passkey_widerrufen'"),
         "passkey"
     );
-    // Sitzung von technik mit dem widerrufenen Passkey ist beendet
+    // Session of technology with the revoked passkey is finished
     assert_eq!(u.mit(&t_token, "GET", "/v1/ich", &Value::Null).status, 401);
 
     // --- Synchronisierter Schlüssel kann Stufe 4 nicht bestätigen
@@ -689,7 +691,7 @@ fn adm01_anmeldung_stufen_ablehnung() {
         &json!({"aktion": "admin.passkey_hinzufuegen", "inhalt": {"konto": "wolfgang", "hardware": true}, "grund": "Ersatzschlüssel"})).json();
     let anzeige = v["anzeige"].as_str().unwrap().to_string();
     let vid2 = v["id"].as_str().unwrap().to_string();
-    // Ed25519-Schlüssel registrieren wir nicht: unbekannter Schlüssel wird abgelehnt
+    // Ed25519 key we do not register: unknown key is rejected
     let mut fremd_ed = Authenticator::ed25519();
     let a = u.rufen("GET", &anzeige, &[], &Value::Null).json();
     let mut b = fremd_ed.signieren(&a);
@@ -699,7 +701,7 @@ fn adm01_anmeldung_stufen_ablehnung() {
             .status,
         401
     );
-    // Abbrechen (Stufe 2)
+    // Cancel (Level 2)
     let r = u.mit(
         &token,
         "POST",
@@ -728,8 +730,8 @@ fn adm01_anmeldung_stufen_ablehnung() {
     u.vor(SignedDuration::from_mins(31));
     assert_eq!(u.mit(&token, "GET", "/v1/ich", &Value::Null).status, 401);
 
-    // --- Sperre nach 5 Fehlversuchen
-    for _ in 0..5 {
+    // --- Co-author: OpenAI Codex. Three failed assertions trigger a ten-minute lock.
+    for _ in 0..3 {
         let o = u
             .rufen(
                 "POST",
@@ -755,7 +757,7 @@ fn adm01_anmeldung_stufen_ablehnung() {
         .status,
         429
     );
-    u.vor(SignedDuration::from_mins(16));
+    u.vor(SignedDuration::from_mins(10));
     let _ = u.anmelden("wolfgang", &mut hw);
 
     // --- Protokolle sind unveränderlich, Rückbau verweigert
@@ -763,7 +765,7 @@ fn adm01_anmeldung_stufen_ablehnung() {
     assert!(u.c.batch_execute("DELETE FROM admin.konto").is_err());
     u.c.batch_execute("RESET ROLE").unwrap();
     assert!(migration::zuruecknehmen(&mut u.c).is_err());
-    // Journal-Kette bleibt gültig
+    // Journal chain remains valid
     let n: i64 = u.eine("SELECT count(*) FROM journal.admin_aktion");
     assert_eq!(n, 6);
 }

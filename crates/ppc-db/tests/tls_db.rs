@@ -1,15 +1,14 @@
-// Co-Autor: OpenAI Codex
-//! TLS zur Datenbank (ShopPlan Kap. 14, ADR-30; Abnahme Woche 1:
-//! "Handshake X25519MLKEM768 … zur Datenbank").
+// Co-author: OpenAI Codex
+//! TLS to the database (ShopPlan, chap. 14, ADR-30; Decrease week 1: "Handshake X25519MLKEM768 ...
+//! to the database").
 //!
-//! Umgebung (setzt `ci/db-test.sh` bzw. die CI):
-//! * `PPC_TEST_TLS_URL`: Adresse mit TLS (Host `localhost`)
-//! * `PPC_TEST_TLS_CA`, `PPC_TEST_TLS_FREMD_CA`: Test-CA und eine fremde CA
-//! * `PPC_TEST_TLS_ERWARTET`: `hybrid` (Server kann X25519MLKEM768, z. B.
-//!   PostgreSQL 18 mit OpenSSL 3.5) oder `klassisch` (ältere Server)
+//! Environment (sets `ci/db-test.sh` CI):
+//! * `PPC_TEST_TLS_URL`: Address with TLS (Host) `localhost`)
+//! * `PPC_TEST_TLS_CA`, `PPC_TEST_TLS_FREMD_CA`: Test-CA and a foreign CA
+//! * `PPC_TEST_TLS_ERWARTET`: `hybrid` (Server can use X25519MLKEM768, e.g. B.
+//!   PostgreSQL 18 with OpenSSL 3.5) or `klassisch` (older servers)
 //!
-//! Fehlt `PPC_TEST_TLS_URL`, werden die Tests übersprungen, außer
-//! `PPC_TLS_PFLICHT` ist gesetzt.
+//! Missing `PPC_TEST_TLS_URL`"The tests will be skipped unless `PPC_TLS_PFLICHT` is set.
 
 #![allow(clippy::unwrap_used)]
 
@@ -66,7 +65,7 @@ fn verbindung_mit_erwartetem_schluesselaustausch() {
         },
     )
     .unwrap();
-    // TECH-01 · wirksame Serverfristen
+    // TECH-01 · effective server deadlines
     for (name, wert) in [
         ("lock_timeout", "3s"),
         ("statement_timeout", "15s"),
@@ -85,7 +84,7 @@ fn verbindung_mit_erwartetem_schluesselaustausch() {
             "Rückfall muss gezählt werden"
         );
     }
-    // Der Server bestätigt TLS 1.3 für genau diese Verbindung.
+    // The server confirms TLS 1.3 for this connection.
     let r = c
         .query_one(
             "SELECT ssl, version FROM pg_stat_ssl WHERE pid = pg_backend_pid()",

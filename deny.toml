@@ -1,3 +1,4 @@
+# Co-author: OpenAI Codex
 # cargo-deny: Lizenzen, Schwachstellen, Quellen (ShopPlan Kap. 46, Woche 1).
 
 [graph]
@@ -16,7 +17,7 @@ ignore = [
 version = 2
 confidence-threshold = 0.9
 unused-allowed-license = "allow"
-# Nur freie Lizenzen, die mit Apache-2.0 verträglich sind.
+# Only free licenses that are compatible with Apache 2.0.
 allow = [
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",
@@ -27,16 +28,16 @@ allow = [
     "Unicode-3.0",
     "Zlib",
     "CC0-1.0",
-    # Mozilla-Wurzelzertifikate in webpki-roots (Daten, keine Programmlizenz)
+    # Mozilla root certificates in webpki-roots (data, no program license)
     "CDLA-Permissive-2.0",
 ]
 
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
-# Pfad-Abhängigkeiten im Workspace (alle Crates mit publish = false).
+# Path dependencies in workspace (all Crates with publish = false).
 allow-wildcard-paths = true
-# Kein OpenSSL im Shop: TLS über rustls/aws-lc-rs (Kap. 14).
+# No OpenSSL in the shop: TLS via rustls/aws-lc-rs (Ch. 14).
 deny = [
     { crate = "openssl-sys" },
     { crate = "openssl" },

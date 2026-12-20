@@ -1,11 +1,12 @@
-//! `ppc-verify`: prüft Kette, `seq` und Kanonisierung des Journals.
+// Co-author: OpenAI Codex
+//! `ppc-verify`: checks chain, `seq` and canonization of the journal.
 //!
-//! Getrennt von `ppc-journal` geschrieben, damit ein Fehler im Schreibweg nicht
-//! durch denselben Fehler im Prüfweg verdeckt wird. Jeder (Steuerberatung,
-//! Betriebsprüfung, Kunde) kann das Programm mit einer Journal-Kopie ausführen.
+//! Separated from `ppc-journal` The error is written so that an error in the write path is not
+//! concealed by the same error in the test path. Anyone (tax consultancy, audit, customer) can run
+//! the program with a journal copy.
 //!
-//! Eingabe ist eine Liste von Ereignissen mit den Feldern des Hash-Vertrags v1.
-//! Weitere Felder werden ignoriert, damit neuere Exporte lesbar bleiben.
+//! Input is a list of events with the fields of the hash contract v1. Further fields are ignored to
+//! keep newer exports readable.
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -13,7 +14,7 @@ use sha2::{Digest, Sha256};
 
 pub mod siegel;
 
-/// Ein Ereignis, wie es ein Export oder die Vektordatei liefert.
+/// An event like it delivers an export or vector file.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Zeile {
     pub seq: u64,
@@ -24,15 +25,15 @@ pub struct Zeile {
     pub zeitpunkt_us: i64,
     #[serde(default)]
     pub geschaefts_ref: String,
-    /// Kanonischer Inhalt als Text.
+    /// Canonic content as text.
     pub payload_kanon: String,
     pub hash: String,
-    /// Beleg-Hashes (Hex) für den Merkle-Baum der Siegel; fehlt in der Vektordatei.
+    /// Document hashes (hex) for the Merkle tree of the seal; missing in the vector file.
     #[serde(default)]
     pub doc_sha256: Vec<String>,
 }
 
-/// Ergebnis einer erfolgreichen Prüfung.
+/// The result of a successful test.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bericht {
     pub anzahl: u64,
@@ -40,7 +41,7 @@ pub struct Bericht {
     pub letzter_hash: String,
 }
 
-/// Erste gefundene Abweichung.
+/// First deviation found.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Befund {
     pub seq: u64,
@@ -55,7 +56,7 @@ impl std::fmt::Display for Befund {
 
 impl std::error::Error for Befund {}
 
-/// SHA-256 nach Hash-Vertrag v1, eigene Umsetzung.
+/// SHA-256 under Hash Treaty v1, own implementation.
 pub fn ereignis_hash(z: &Zeile) -> Result<[u8; 32], String> {
     let uuid = uuid_bytes(&z.event_id)?;
     let prev = hex::decode(&z.prev_hash).map_err(|e| format!("prev_hash: {e}"))?;
@@ -96,7 +97,7 @@ fn uuid_bytes(s: &str) -> Result<[u8; 16], String> {
     Ok(a)
 }
 
-/// Prüft eine Kette ab seq 1.
+/// Check a chain from seq 1.
 pub fn kette_pruefen(zeilen: &[Zeile]) -> Result<Bericht, Befund> {
     let mut vorher_seq = 0u64;
     let mut vorher_hash = "0".repeat(64);
@@ -131,7 +132,7 @@ pub fn kette_pruefen(zeilen: &[Zeile]) -> Result<Bericht, Befund> {
     })
 }
 
-/// Liest JSON Lines (ein Ereignis je Zeile).
+/// Read JSON Lines (one event per line).
 pub fn jsonl_lesen(text: &str) -> Result<Vec<Zeile>, String> {
     text.lines()
         .enumerate()
@@ -154,7 +155,7 @@ pub fn vektoren_lesen(text: &str) -> Result<Vec<Zeile>, String> {
     Ok(d.ereignisse)
 }
 
-/// Ist der Text genau die kanonische Form nach RFC 8785 und Kap. 40?
+/// Is the text exactly the canonical form according to RFC 8785 and chap. 40?
 pub fn kanonisch_pruefen(text: &str) -> bool {
     let Ok(wert) = serde_json::from_str::<Value>(text) else {
         return false;

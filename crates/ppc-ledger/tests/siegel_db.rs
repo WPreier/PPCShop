@@ -1,5 +1,6 @@
-//! Modulwoche 2: Siegel (JOU-03 ohne WORM, JOU-05) und Nummernkreise.
-//! Umgebung wie `ppc-db/tests/journal_db.rs` (über `ci/db-test.sh`).
+// Co-author: OpenAI Codex
+//! Module Week 2: Seal (JOU-03 without WORM, JOU-05) and number circles. Environment
+//! `ppc-db/tests/journal_db.rs` (on `ci/db-test.sh`).
 
 #![allow(clippy::unwrap_used)]
 
@@ -118,7 +119,7 @@ fn jou_03_05_siegeln_und_ohne_shop_pruefen() {
     let signierer = Signierer::neu(paar, &zustand).unwrap();
     let jetzt = jiff::Timestamp::now();
 
-    // Leeres Journal: nichts zu siegeln.
+    // Empty Journal: nothing to conquer.
     d.client.batch_execute("SET ROLE ppc_ledger").unwrap();
     assert!(
         ppc_ledger::siegeln(
@@ -175,42 +176,42 @@ fn jou_03_05_siegeln_und_ohne_shop_pruefen() {
     );
     d.client.batch_execute("RESET ROLE").unwrap();
 
-    // JOU-05: nur aus den veröffentlichten Dateien, dem Export und dem öffentlichen Schlüssel.
+    // JOU-05: only from the published files, export and public key.
     let dateien = dateien_lesen(&aus);
     assert_eq!(dateien.len(), 2);
     let zeilen = export(&mut d.client);
     let b = ppc_verify::siegel::pruefen(&dateien, &zeilen, std::slice::from_ref(&oeff)).unwrap();
     assert_eq!((b.anzahl, b.gesiegelt_bis_seq), (2, 5));
 
-    // Die Siegel in der Datenbank sind dieselben wie die Dateien.
+    // The seals in the database are the same as the files.
     assert_eq!(siegel::alle(&mut d.client).unwrap(), vec![s1.clone(), s2]);
 
-    // Ein veränderter Beleg-Hash fällt über die Merkle-Wurzel auf.
+    // A modified document hash is noticeable over the Merkle root.
     let mut falsch = zeilen.clone();
     falsch[0].doc_sha256[1] = "ff".repeat(32);
     let f =
         ppc_verify::siegel::pruefen(&dateien, &falsch, std::slice::from_ref(&oeff)).unwrap_err();
     assert!(f.text.contains("Merkle"), "{f}");
 
-    // Ein verändertes Siegel fällt über die Signaturen auf.
+    // A modified seal is noticeable over the signatures.
     let mut d2 = dateien.clone();
     d2[0].siegel["anzahl_belege"] = json!(2);
     assert!(ppc_verify::siegel::pruefen(&d2, &zeilen, std::slice::from_ref(&oeff)).is_err());
 
-    // Siegel sind unveränderlich, auch für den Superuser.
+    // Seals are unchangeable, even for the superuser.
     let e = d
         .client
         .batch_execute("UPDATE journal.siegel SET schluessel = 'x'")
         .unwrap_err();
     assert!(format!("{e:?}").contains("unveränderlich"));
 
-    // Ein zweites Siegel Nr. 2 oder eines ohne Anschluss lehnt die Datenbank ab.
+    // A second seal No. 2 or one without connection rejects the database.
     d.client.batch_execute("SET ROLE ppc_ledger").unwrap();
     assert!(siegel::ablegen(&mut d.client, &s1).is_err());
     d.client
         .batch_execute("RESET ROLE; SET ROLE ppc_core")
         .unwrap();
-    // ppc_core darf keine Siegel ablegen.
+    // ppc_core must not deposit seals.
     assert!(siegel::ablegen(&mut d.client, &s1).is_err());
     d.client.batch_execute("RESET ROLE").unwrap();
 
@@ -231,13 +232,13 @@ fn nummernkreise_lueckenlos() {
         n
     };
     assert_eq!(nummer(true, "RE", 2027), "RE-2027-000001");
-    // Abgebrochener Vorgang gibt die Nummer zurück: keine Lücke.
+    // Canceled operation returns the number: no gap.
     assert_eq!(nummer(false, "RE", 2027), "RE-2027-000002");
     assert_eq!(nummer(true, "RE", 2027), "RE-2027-000002");
     assert_eq!(nummer(true, "GU", 2027), "GU-2027-000001");
     assert_eq!(nummer(true, "RE", 2028), "RE-2028-000001");
 
-    // Unbekannter Kreis, direkte Änderung und Löschen gehen nicht.
+    // Unknown circle, direct change and deletion do not work.
     let mut tx = d.client.transaction().unwrap();
     tx.batch_execute("SET LOCAL ROLE ppc_core").unwrap();
     assert!(siegel::naechste_nummer(&mut tx, "XX", 2027).is_err());
@@ -285,7 +286,7 @@ fn siegel_veroeffentlicht_buchen() {
             .unwrap();
     assert!(v.neu);
     assert_eq!(v.seq, 3);
-    // Zweiter Lauf (z. B. Timer wiederholt): nichts doppelt.
+    // ==References== B. Timer repeats): nothing double.
     let w =
         ppc_ledger::veroeffentlicht(&mut d.client, 1, &datei, ExportArt::SiegelRepo, ziel, heute)
             .unwrap();
@@ -302,7 +303,7 @@ fn siegel_veroeffentlicht_buchen() {
     .unwrap();
     assert_eq!((x.neu, x.seq), (true, 4));
 
-    // Falsche Datei, unbekanntes Siegel und BuErf werden abgelehnt.
+    // False file, unknown seal and BuErf are rejected.
     let mut zweites = s1.clone();
     zweites.siegel.anzahl_belege = 9;
     let zweites = serde_json::to_vec(&zweites).unwrap();
@@ -344,7 +345,7 @@ fn siegel_veroeffentlicht_buchen() {
     assert_eq!(r[0].get::<_, String>(6), "SIEGEL-000001");
     assert_eq!(r[1].get::<_, String>(0), "worm");
 
-    // Das nächste Siegel umfasst die Veröffentlichungen; die Kette bleibt prüfbar.
+    // The next seal includes the publications; the chain remains verifiable.
     d.client.batch_execute("SET ROLE ppc_ledger").unwrap();
     let s2 = ppc_ledger::siegeln(
         &mut d.client,
@@ -365,7 +366,7 @@ fn siegel_veroeffentlicht_buchen() {
     );
     d.client.batch_execute("RESET ROLE").unwrap();
 
-    // Export ohne passendes Ereignis und Export über ein Siegel hinaus scheitern.
+    // Export without appropriate event and export fail beyond a seal.
     let mut tx = d.client.transaction().unwrap();
     tx.batch_execute("SET LOCAL ROLE ppc_ledger").unwrap();
     let e = ppc_db::protokoll::export_ablegen(
@@ -494,7 +495,7 @@ fn zeitstempel_je_siegel() {
         ppc_ledger::zeitstempeln(&mut d.client, &st, Some(&aus)).unwrap(),
         vec![1, 2]
     );
-    // Zweiter Lauf: nichts offen.
+    // Second run: nothing open.
     assert!(
         ppc_ledger::zeitstempeln(&mut d.client, &st, Some(&aus))
             .unwrap()
@@ -504,7 +505,7 @@ fn zeitstempel_je_siegel() {
     let token = std::fs::read(aus.join("siegel-000001.tsr")).unwrap();
     let z = ppc_zeitstempel::token_pruefen(&token, &s1.siegel.hash().unwrap(), &anker).unwrap();
     assert_eq!(z.zeit, "2027-01-04T00:00:00Z");
-    // Export schreibt dieselben Dateien neu.
+    // Export rewrites the same files.
     std::fs::remove_file(aus.join("siegel-000002.tsr")).unwrap();
     assert_eq!(
         ppc_ledger::zeitstempel_export(&mut d.client, &aus).unwrap(),
@@ -512,7 +513,7 @@ fn zeitstempel_je_siegel() {
     );
     assert!(aus.join("siegel-000002.tsr").exists());
 
-    // Ein Zeitstempel zu einem fremden Hash wird abgelehnt; ppc_core darf nicht ablegen.
+    // A time stamp to a foreign hash is rejected; ppc_core may not be removed.
     let e = d.client.execute(
         "SELECT journal.zeitstempel_ablegen(3, $1, $2, now(), 'x', 'aa', '1.2')",
         &[&vec![0u8; 32], &token],

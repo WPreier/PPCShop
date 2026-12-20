@@ -1,17 +1,18 @@
-//! Client der App-VM für den Signierdienst (Protokoll v1, [`crate::protokoll`]).
+// Co-author: OpenAI Codex
+//! Client of the app VM for the signing service (protocol v1, [`crate::protokoll`]).
 
 use ppc_siegel::{OeffentlicheSchluessel, Siegel, Siegelkoerper};
 
 use crate::SiegelSignieren;
 use crate::protokoll::{KOPF_CLIENT, KOPF_NONCE, KOPF_SIGNATUR, KOPF_ZEIT, hmac_hex, signierzeile};
 
-/// Zugang zum Signierdienst über das Netz.
+/// Access to signing service via the network.
 pub struct Entfernt {
     pub basis: String,
     pub client: String,
     geheimnis: Vec<u8>,
     agent: ppc_netz::ureq::Agent,
-    /// Öffentliche Schlüssel, mit denen jede Antwort geprüft wird.
+    /// Public keys to check each answer.
     pub schluessel: Vec<OeffentlicheSchluessel>,
 }
 
@@ -26,7 +27,7 @@ impl std::fmt::Debug for Entfernt {
 
 impl Entfernt {
     /// `basis` z. B. `http://10.0.5.10:7443`; `schluessel` aus dem Repository
-    /// bzw. der Konfiguration, nie vom Dienst selbst übernommen.
+    /// or configuration, never taken over by the service itself.
     pub fn neu(
         basis: &str,
         client: &str,
@@ -73,7 +74,7 @@ impl Entfernt {
         Ok((s, ppc_netz::koerper(&mut a, 1 << 20)?))
     }
 
-    /// Öffentliche Schlüssel, die der Dienst meldet (zum Abgleich mit der Konfiguration).
+    /// Public keys that the service reports (for comparison with the configuration).
     pub fn schluessel_abfragen(&self) -> Result<Vec<OeffentlicheSchluessel>, String> {
         let (s, k) = self.anfrage("GET", "/v1/schluessel", b"")?;
         if s != 200 {
@@ -104,11 +105,11 @@ impl SiegelSignieren for Entfernt {
             ));
         }
         let siegel: Siegel = serde_json::from_slice(&antwort).map_err(|e| e.to_string())?;
-        // Der Dienst darf nichts anderes signiert haben als verlangt …
+        // The service may not have signed anything other than requested ...
         if siegel.siegel != *k {
             return Err("Signierdienst hat einen anderen Siegelkörper signiert".into());
         }
-        // … und beide Signaturen müssen mit dem konfigurierten Schlüssel gültig sein.
+        // ... and both signatures must be valid with the configured key.
         let oeff = self
             .schluessel
             .iter()

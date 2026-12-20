@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
+# Co-author: OpenAI Codex
 # Vertragstest SD-04 bis SD-07 gegen das echte CRADiPa (ShopPlan Kap. 50 §4):
 # baut cradipa-edge aus einem Klon von WPreier/CRADiPa auf dem festen Commit
 # CRADIPA_COMMIT, startet ihn nur auf 127.0.0.1 und spielt den Test
 # crates/ppc-cradipa/tests/echtes_cradipa.rs durch.
 #
-# CRADIPA zeigt auf den Klon (Standard: ../cradipa). Ein neuer Commit von
-# CRADiPa wird erst nach grünem Lauf hier eingetragen.
+# CRADIPA points to the clone (default: ../cradipa). A new commit of CRADiPa is entered here only
+# after green run.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 CRADIPA_COMMIT="${CRADIPA_COMMIT:-245668cf11170b3d0ff27ab12b519f301eb20428}"

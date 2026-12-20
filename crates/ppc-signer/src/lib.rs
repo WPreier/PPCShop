@@ -1,14 +1,15 @@
-//! `ppc-signer`: Signierdienst auf eigener VM (ShopPlan Kap. 06).
+// Co-author: OpenAI Codex
+//! `ppc-signer`: Signing service on own VM (ShopPlan, chap. 06).
 //!
-//! Regeln aus dem Plan, hier umgesetzt:
-//! * je Zweck eigene Schlüssel; ein Schlüssel signiert nur seinen Zweck,
-//! * signiert nur Inhalte in erwarteter Form: ein Journal-Siegel muss lückenlos
-//!   an das zuletzt signierte Siegel anschließen (Nummer, `seq`, Vorgänger-Hash),
-//! * jede Signatur wird mit Zweck, Hash und Zeitpunkt protokolliert.
+//! Rules from the plan, implemented here:
+//! * Each purpose own key; one key only signs its purpose,
+//! * signed only content in expected form: a journal seal must be complete
+//!   connect to the last signed seal (number, `seq`, predecessor hash),
+//! * Each signature is logged with purpose, hash and time.
 //!
-//! Netzbetrieb auf der Signier-VM: [`dienst`] (Server) und [`client`], Protokoll
-//! mit HMAC-signierten Anfragen je Client in [`protokoll`]
-//! (Schnittstellenbeschreibung `docs/schnittstellen/signierdienst.md`).
+//! Network operation on signier VM: [`dienst`] (server) and [`client`], log with HMAC signed
+//! requests per client in [`protokoll`] (Interface description
+//! `docs/schnittstellen/signierdienst.md`).
 
 pub mod client;
 pub mod dienst;
@@ -21,11 +22,11 @@ use std::path::{Path, PathBuf};
 use ppc_siegel::{Schluesselpaar, Siegel, Siegelkoerper, Zweck};
 use serde::{Deserialize, Serialize};
 
-/// Der Signierdienst für einen Schlüssel.
+/// The signing service for a key.
 #[derive(Debug)]
 pub struct Signierer {
     paar: Schluesselpaar,
-    /// Ordner für Zustand (`letztes-siegel.json`) und Protokoll (`protokoll.jsonl`).
+    /// State folder (`letztes-siegel.json`) and Protocol (`protokoll.jsonl`).
     ordner: PathBuf,
 }
 
@@ -61,8 +62,8 @@ struct Protokollzeile<'a> {
     sha256: String,
 }
 
-/// Etwas, das Journal-Siegel signiert: im selben Prozess ([`Signierer`]) oder
-/// über das Netz ([`client::Entfernt`]).
+/// Something that signed the journal seal: in the same process ([`Signierer`]) or via the network
+/// ([`client::Entfernt`]).
 pub trait SiegelSignieren {
     fn signieren_lassen(&self, k: &Siegelkoerper) -> Result<Siegel, String>;
 }
@@ -74,12 +75,12 @@ impl SiegelSignieren for Signierer {
 }
 
 impl Signierer {
-    /// Öffentliche Schlüssel dieses Signierers.
+    /// Public keys of this signer.
     pub fn oeffentlich(&self) -> Result<ppc_siegel::OeffentlicheSchluessel, String> {
         self.paar.oeffentlich()
     }
 
-    /// Zweck des Schlüssels.
+    /// Purpose of the key.
     pub fn zweck(&self) -> Zweck {
         self.paar.zweck
     }
@@ -94,20 +95,20 @@ impl Signierer {
         self.ordner.join("letztes-siegel.json")
     }
 
-    /// Das zuletzt signierte Siegel, falls es eines gibt.
+    /// The last signed seal, if there is one.
     pub fn letztes(&self) -> Result<Option<Siegel>, Ablehnung> {
         lesen(&self.zustand_pfad())
     }
 
-    /// Signiert ein Journal-Siegel, wenn es lückenlos anschließt.
+    /// Sign a journal seal if it connects completely.
     pub fn siegel_signieren(&self, k: &Siegelkoerper) -> Result<Siegel, Ablehnung> {
         if self.paar.zweck != Zweck::Journal {
             return Err(Ablehnung::FalscherZweck(self.paar.zweck));
         }
         form_pruefen(k)?;
         let letztes = self.letztes()?;
-        // Wiederholung derselben Anfrage (z. B. die Ablage in der Datenbank ist
-        // danach gescheitert): dasselbe Siegel noch einmal ausgeben, nicht neu signieren.
+        // The same request is repeated (e.g. The database is not a database, but it is a database
+        // that is not a database.
         if let Some(l) = &letztes
             && l.siegel == *k
         {
@@ -244,7 +245,7 @@ mod tests {
             &o,
         )
         .unwrap();
-        // Erstes Siegel muss nr 1 ab seq 1 mit Null-Vorgänger sein.
+        // First seal must be nr 1 from seq 1 with zero predecessor.
         assert!(matches!(
             s.siegel_signieren(&koerper(2, 1, 5, "0".repeat(64))),
             Err(Ablehnung::Anschluss(_))
@@ -253,7 +254,7 @@ mod tests {
             .siegel_signieren(&koerper(1, 1, 5, "0".repeat(64)))
             .unwrap();
         let h = hex::encode(a.siegel.hash().unwrap());
-        // Lücke (von 7 statt 6) und falscher Vorgänger werden abgelehnt.
+        // Vapour (from 7 instead of 6) and false predecessor are rejected.
         assert!(matches!(
             s.siegel_signieren(&koerper(2, 7, 9, h.clone())),
             Err(Ablehnung::Anschluss(_))
@@ -262,7 +263,7 @@ mod tests {
             s.siegel_signieren(&koerper(2, 6, 9, "1".repeat(64))),
             Err(Ablehnung::Anschluss(_))
         ));
-        // Genau dieselbe Anfrage noch einmal: dasselbe Siegel, keine neue Signatur.
+        // The same question again: the same seal, no new signature.
         assert_eq!(
             s.siegel_signieren(&koerper(1, 1, 5, "0".repeat(64)))
                 .unwrap(),

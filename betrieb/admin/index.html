@@ -4,32 +4,17 @@
 <meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>PPC · Administration</title>
 <style>
-*{box-sizing:border-box}body{display:grid;place-items:center;min-height:100vh;margin:0;background:#112b3c;color:#163044;font:1rem/1.5 system-ui}main{width:min(92%,430px);padding:30px;background:white;border-radius:20px}strong{color:#10665e;letter-spacing:2px;font-size:.8rem}h1{font-size:1.75rem;margin:.5em 0}input,button{display:block;width:100%;padding:12px;border:1px solid #98b3ba;border-radius:9px;margin:6px 0 16px;font:inherit}button{background:#75e3c9;border:none;font-weight:bold;cursor:pointer}summary{cursor:pointer;color:#13645d}p{overflow-wrap:anywhere}button:disabled{opacity:.5}main:has(#session:not([hidden])){width:min(94%,820px)}nav{display:flex;gap:8px;flex-wrap:wrap}nav button{width:auto}select{width:100%;padding:12px;margin:6px 0 16px;font:inherit}input[type=checkbox]{display:inline;width:auto}aside,article{background:#edf7f6;margin:12px 0;padding:16px;border-radius:12px;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere}fieldset{border:0;padding:0;margin:0}#missing{background:#fff1cf;padding:12px}#logout{margin-left:auto;background:#e6edef}</style>
-<main><strong>PPC · INTERN</strong><h1>Administration</h1>
+*{box-sizing:border-box}body{display:grid;place-items:center;min-height:100vh;margin:0;background:#112b3c;color:#163044;font:1rem/1.5 system-ui}main{width:min(92%,430px);padding:30px;background:white;border-radius:20px}strong{color:#10665e;letter-spacing:2px;font-size:.8rem}h1{font-size:1.75rem;margin:.5em 0}input,button{display:block;width:100%;padding:12px;border:1px solid #98b3ba;border-radius:9px;margin:6px 0 16px;font:inherit}button{background:#75e3c9;border:none;font-weight:bold;cursor:pointer}summary{cursor:pointer;color:#13645d}p{overflow-wrap:anywhere}button:disabled{opacity:.5}main:has(#session:not([hidden])){width:min(94%,820px)}nav{display:flex;gap:8px;flex-wrap:wrap}nav button{width:auto}select{width:100%;padding:12px;margin:6px 0 16px;font:inherit}input[type=checkbox]{display:inline;width:auto}aside,article{background:#edf7f6;margin:12px 0;padding:16px;border-radius:12px;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere}fieldset{border:0;padding:0;margin:0}#missing{background:#fff1cf;padding:12px}#logout{margin-left:auto;background:#e6edef}.prefs{align-items:center;margin-bottom:12px}.prefs button{margin:0 0 0 auto;padding:6px 12px}a{color:#176059}.dark{color-scheme:dark}.dark body{background:#07171f}.dark main,.dark input{background:#142f40;color:#ecf5f7}.dark article{background:#204259}.dark :is(summary,strong,a){color:#82efd9}.dark button{color:#102931}</style>
+<main><nav class="prefs"><a href="?lang=de" lang="de">Deutsch</a><a href="?lang=en" lang="en">English</a><button id="theme" type="button">◐</button></nav><strong>PPC · INTERN</strong><h1>Administration</h1>
 <section id="access"><form id="login"><label>Kontokennung<input id="account" required autocomplete="username"></label><button>Mit Passkey anmelden</button></form>
-<details><summary>Passkey einrichten</summary><p>Verwende den einmaligen Code aus der Administration oder der Serverkonsole.</p>
+<details><summary>Passkey einrichten</summary><p>Verwende den einmaligen Code der Serverkonsole.</p>
 <form id="setup" autocomplete="off"><label>Einrichtungscode<input type="password" id="code" required></label><label>Schlüsselname<input id="label" required maxlength="64" placeholder="z. B. Büro"></label><button>Passkey registrieren</button></form></details></section>
-<p id="status" role="status"></p><section id="review" hidden><h2>Freigabe prüfen</h2><pre id="facts"></pre><button id="approve" hidden>Mit gerätegebundenem Schlüssel bestätigen</button><a href="/">Zurück</a></section>
-<div id="session" hidden>
+<p id="status" role="status"></p><div id="session" hidden>
 <nav><button id="catalog">Artikel</button><button id="people">Konten &amp; Passkeys</button><button id="logout">Abmelden</button></nav>
 <section id="users" hidden>
 <h2>Administratoren</h2>
 <div id="accounts"></div>
-<p id="missing" hidden>Für die Bestätigung fehlt ein gerätegebundener Passkey der Stufe 4. Bitte zuerst die Ersteinrichtung an der Serverkonsole klären.</p>
-<fieldset id="manage" hidden>
-<p>Neue Zugänge erfordern eine Passkey-Freigabe, eine Bestätigung am zweiten zugelassenen Gerät und 24 Stunden Wartezeit. Danach hier ausführen und den einmaligen Code sicher übergeben.</p>
-<form id="request" autocomplete="off">
-<label>Aktion<select id="action"><option value="key">Passkey hinzufügen</option><option value="new">Administrator anlegen</option></select></label>
-<label id="existing">Konto<select id="target"></select></label>
-<label id="bound"><input type="checkbox" id="hardware"> Nur gerätegebundener Schlüssel</label>
-<fieldset id="newFields" disabled hidden><label>Kennung<input id="identifier" required pattern="[a-z][a-z0-9._\-]{1,39}" placeholder="z. B. anna"></label>
-<label>Anzeigename<input id="display" required maxlength="200"></label>
-<label>Höchste Stufe<select id="level"><option value="1">1 · Lesen</option><option value="2">2 · Bearbeiten</option><option value="3">3 · Kritische Aktionen</option><option value="4">4 · Zugänge verwalten</option></select></label></fieldset>
-<label>Begründung<input id="why" maxlength="2000" required></label>
-<button>Mit Passkey freigeben und beantragen</button></form></fieldset>
-<aside id="result" hidden><p id="message"></p><input readonly id="secret" aria-label="Einmalige Zugangsdaten"><button id="forget">Ausblenden und löschen</button></aside>
-<h2>Offene Vorgänge</h2><div id="requests"></div>
-</section><section id="products"><button id="list">Artikel laden</button>
+<p>Zugänge werden ausschließlich an der lokalen Serverkonsole verwaltet.</p></section><section id="products"><button id="list">Artikel laden</button>
 <div id="items"></div>
 <details><summary>CSV als Artikelentwurf</summary>
 <p>Eine Datenzeile pro Datei. Hersteller und Gruppe müssen bereits bestehen.</p>
@@ -42,4 +27,4 @@
 <label>Grund<input id="reason" required maxlength="2000"></label>
 <button>Vorschau prüfen</button></form>
 <p id="preview"></p><button id="save" hidden>Als Entwurf speichern</button></details></section></div></main>
-<script src="/admin.js?v=0810"></script></html>
+<script src="/admin.js?v=0811"></script></html>

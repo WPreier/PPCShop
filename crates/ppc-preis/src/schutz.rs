@@ -1,18 +1,18 @@
-//! Schutzregeln für neue Preise (ShopPlan Kap. 07 „Schutzregeln“, Kap. 47 A-25/A-26).
+// Co-author: OpenAI Codex
+//! Protection rules for new prices (ShopPlan, chap. 07 "Protection rules", chap. 47 A-25/A-26).
 //!
-//! Ein neuer Preis wird **automatisch** veröffentlicht, wenn er
+//! A new prize will be **Automatic** published if:
 //!
-//! 1. innerhalb von ±5 % gegenüber dem **zuletzt manuell freigegebenen
-//!    Referenzpreis** liegt (Korrektur 1.0.5),
-//! 2. den Mindestaufschlag erfüllt und
-//! 3. keine Anomalie zeigt (Preis 0, Sprung gegenüber dem aktuellen Preis
-//!    über der Sprungschwelle).
+//! 1. within ±5 % of the **last manually released
+//!    Reference price** (correction 1.0.5),
+//! 2. meets the minimum premium; and
+//! 3. no anomaly shows (price 0, jump over current price
+//!    The average temperature is about .
 //!
-//! Sonst entsteht ein **Vorschlag** zur Freigabe (A-26, Admin-Stufe 3).
-//! Ohne Referenzpreis (neuer Artikel) entscheidet immer der Admin.
-//! Nicht freigegeben nach 24 h: der alte Preis bleibt; hält er mit dem neuen
-//! Einkaufspreis den Mindestaufschlag nicht mehr, ist der Artikel bis zur
-//! Entscheidung „vorübergehend nicht bestellbar“ (O-94).
+//! Otherwise, a **Proposal** for release (A-26, admin level 3). Without reference price (new
+//! article) the admin always decides. Not released after 24 hours: the old price remains; if the
+//! new purchase price no longer holds the minimum surcharge, the article is "temporarily not
+//! available" until the decision is taken (O-94).
 
 use jiff::SignedDuration;
 use serde::{Deserialize, Serialize};
@@ -20,13 +20,13 @@ use serde::{Deserialize, Serialize};
 use crate::kalkulation::mindestaufschlag_erfuellt;
 use crate::{Betrag, Bp, Cent};
 
-/// Schwellen; Standard laut Plan.
+/// Thresholds; standard according to plan.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Schwellen {
-    /// Automatik nur innerhalb ± dieses Werts gegen den Referenzpreis (5 %).
+    /// Automatic only within ± this value against the reference price (5%).
     pub automatik: Bp,
-    /// Ab diesem Sprung gegen den aktuellen Preis ist es eine Anomalie und braucht
-    /// immer die manuelle Freigabe: über 20 % (Wolfgang Preier, 10.12.2026).
+    /// From this jump against the current price it is an anomaly and always needs manual release:
+    /// over 20% (Wolfgang Preier, 10.12.2026).
     pub sprung: Bp,
 }
 
@@ -39,22 +39,22 @@ impl Default for Schwellen {
     }
 }
 
-/// Frist für die manuelle Freigabe (A-26).
+/// Time limit for manual release (A-26).
 pub const FREIGABE_FRIST: SignedDuration = SignedDuration::from_hours(24);
 
-/// Warum ein Preis nicht automatisch veröffentlicht wird.
+/// Why a price is not published automatically.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "grund", rename_all = "snake_case")]
 pub enum Grund {
-    /// Noch kein manuell freigegebener Referenzpreis.
+    /// No manually released reference price yet.
     KeinReferenzpreis,
-    /// Abweichung gegen den Referenzpreis über der Automatik-Schwelle.
+    /// Deviation from the reference price above the automatic threshold.
     UeberSchwelle { abweichung_bp: i64 },
-    /// Mindestaufschlag nicht erfüllt.
+    /// Minimum surcharge not met.
     Mindestaufschlag,
-    /// Sprung gegen den aktuellen Preis über der Sprungschwelle.
+    /// Jump against the current price above the jump threshold.
     Preissprung { abweichung_bp: i64 },
-    /// Preis 0 oder negativ.
+    /// Price 0 or negative.
     PreisNull,
 }
 
@@ -90,13 +90,13 @@ fn prozent_text(bp: i64) -> String {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "entscheidung", content = "gruende", rename_all = "snake_case")]
 pub enum Entscheidung {
-    /// Gleicher Preis wie veröffentlicht: nichts zu tun.
+    /// Same price as published: nothing to do.
     Unveraendert,
     Automatisch,
     Vorschlag(Vec<Grund>),
 }
 
-/// Was zu einem neuen Preis bekannt ist (alles brutto).
+/// What is known for a new price (everything gross).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Lage {
     pub neu: Cent,
@@ -133,14 +133,14 @@ pub fn entscheiden(l: &Lage, s: &Schwellen) -> Entscheidung {
     }
 }
 
-/// Folge, wenn ein Vorschlag nach [`FREIGABE_FRIST`] nicht entschieden ist.
+/// Folge, wenn ein Vorschlag nach [`FREIGABE_FRIST`] not decided.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum NachFrist {
-    /// Der alte Preis bleibt.
+    /// The old price remains.
     AlterPreisBleibt,
-    /// Alter Preis hielte mit dem neuen Einkauf den Mindestaufschlag nicht:
-    /// vorübergehend nicht bestellbar bis zur Entscheidung (O-94).
+    /// Old price would not keep the minimum surcharge with the new purchase: temporarily not
+    /// ordered until the decision (O-94).
     VoruebergehendNichtBestellbar,
 }
 
@@ -168,18 +168,18 @@ mod tests {
     #[test]
     fn pre_01_schritte_gegen_referenzpreis() {
         let s = Schwellen::default();
-        // Referenz 100,00 manuell freigegeben. +4 % automatisch.
+        // Reference 100,00 manually released. +4 % automatically.
         assert_eq!(
             entscheiden(&lage(10_400, Some(10_000), Some(10_000)), &s),
             Entscheidung::Automatisch
         );
-        // Noch einmal +4 % (108,16): gegen den aktuellen Preis nur +4 %, gegen
-        // die Referenz aber +8,16 % → Vorschlag. Die Schwelle wandert nicht mit.
+        // Again +4 % (108.16): against the current price only +4 %, against the reference but +8.16
+        // % → proposal. The threshold doesn't move.
         assert_eq!(
             entscheiden(&lage(10_816, Some(10_400), Some(10_000)), &s),
             Entscheidung::Vorschlag(vec![Grund::UeberSchwelle { abweichung_bp: 816 }])
         );
-        // Genau 5 % geht noch automatisch, auch nach unten.
+        // Exactly 5% goes automatically, even down.
         assert_eq!(
             entscheiden(&lage(9_500, Some(10_000), Some(10_000)), &s),
             Entscheidung::Automatisch
@@ -219,14 +219,14 @@ mod tests {
     fn sprungschwelle_20_prozent() {
         let s = Schwellen::default();
         assert_eq!(s.sprung, Bp(2000));
-        // Genau 20 % ist noch kein Sprung (aber über 5 % gegen die Referenz).
+        // Exactly 20% is not a jump yet (but over 5% against the reference).
         assert_eq!(
             entscheiden(&lage(12_000, Some(10_000), Some(10_000)), &s),
             Entscheidung::Vorschlag(vec![Grund::UeberSchwelle {
                 abweichung_bp: 2000
             }])
         );
-        // +25 % und −21 % sind Sprünge.
+        // +25% and −21% are jumps.
         let Entscheidung::Vorschlag(g) = entscheiden(&lage(12_500, Some(10_000), Some(12_500)), &s)
         else {
             panic!()
@@ -271,7 +271,7 @@ mod tests {
 
     #[test]
     fn o_94_nach_frist() {
-        // Alter Preis 110,00 netto; Gestehung steigt auf 104 → Mindest 112,32.
+        // Old price 110,00 net; production rises to 104 → minimum 112,32.
         assert_eq!(
             nach_frist(Cent(11_000), Betrag(1_040_000), Bp(800)),
             NachFrist::VoruebergehendNichtBestellbar

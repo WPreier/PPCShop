@@ -1,34 +1,32 @@
-//! `ppc-kompat`: Kompatibilitätsprüfung von PPCShop (ShopPlan Kap. 07
-//! „Kompatibilitätsprüfung“, Kap. 05 Schema `katalog`, SV-11, KOM-01, KOM-02).
+// Co-author: OpenAI Codex
+//! `ppc-kompat`: Compatibility check of PPCShop (ShopPlan, chap. 07 "Compatibility check", chap. 05
+//! Schema `katalog`, SV-11, KOM-01, KOM-02).
 //!
-//! * [`vorlage`]: Merkmalsvorlagen je Kategorie (SV-11). Merkmale eines
+//! * [`vorlage`]: feature templates per category (SV-11). Characteristics of a
 //!   Artikels werden gegen die Vorlage geprüft, bevor sie gespeichert werden;
-//!   unbekannte Merkmale, falsche Typen und unerlaubte Werte werden
-//!   abgewiesen.
-//! * [`pruefen`]: die Regel-Engine. Sie prüft eine Menge von Teilen (zwei
-//!   Artikel auf der Produktseite, einen Warenkorb, ein Paket) und liefert je
-//!   Regel einen [`Befund`] mit „passt“, „passt nicht“ oder „unbekannt“ und
-//!   einer Begründung. Fehlt ein Merkmal, heißt das Ergebnis „unbekannt“, nie
-//!   „passt“.
+//!   unknown characteristics, false types and illicit values are rejected.
+//! * [`pruefen`]: the regular engine. It checks a lot of parts (two
+//!   Articles on the product page, a shopping cart, a package) and delivers a [`Befund`] with
+//!   "fits", "does not fit" or "unknown" and a justification. If a feature is missing, the result
+//!   is "unknown" and never "fits".
 //!
-//! Die Regeln stehen im Code (versioniert als [`REGELWERK`]) und nicht in der
-//! Datenbank: So sind sie getestet und im Release signiert. Später darf eine
-//! lokale KI Kompatibilität **vorschlagen**; entscheiden tut immer diese
-//! Engine (Kap. 07 „Später“).
+//! The rules are in the code (versioned as [`REGELWERK`]) and not in the database: So they are
+//! tested and signed in the release. Later a local AI compatibility may **propose**; always decide
+//! this engine (Ch. 07 "Later").
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-/// Version des Regelwerks; steht in jedem Bericht.
+/// Version of the rules; is in each report.
 pub const REGELWERK: &str = "kompat-1";
 
-/// Grundlast für Mainboard, Laufwerke und Lüfter bei der Netzteilregel (W).
+/// Basic load for motherboard, drives and fans when power supply rules (W).
 pub const GRUNDLAST_W: i64 = 75;
-/// Empfohlene Reserve des Netzteils über dem Bedarf (Prozent).
+/// Recommended reserve of the power supply above the demand (percent).
 pub const NETZTEIL_RESERVE_PROZENT: i64 = 20;
 
-/// Wert eines Merkmals. In JSON: Text, Zahl, Liste von Texten oder Wahrheitswert.
+/// Value of a feature. In JSON: text, number, list of texts or truth value.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Wert {
@@ -38,10 +36,10 @@ pub enum Wert {
     Liste(Vec<String>),
 }
 
-/// Merkmale eines Artikels.
+/// Characteristics of an article.
 pub type Merkmale = BTreeMap<String, Wert>;
 
-/// Kategorien mit Merkmalsvorlage.
+/// Categories with feature template.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kategorie {
@@ -102,13 +100,13 @@ impl Kategorie {
         Kategorie::ALLE.into_iter().find(|k| k.als_text() == t)
     }
 
-    /// Geräte, die Anschlüsse bereitstellen und ein Betriebssystem haben.
+    /// Devices that provide connections and have an operating system.
     fn ist_rechner(self) -> bool {
         matches!(self, Self::Notebook | Self::Pc)
     }
 }
 
-/// Typ eines Merkmals.
+/// Type of feature.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Art {
     Text,
@@ -117,13 +115,13 @@ pub enum Art {
     JaNein,
 }
 
-/// Definition eines Merkmals in einer Vorlage.
+/// Definition of a feature in a template.
 #[derive(Debug, Clone, Copy)]
 pub struct Def {
     pub name: &'static str,
     pub art: Art,
     pub pflicht: bool,
-    /// Erlaubte Werte (bei Text und Liste); leer = frei.
+    /// Allowed values (for text and list); empty = free.
     pub erlaubt: &'static [&'static str],
     pub einheit: &'static str,
 }
@@ -131,7 +129,7 @@ pub struct Def {
 const SPEICHERTYPEN: &[&str] = &["DDR3", "DDR4", "DDR5", "LPDDR4X", "LPDDR5", "LPDDR5X"];
 const SPEICHERBAUFORM: &[&str] = &["DIMM", "SO-DIMM", "CAMM2", "verlötet"];
 const FORMFAKTOREN: &[&str] = &["E-ATX", "ATX", "mATX", "Mini-ITX"];
-/// Anschlussarten (Kap. 07: USB-C, Thunderbolt, DisplayPort und weitere).
+/// Connection types (Cap. 07: USB-C, Thunderbolt, DisplayPort and others).
 pub const ANSCHLUESSE: &[&str] = &[
     "USB-A",
     "USB-C",
@@ -188,7 +186,7 @@ const fn e(name: &'static str, pflicht: bool, einheit: &'static str) -> Def {
     }
 }
 
-/// Merkmalsvorlage einer Kategorie (SV-11).
+/// Category feature template (SV-11).
 pub fn vorlage(k: Kategorie) -> &'static [Def] {
     use Art::*;
     match k {
@@ -290,7 +288,7 @@ pub fn vorlage(k: Kategorie) -> &'static [Def] {
     }
 }
 
-/// Prüft Merkmale gegen die Vorlage der Kategorie. Fehler als Liste von Sätzen.
+/// Checks features against the presentation of the category. Errors as list of sentences.
 pub fn merkmale_pruefen(k: Kategorie, m: &Merkmale) -> Result<(), Vec<String>> {
     let v = vorlage(k);
     let mut f = Vec::new();
@@ -341,7 +339,7 @@ pub fn merkmale_pruefen(k: Kategorie, m: &Merkmale) -> Result<(), Vec<String>> {
     if f.is_empty() { Ok(()) } else { Err(f) }
 }
 
-/// Ein Teil in einer Prüfung.
+/// Part of a test.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Teil {
     pub artikelnummer: String,
@@ -373,7 +371,7 @@ impl Teil {
     }
 }
 
-/// Ergebnis einer Regel oder einer ganzen Prüfung.
+/// Result of a rule or a whole test.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Ergebnis {
@@ -383,7 +381,7 @@ pub enum Ergebnis {
 }
 
 impl Ergebnis {
-    /// Anzeige wie im Plan.
+    /// Display like in the plan.
     pub fn text(self) -> &'static str {
         match self {
             Self::Passt => "passt",
@@ -393,27 +391,27 @@ impl Ergebnis {
     }
 }
 
-/// Befund einer Regel.
+/// Findings of a rule.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Befund {
-    /// Kurzname der Regel, z. B. `sockel`.
+    /// ==References== B. `sockel`.
     pub regel: String,
     pub artikel: Vec<String>,
     pub ergebnis: Ergebnis,
     pub begruendung: String,
 }
 
-/// Bericht über eine Menge von Teilen.
+/// Report on a lot of parts.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Bericht {
     pub regelwerk: String,
-    /// Schlechtestes Ergebnis aller Befunde; ohne Befunde „passt“.
+    /// Worst result of all findings; without findings "fits".
     pub ergebnis: Ergebnis,
     pub befunde: Vec<Befund>,
 }
 
 impl Bericht {
-    /// Mindestens eine Regel verbindet die Teile.
+    /// At least one rule connects the parts.
     pub fn hat_bezug(&self) -> bool {
         !self.befunde.is_empty()
     }
@@ -451,8 +449,8 @@ impl Sammler {
     }
 }
 
-/// Bietet ein Anschluss `bietet`, was `braucht` verlangt? Thunderbolt-Buchsen
-/// sind auch USB-C-Buchsen; eine neuere Thunderbolt-Version erfüllt eine ältere.
+/// Provides a connection `bietet`, what `braucht` Request? Thunderbolt sockets are also USB-C
+/// sockets; a newer Thunderbolt version fulfills an older one.
 pub fn anschluss_erfuellt(bietet: &str, braucht: &str) -> bool {
     let tb = |s: &str| match s {
         "Thunderbolt 3" => Some(3),
@@ -474,8 +472,8 @@ fn von<'a>(teile: &'a [Teil], k: &[Kategorie]) -> Vec<&'a Teil> {
     teile.iter().filter(|t| k.contains(&t.kategorie)).collect()
 }
 
-/// Prüft eine Menge von Teilen (Produktseite: zwei Artikel; Warenkorb,
-/// Paket-Editor, MCP `kompatibilitaet_pruefen`: alle Teile).
+/// Checks a lot of parts (product page: two items; shopping cart, package editor, MCP)
+/// `kompatibilitaet_pruefen`: all parts).
 pub fn pruefen(teile: &[Teil]) -> Bericht {
     let mut s = Sammler {
         befunde: Vec::new(),
@@ -489,7 +487,7 @@ pub fn pruefen(teile: &[Teil]) -> Bericht {
     let laufwerke = von(teile, &[Kategorie::Ssd, Kategorie::Festplatte]);
     let rechner: Vec<&Teil> = teile.iter().filter(|t| t.kategorie.ist_rechner()).collect();
 
-    // Sockel: CPU ↔ Mainboard.
+    // Socket: CPU
     for c in &cpus {
         for b in &boards {
             match (c.text("sockel"), b.text("sockel")) {
@@ -512,7 +510,7 @@ pub fn pruefen(teile: &[Teil]) -> Bericht {
         }
     }
 
-    // Arbeitsspeicher ↔ Mainboard bzw. Rechner (Typ, Bauform, Takt).
+    // ==References====External links== Computer (type, design, clock).
     let speicher_hosts: Vec<&Teil> = boards
         .iter()
         .copied()
@@ -571,7 +569,7 @@ pub fn pruefen(teile: &[Teil]) -> Bericht {
             }
         }
     }
-    // Steckplätze: alle Module zusammen gegen jeden Host.
+    // Slots: all modules together against each host.
     if !rams.is_empty() {
         let module: Option<i64> = rams
             .iter()
@@ -613,7 +611,7 @@ pub fn pruefen(teile: &[Teil]) -> Bericht {
         }
     }
 
-    // Formfaktor: Mainboard ↔ Gehäuse.
+    // Form factor: motherboard
     for b in &boards {
         for g in &gehaeuse {
             match (b.text("formfaktor"), g.liste("formfaktoren")) {
@@ -635,7 +633,7 @@ pub fn pruefen(teile: &[Teil]) -> Bericht {
         }
     }
 
-    // Grafikkartenlänge ↔ Gehäuse.
+    // Graphics card length
     for k in &gpus {
         for g in &gehaeuse {
             if let (Some(l), Some(max)) = (k.zahl("laenge_mm"), g.zahl("gpu_laenge_max_mm")) {
@@ -655,7 +653,7 @@ pub fn pruefen(teile: &[Teil]) -> Bericht {
         }
     }
 
-    // Netzteilleistung: Summe der Verbraucher plus Grundlast.
+    // Power supply: sum of the consumers plus base load.
     let verbraucher: Vec<&Teil> = cpus.iter().chain(gpus.iter()).copied().collect();
     if !verbraucher.is_empty() {
         let bedarf: Option<i64> = verbraucher
@@ -698,7 +696,7 @@ pub fn pruefen(teile: &[Teil]) -> Bericht {
         }
     }
 
-    // Laufwerksschächte (Gehäuse) und M.2-Steckplätze (Mainboard).
+    // Drive shafts (cases) and M.2 slots (mainboard).
     let anzahl = |bauform: &str| -> (i64, Vec<&Teil>) {
         let t: Vec<&Teil> = laufwerke
             .iter()
@@ -737,10 +735,9 @@ pub fn pruefen(teile: &[Teil]) -> Bericht {
         }
     }
 
-    // Anschlüsse: Peripherie und Dockingstation brauchen ihren Host-Anschluss
-    // an einem Rechner (Peripherie auch an einer Dockingstation); ein Monitor
-    // braucht mindestens einen seiner Eingänge an Rechner, Grafikkarte oder
-    // Dockingstation.
+    // Connections: Peripherals and docking stations need their host connection on a computer
+    // (periphery also at a docking station); a monitor needs at least one of its inputs to
+    // computers, graphics cards or docking stations.
     let docks = von(teile, &[Kategorie::Dockingstation]);
     for t in teile.iter().filter(|t| {
         matches!(
@@ -795,7 +792,7 @@ pub fn pruefen(teile: &[Teil]) -> Bericht {
         }
     }
 
-    // Betriebssystem: Software, Peripherie und Dockingstation ↔ Rechner.
+    // Operating system: software, peripherals and docking station
     for t in teile.iter().filter(|t| {
         matches!(
             t.kategorie,
@@ -921,7 +918,7 @@ mod tests {
         let r = pruefen(&[cpu.clone(), board_ddr5()]);
         assert_eq!(r.ergebnis, Ergebnis::PasstNicht);
         assert!(r.warnungen()[0].begruendung.contains("LGA1851"));
-        // Fehlt ein Pflichtmerkmal (alter Datensatz), heißt es „unbekannt“, nie „passt“.
+        // If a mandatory feature (old record) is missing, it says "unknown" never "fits".
         let mut b = board_ddr5();
         b.merkmale.remove("sockel");
         let r = pruefen(&[cpu, b]);
@@ -954,7 +951,7 @@ mod tests {
         assert!(regeln.contains(&"formfaktor"));
         assert!(regeln.contains(&"gpu_laenge"));
         assert!(regeln.contains(&"laufwerke"));
-        // 320 + 120 + 75 = 515 W ≤ 550 W, aber unter der Empfehlung 618 W.
+        // 320 + 120 + 75 = 515 W ≤ 550 W, but under recommendation 618 W.
         let n = r.befunde.iter().find(|b| b.regel == "netzteil").unwrap();
         assert_eq!(n.ergebnis, Ergebnis::Passt);
         assert!(n.begruendung.contains("knapp"));
@@ -990,7 +987,7 @@ mod tests {
             "Monitor nur DisplayPort, Notebook ohne DP"
         );
         let r = pruefen(&[nb.clone(), dock, mon]);
-        // Über die Dockingstation passt der Monitor.
+        // The docking station is the perfect location for the monitor.
         assert!(r.befunde.iter().any(|b| b.regel == "anschluss"
             && b.artikel == ["A-000052", "A-000051"]
             && b.ergebnis == Ergebnis::Passt));

@@ -1,9 +1,9 @@
-//! Belege ohne Datenbank (BEL-02, BEL-06, BEL-07; Kap. 12 und 40):
-//! Pflichtangaben, Rechenprüfung, eingebettete E-Rechnung, gleiche Werte in
-//! PDF und XML, Peppol-Datei, Reproduzierbarkeit.
+// Co-author: OpenAI Codex
+//! Documents without database (BEL-02, BEL-06, BEL-07; chaps. 12 and 40): mandatory information,
+//! calculation check, embedded e-bill, same values in PDF and XML, Peppol file, reproducibility.
 //!
-//! Die Prüfung mit veraPDF, XML-Schema und Schematron macht
-//! `ci/belege-pruefen.sh` (Java), hier wird nur geprüft, was Rust selbst sehen kann.
+//! The check with veraPDF, XML Schema and Schematron makes `ci/belege-pruefen.sh` (Java), here is
+//! only examined what Rust can see for himself.
 
 #![allow(clippy::unwrap_used)]
 
@@ -176,7 +176,7 @@ fn bel_06_pdf_text_und_xml_zeigen_dieselben_werte() {
                 [dezimal(s.brutto)]
             );
         }
-        // Zahlungsreferenz MOD 97 in XML und PDF.
+        // Payment reference MOD 97 in XML and PDF.
         let r = ppc_docgen::zahlungsreferenz(&b.nummer).unwrap();
         if b.art == Art::Rechnung {
             assert_eq!(xml_wert(cii, "PaymentReference"), std::slice::from_ref(&r));
@@ -295,12 +295,12 @@ fn pflichtangaben_fehlen_kein_beleg() {
     b.positionen[0].steuer.satz = 0;
     assert!(maengel(&b).contains(&"positionen[0].steuer".to_string()));
 
-    // Über 10.000 € brutto braucht die UID des Empfängers.
+    // Over 10,000 € gross needs the UID of the recipient.
     let mut b = mit_nummer(beispiel::rechnung_privat(), 2);
     b.positionen[0].menge = 500_000;
     assert!(maengel(&b).contains(&"kaeufer.uid".to_string()));
 
-    // ig Lieferung: UID des Empfängers und anderes EU-Land.
+    // ig Delivery: UID of the consignee and other EU country.
     let mut b = mit_nummer(beispiel::rechnung_ig(), 3);
     assert!(maengel(&b).is_empty());
     b.kaeufer.uid = None;
@@ -309,12 +309,12 @@ fn pflichtangaben_fehlen_kein_beleg() {
     b.kaeufer.land = "AT".into();
     assert!(maengel(&b).contains(&"kaeufer.land".to_string()));
 
-    // Gutschrift ohne Originalrechnung.
+    // Credit without original invoice.
     let mut b = mit_nummer(beispiel::gutschrift("RE-2027-000001"), 1);
     b.bezug.clear();
     assert!(maengel(&b).contains(&"bezug".to_string()));
 
-    // Mahnung ohne Posten, Angebot ohne Gültigkeit.
+    // Reminder without post, offer without validity.
     let mut b = mit_nummer(beispiel::mahnung("RE-2027-000001"), 1);
     b.mahnung.as_mut().unwrap().posten.clear();
     assert!(maengel(&b).contains(&"mahnung.posten".to_string()));
@@ -322,12 +322,12 @@ fn pflichtangaben_fehlen_kein_beleg() {
     b.gueltig_bis = None;
     assert!(maengel(&b).contains(&"gueltig_bis".to_string()));
 
-    // Lastschrift ohne Mandat.
+    // Direct debit without mandate.
     let mut b = mit_nummer(beispiel::rechnung_ig(), 3);
     b.zahlung.as_mut().unwrap().mandat = None;
     assert!(maengel(&b).contains(&"zahlung".to_string()));
 
-    // Unbekannte Modellfassung.
+    // Unknown model version.
     let mut b = gut;
     b.modell = "beleg/2".into();
     assert!(maengel(&b).contains(&"modell".to_string()));
@@ -349,7 +349,7 @@ fn bel_07_peppol_ubl_rechnung_und_gutschrift() {
     ));
     assert!(ug.contains("<cbc:CreditNoteTypeCode>381</cbc:CreditNoteTypeCode>"));
     assert!(ug.contains("<cac:InvoiceDocumentReference>"));
-    // Ohne Bestellzeichen keine Peppol-Datei (PEPPOL-EN16931-R003).
+    // No Peppol file without the order mark (PEPPOL-EN16931-R003).
     let p = mit_nummer(beispiel::rechnung_privat(), 2);
     assert_eq!(
         ppc_docgen::ubl::erzeugen(&p, &rechnen(&p).unwrap()),
@@ -384,7 +384,7 @@ fn modell_als_json_hin_und_zurueck() {
         let z: Beleg = serde_json::from_str(&j).unwrap();
         assert_eq!(z, b);
     }
-    // Ältere Daten ohne optionale Felder bleiben lesbar.
+    // Older data without optional fields remains legible.
     let minimal = serde_json::json!({
         "modell": "beleg/1", "art": "lieferschein", "datum": "2027-01-14",
         "verkaeufer": {"partei": {"name": "A", "strasse": "B", "plz": "1", "ort": "C", "land": "AT"}, "iban": "AT61"},

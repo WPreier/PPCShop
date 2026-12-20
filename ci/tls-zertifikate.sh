@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Test-Zertifikate für die TLS-Tests der Datenbank (nur Tests; im Betrieb
+# Co-author: OpenAI Codex
+# Test certificates for the TLS tests of the database (tests only; in operation
 # Let's Encrypt, ADR-15). Legt in <ordner> an:
-#   ca.pem, server.pem, server.key  (Server für localhost und 127.0.0.1)
-#   fremd-ca.pem                    (zweite CA, der der Server nicht vertraut)
+#   ca.pem, server.pem, server.key (server for localhost and 127.0.0.1) foreign-ca.pem (second CA
+#   that does not trust the server)
 set -euo pipefail
 D="${1:?Aufruf: ci/tls-zertifikate.sh <ordner>}"
 mkdir -p "$D"

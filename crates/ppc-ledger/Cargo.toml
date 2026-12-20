@@ -1,4 +1,4 @@
-# Co-Autor: OpenAI Codex
+# Co-author: OpenAI Codex
 [package]
 name = "ppc-ledger"
 description = "Eigentümer des Journals: Siegel, WORM-Ablage, Merkle-Bäume (ShopPlan Kap. 06, Modulwoche 2)"

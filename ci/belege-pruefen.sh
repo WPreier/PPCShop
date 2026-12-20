@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
-# Prüfung der Belege (BEL-02, BEL-06, BEL-07, ShopPlan Kap. 12 und 40):
+# Co-author: OpenAI Codex
+# Examination of documents (BEL-02, BEL-06, BEL-07, ShopPlan, chap. 12 and 40):
 #
 #   1. Alle Beispielbelege erzeugen (crates/ppc-docgen/examples/beispiele.rs).
-#   2. veraPDF: jedes PDF ist PDF/A-3b.
-#   3. XML-Schema: ebinterface.xml (ebInterface 6.1), factur-x.xml (CII D16B),
+#   2. veraPDF: every PDF is PDF/A-3b.
+#   3. XML Schema: ebinterface.xml (ebInterface 6.1), factur-x.xml (CII D16B),
 #      Peppol-Datei (UBL 2.1 Invoice bzw. CreditNote).
-#   4. Schematron: EN 16931 für CII und UBL, Peppol BIS Billing 3.0 für UBL.
+#   4. Schematron: EN 16931 for CII and UBL, Peppol BIS Billing 3.0 for UBL.
 #
-# Werkzeuge und Regeln kommen in festen Fassungen aus Maven Central
-# (ci/belege/pom.xml) und werden zwischengespeichert. Braucht Java ≥ 17 und
-# Maven. Unabhängig von GitHub (ShopPlan ADR-26).
+# Tools and rules come in fixed versions from Maven Central (ci/belege/pom.xml) and are cached.
+# Needs Java ≥ 17 and Maven. Independent of GitHub (ShopPlan ADR-26).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 ZWISCHEN="${PPC_BELEGPRUEFUNG:-${XDG_CACHE_HOME:-$HOME/.cache}/ppc-belegpruefung}"
 LIB="$ZWISCHEN/lib"
 X="$ZWISCHEN/x"
-# Zwischenspeicher gilt, solange pom.xml gleich ist (Prüfsumme, nicht Dateizeit:
-# nach einem frischen Checkout ist die pom.xml immer neuer als der Cache).
+# Cache is valid as long as pom.xml is the same (check sum, not file time: after a fresh checkout,
+# the pom.xml is always newer than the cache).
 POM_SUMME="$(sha256sum ci/belege/pom.xml | cut -d' ' -f1)"
 if [[ "$(cat "$ZWISCHEN/fertig" 2>/dev/null)" != "$POM_SUMME" ]]; then
   rm -rf "$ZWISCHEN" && mkdir -p "$LIB" "$X"
@@ -28,7 +28,7 @@ if [[ "$(cat "$ZWISCHEN/fertig" 2>/dev/null)" != "$POM_SUMME" ]]; then
   # mit -U, damit Maven einen zwischengespeicherten Fehlschlag neu prüft.
   # Geladen wird über den Google-Spiegel (ci/belege/settings.xml), weil
   # repo.maven.apache.org die GitHub-Läufer drosselt (HTTP 429).
-  # Strenge Prüfsummen: -C bricht bei falscher SHA-1 ab.
+  # Strict checksum: -C breaks off if SHA-1 is wrong.
   NEU=()
   for versuch in 1 2 3; do
     mvn -q -B -C "${NEU[@]}" -s ci/belege/settings.xml -f ci/belege/pom.xml \
@@ -81,7 +81,7 @@ for f in "$AUS"/belege/*.peppol-ubl.xml; do
   java_ "$P" sch "$f" "$PEPPOL/PEPPOL-EN16931-UBL.xslt" || FEHLER=1
 done
 
-# Gegenprobe: eine kaputte Datei muss durchfallen, sonst prüft die Prüfung nichts.
+# Counterprobe: a broken file must fail, otherwise the test will not check.
 sed 's#<ram:DuePayableAmount>[^<]*#<ram:DuePayableAmount>1.00#' "$AUS"/belege/RE-2027-000001.factur-x.xml > "$AUS/kaputt.xml"
 if java_ "$P" sch "$AUS/kaputt.xml" "$EN/cii/EN16931-CII-validation.xslt" >/dev/null; then
   echo "Gegenprobe: falscher Zahlbetrag wurde NICHT erkannt"; FEHLER=1

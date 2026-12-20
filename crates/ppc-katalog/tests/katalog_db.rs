@@ -1,9 +1,9 @@
-//! Datenbanktests für Katalog und Preise (Migration 0007; IMP-01 bis IMP-03,
-//! PRE-01, A-25, A-26, O-94, Mengengerüst 1000 Artikel × 10 Preisupdates).
+// Co-author: OpenAI Codex
+//! Database tests for catalog and prices (Migration 0007; IMP-01 to IMP-03, PRE-01, A-25, A-26,
+//! O-94, quantity frame 1000 items × 10 price updates).
 //!
-//! Wie `ppc-db/tests/journal_db.rs`: brauchen `PPC_TEST_DATABASE_URL`
-//! (Superuser), sonst übersprungen; mit `PPC_DB_PFLICHT=1` Pflicht.
-//! Jeder Test legt eine frische Datenbank an.
+//! Wie `ppc-db/tests/journal_db.rs`: need `PPC_TEST_DATABASE_URL` (Superuser), otherwise skipped;
+//! with `PPC_DB_PFLICHT=1` Duty. Each test creates a fresh database.
 
 #![allow(clippy::unwrap_used)]
 
@@ -52,7 +52,7 @@ impl TestDb {
         })
     }
 
-    /// Transaktion mit Rolle.
+    /// Transaction with Roll.
     fn als<T>(&mut self, rolle: &str, f: impl FnOnce(&mut Transaction<'_>) -> T) -> T {
         let mut tx = self.client.transaction().unwrap();
         tx.batch_execute(&format!("SET LOCAL ROLE {rolle}"))
@@ -133,8 +133,8 @@ fn artikel(nr: &str, gtin: Option<&str>, mpn: &str) -> Artikel {
     }
 }
 
-/// Hersteller, Gruppe (15 % Aufschlag, 8 % Mindest, Rundung auf Cent,
-/// damit die Prozentrechnung im Test genau bleibt), zwei Lieferanten.
+/// Manufacturer, group (15 % surcharge, 8 % minimum, rounding to cent, so that the percentage
+/// calculation remains accurate in the test), two suppliers.
 fn stammdaten(d: &mut TestDb) {
     d.als("ppc_core", |tx| {
         db::hersteller_anlegen(
@@ -182,7 +182,7 @@ fn berechnen(d: &mut TestDb, nr: &str, z: &Zeit) -> Ergebnis {
     })
 }
 
-/// Lagerregel „extern genügt“ (Kap. 48 §3.1, Migration 0008), dann aktiv.
+/// The camp rule "externally suffices" (Ch. 48 §3.1, Migration 0008), then actively.
 fn aktivieren(tx: &mut Transaction<'_>, nr: &str, actor: &str, z: &Zeit) {
     tx.execute(
         "INSERT INTO lager.artikel_lagerregel (artikelnummer, lager_id, art, geaendert)
@@ -226,7 +226,7 @@ fn a25_a26_ablauf_mit_schutzregel() {
         aktivieren(tx, "A-000001", "wolfgang", &z0);
     });
 
-    // IMP-01: Lauf übernommen, Angebote im Staging.
+    // IMP-01: Run taken over, offers in staging.
     let l = einlesen(
         &mut d,
         "api",
@@ -234,7 +234,7 @@ fn a25_a26_ablauf_mit_schutzregel() {
         &z0,
     );
     assert!(matches!(l, Lauf::Uebernommen { zeilen: 1, .. }), "{l:?}");
-    // Zuordnung nur vorgeschlagen: zählt noch nicht.
+    // Allocation only suggested: does not count yet.
     let n = d.als("ppc_core", |tx| {
         db::zuordnungen_vorschlagen(tx, "api").unwrap()
     });
@@ -244,7 +244,7 @@ fn a25_a26_ablauf_mit_schutzregel() {
         db::zuordnung_bestaetigen(tx, "api", "D-1", "A-000001", "wolfgang", &z0).unwrap();
     });
 
-    // Erster Preis: immer Vorschlag (kein Referenzpreis). 1000 × 1,15 = 1150 netto, 1380 brutto.
+    // First prize: always proposal (no reference price). 1000 × 1.15 = 1150 net, 1380 gross.
     let Ergebnis::Vorgeschlagen {
         id,
         brutto,
@@ -255,12 +255,12 @@ fn a25_a26_ablauf_mit_schutzregel() {
     };
     assert_eq!(brutto, Cent(138_000));
     assert_eq!(gruende, vec![Grund::KeinReferenzpreis]);
-    // Gleicher Lauf noch einmal: kein zweiter Vorschlag.
+    // Same run again: no second proposal.
     assert_eq!(
         berechnen(&mut d, "A-000001", &z0),
         Ergebnis::VorschlagBesteht { id }
     );
-    // Freigabe nur mit Stufe 3.
+    // Release only with level 3.
     let ohne = Admin {
         bestaetigung: Bestaetigung::Keine,
         ..admin()
@@ -276,7 +276,7 @@ fn a25_a26_ablauf_mit_schutzregel() {
     });
     assert_eq!(v, 1);
 
-    // PRE-01: +4 % automatisch, noch einmal +4 % (gegen Referenz +8,16 %) → Vorschlag.
+    // PRE-01: +4 % automatic, +4 % again (against reference +8.16) → Proposal.
     let z1 = zeit(1);
     einlesen(
         &mut d,
@@ -303,7 +303,7 @@ fn a25_a26_ablauf_mit_schutzregel() {
     };
     assert_eq!(gruende, vec![Grund::UeberSchwelle { abweichung_bp: 816 }]);
 
-    // IMP-02: Sprung +40 % → Vorschlag, alter Preis gilt.
+    // IMP-02: Jump +40 % → Suggestion, old price valid.
     let z3 = zeit(3);
     einlesen(
         &mut d,
@@ -330,7 +330,7 @@ fn a25_a26_ablauf_mit_schutzregel() {
         (p.version, p.brutto, p.bestellbar),
         (2, Cent(143_520), true)
     );
-    // Nur ein offener Vorschlag je Artikel; die überholten sind „ersetzt“.
+    // Only one open proposal per article; the outdated ones are "replaced".
     let offen: i64 = d
         .client
         .query_one(
@@ -341,7 +341,7 @@ fn a25_a26_ablauf_mit_schutzregel() {
         .get(0);
     assert_eq!(offen, 1);
 
-    // Preis wieder wie veröffentlicht: unverändert, offener Vorschlag erledigt.
+    // Price again as published: unchanged, open proposal completed.
     let z4 = zeit(4);
     einlesen(
         &mut d,
@@ -360,13 +360,13 @@ fn a25_a26_ablauf_mit_schutzregel() {
         .get(0);
     assert_eq!(offen, 0);
 
-    // § 9a PrAG: Tiefstpreis der letzten 30 Tage ist der erste Preis.
+    // § 9a PrAG: The lowest price of the last 30 days is the first prize.
     let p = d.als("ppc_core", |tx| {
         db::preis_lesen(tx, "A-000001", z4.jetzt).unwrap().unwrap()
     });
     assert_eq!(p.tiefstpreis_30_tage, Some(Cent(138_000)));
 
-    // Journal: alles gebucht, Kette und Admin-Aktion mit Ticket.
+    // Journal: everything booked, chain and admin action with ticket.
     assert_eq!(anzahl(&mut d.client, "PREIS_VEROEFFENTLICHT"), 2);
     assert_eq!(anzahl(&mut d.client, "PREISLISTE_EINGELESEN"), 5);
     assert_eq!(anzahl(&mut d.client, "ADMIN_AKTION"), 1);
@@ -379,8 +379,8 @@ fn a25_a26_ablauf_mit_schutzregel() {
     let kette = ppc_db::journal::lesen(&mut d.client, 1).unwrap();
     ppc_journal::kette::pruefen_ganz(&kette).unwrap();
 
-    // Kap. 48 §2: je Vorschlag ein offener Punkt „Preisfreigabe“ (einer je
-    // Artikel); Freigabe erledigt ihn, „unverändert“ macht ihn hinfällig.
+    // Chapter 48 §2: An open point per proposal "Price release" (one per article); release takes
+    // care of it, "unchanged" makes it obsolete.
     assert_eq!(anzahl(&mut d.client, "AUFGABE_ANGELEGT"), 2);
     assert_eq!(anzahl(&mut d.client, "AUFGABE_ABGESCHLOSSEN"), 2);
     let punkte: Vec<(String, String, String)> = d
@@ -405,8 +405,9 @@ fn a25_a26_ablauf_mit_schutzregel() {
         ]
     );
 
-    // Leere 0010 (Admin-Zugang) und 0009 (Belege) gehen zuerst zurück,
-    // dann verweigert 0008 wegen der Lagerdaten den Rückbau.
+    // Empty 0010 (admin access) and 0009 (stocks) go back first, then 0008 refuses to dismantle due
+    // to the storage data.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 11);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 10);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 9);
     let e = migration::zuruecknehmen(&mut d.client).unwrap_err();
@@ -427,7 +428,7 @@ fn imp_fehlerhafter_lauf_wird_ganz_verworfen() {
         einlesen(&mut d, "api", &gut, &z),
         Lauf::Uebernommen { .. }
     ));
-    // Ein negativer Lagerstand: ganzer Lauf verworfen, alter Stand bleibt.
+    // A negative bearing position: whole barrel discarded, old stand remains.
     let schlecht = liste(&[
         ("D-1", "", "99,00", 5),
         ("D-2", "", "20,00", -1),
@@ -446,7 +447,7 @@ fn imp_fehlerhafter_lauf_wird_ganz_verworfen() {
         .unwrap()
         .get(0);
     assert_eq!(ek, 100_000);
-    // Datei deutlich kleiner als üblich (1 statt 3 Zeilen).
+    // File significantly smaller than usual (1 instead of 3 lines).
     let klein = liste(&[("D-1", "", "10,00", 5)]);
     assert!(matches!(
         einlesen(&mut d, "api", &klein, &zeit(2)),
@@ -473,7 +474,7 @@ fn imp_03_veraltet_und_kategorie_vor_preis() {
         db::artikel_anlegen(tx, &artikel("A-000001", None, "X1"), "w", &z).unwrap();
         aktivieren(tx, "A-000001", "w", &z);
     });
-    // „teuer“ ist Kategorie „vermeiden“, aber billiger: zählt nur ohne bevorzugten.
+    // "Emergency is category "avoid" but cheaper: counts only without preferred.
     einlesen(&mut d, "api", &liste(&[("D-1", "", "100,00", 5)]), &z);
     einlesen(&mut d, "teuer", &liste(&[("T-1", "", "90,00", 5)]), &z);
     d.als("ppc_core", |tx| {
@@ -488,13 +489,13 @@ fn imp_03_veraltet_und_kategorie_vor_preis() {
         db::vorschlag_freigeben(tx, id, &admin(), &z).unwrap()
     });
 
-    // 3 h später ohne neuen Lauf von api (Intervall 1 h): api veraltet,
-    // der Preis kommt jetzt von „teuer“ (nach neuem Lauf dort).
+    // 3 h later without new run of api (interval 1 h): api outdated, the price now comes from
+    // "adventure" (after new run there).
     let z3 = zeit(3);
     einlesen(&mut d, "teuer", &liste(&[("T-1", "", "90,00", 5)]), &z3);
     let e = berechnen(&mut d, "A-000001", &z3);
     assert!(matches!(e, Ergebnis::Vorgeschlagen { .. }), "{e:?}"); // −10 % gegen Referenz
-    // Ohne aktuelle Quelle: derzeit nicht bestellbar.
+    // Without current source: currently not available.
     let z9 = zeit(9);
     assert_eq!(berechnen(&mut d, "A-000001", &z9), Ergebnis::KeineQuelle);
     let p = d.als("ppc_core", |tx| {
@@ -502,7 +503,7 @@ fn imp_03_veraltet_und_kategorie_vor_preis() {
     });
     assert!(!p.bestellbar);
     assert_eq!(p.sperrgrund, "keine_quelle");
-    // Neuer Lauf: wieder bestellbar.
+    // New run: reordered.
     let z10 = zeit(10);
     einlesen(&mut d, "api", &liste(&[("D-1", "", "100,00", 5)]), &z10);
     berechnen(&mut d, "A-000001", &z10);
@@ -538,7 +539,7 @@ fn o_94_frist_und_mindestaufschlag() {
     let Ergebnis::Vorgeschlagen { id, .. } = berechnen(&mut d, "A-000001", &z1) else {
         panic!()
     };
-    // Vor der Frist passiert nichts, danach ist der Artikel nicht bestellbar.
+    // Nothing happens before the deadline, after which the article is not available.
     assert!(
         d.als("ppc_core", |tx| db::fristen_pruefen(tx, &zeit(20)).unwrap())
             .is_empty()
@@ -546,7 +547,7 @@ fn o_94_frist_und_mindestaufschlag() {
     let gesperrt = d.als("ppc_core", |tx| db::fristen_pruefen(tx, &zeit(26)).unwrap());
     assert_eq!(gesperrt, vec!["A-000001".to_string()]);
     assert_eq!(anzahl(&mut d.client, "BESTELLBARKEIT_GEAENDERT"), 1);
-    // Freigabe hebt die Sperre auf.
+    // Release picks up the lock.
     d.als("ppc_core", |tx| {
         db::vorschlag_freigeben(tx, id, &admin(), &zeit(27)).unwrap()
     });
@@ -591,7 +592,7 @@ fn medien_grenzen_auch_in_der_datenbank() {
         .unwrap()
         .get(0);
     assert_eq!(docs, 11);
-    // Direkt in der Datenbank: Bild 11 und zweite 3D-Ansicht scheitern.
+    // Directly in the database: Figure 11 and second 3D view fail.
     let mut tx = d.client.transaction().unwrap();
     tx.batch_execute("SET LOCAL ROLE ppc_core").unwrap();
     let e = tx.batch_execute(
@@ -615,7 +616,7 @@ fn rollen_trennen_feed_und_kern() {
             .unwrap();
         tx.batch_execute(sql).is_ok()
     };
-    // ppc_feed sieht weder Katalog noch Preise und kann Lieferanten nicht ändern.
+    // ppc_feed does not see any catalog or prices and cannot change suppliers.
     assert!(!versuch(
         &mut d.client,
         "ppc_feed",
@@ -636,7 +637,7 @@ fn rollen_trennen_feed_und_kern() {
         "ppc_feed",
         "SELECT * FROM einkauf.zuordnung"
     ));
-    // ppc_core schreibt kein Staging und löscht keine Preise.
+    // ppc_core does not write any staging and does not delete prices.
     assert!(!versuch(
         &mut d.client,
         "ppc_core",
@@ -659,7 +660,7 @@ fn rollen_trennen_feed_und_kern() {
     ));
 }
 
-/// Mengengerüst: 1000 Artikel, 10 Preisupdates am Tag mit je 1000 Zeilen.
+/// Volume scaffolding: 1000 articles, 10 price updates per day with 1000 lines.
 #[test]
 fn mengengeruest_1000_artikel_10_updates() {
     let mut d = db!();
@@ -676,7 +677,7 @@ fn mengengeruest_1000_artikel_10_updates() {
     let liste_mit = |faktor: i64| {
         let mut s = KOPF.to_string();
         for i in 1..=1000i64 {
-            // Grundpreis 100,00 + i; je Lauf ±1 % um die Mitte, gerundet auf Cent.
+            // Basic price 100,00 + i; ±1% per barrel by the middle, rounded to cent.
             let ek = (10_000 + i * 100) * (1000 + faktor) / 1000;
             s.push_str(&format!(
                 "D-{i};;M{i};Artikel {i};{},{:02};5;2\n",
@@ -694,7 +695,7 @@ fn mengengeruest_1000_artikel_10_updates() {
     d.client
         .batch_execute("UPDATE einkauf.zuordnung SET bestaetigt = true, bestaetigt_von = 'w', bestaetigt_am = now()")
         .unwrap();
-    // Erste Preise freigeben (je ein Vorschlag).
+    // Release first prices (one proposal each).
     let e = d.als("ppc_core", |tx| {
         db::preise_berechnen_lieferant(tx, "api", &Schwellen::default(), &z).unwrap()
     });
@@ -729,7 +730,7 @@ fn mengengeruest_1000_artikel_10_updates() {
     let laeufe = anfang.elapsed();
     eprintln!("Mengengerüst: Vorbereitung {vorbereitung:?}, 10 Läufe × 1000 Artikel {laeufe:?}");
     assert_eq!(veroeffentlicht, 10_000);
-    // Großzügige Grenze für langsame CI-Rechner; Ziel sind Sekunden.
+    // Generous limit for slow CI computers; target are seconds.
     assert!(laeufe < std::time::Duration::from_secs(300), "{laeufe:?}");
     let kette = ppc_db::journal::lesen(&mut d.client, 1).unwrap();
     ppc_journal::kette::pruefen_ganz(&kette).unwrap();
@@ -760,7 +761,7 @@ fn kom_01_kom_02_mit_datenbank() {
             kompat::merkmale_setzen(tx, nr, k, &merkmale, "w", &z).unwrap();
             aktivieren(tx, nr, "w", &z);
         }
-        // Vorlage weist Unsinn ab, bevor er gespeichert wird.
+        // Template rejects nonsense before it is saved.
         let e = kompat::merkmale_setzen(
             tx,
             "A-000101",
@@ -783,7 +784,7 @@ fn kom_01_kom_02_mit_datenbank() {
         kompat::passende(tx, "A-000101", Kategorie::Arbeitsspeicher).unwrap()
     });
     assert_eq!(passend, vec!["A-000103".to_string()]);
-    // Merkmale sind über den GIN-Index filterbar (Kap. 05).
+    // Characteristics can be filtered via the GIN index (Ch. 05).
     let n: i64 = d
         .client
         .query_one(

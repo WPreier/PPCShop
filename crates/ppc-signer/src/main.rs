@@ -1,13 +1,5 @@
-//! ```text
-//! ppc-signer schluessel-erzeugen <id> <zweck> <ordner>
-//!     legt <id>.geheim.json (0600) und <id>.oeffentlich.json an
-//! ppc-signer siegeln <geheim.json> <zustandsordner> < siegelkoerper.json > siegel.json
-//! ppc-signer dienst <adresse> <clients.json> <zustandsordner> <geheim.json>...
-//!     Netzdienst der Signier-VM (Protokoll v1, docs/schnittstellen/signierdienst.md)
-//! ppc-signer geheimnis
-//!     neues Client-Geheimnis (32 Bytes, hex) für clients.json und die App-VM
-//! ```
-//! Zwecke: journal, seitenmanifest, buerf, release.
+// Co-author: OpenAI Codex
+//! ppc-signer generate-key <id> <purpose> <directory> | seal <key.json> <state> | serve <address> <clients.json> <state> <key.json>... | secret
 
 use std::io::Read;
 use std::process::ExitCode;
@@ -22,13 +14,13 @@ fn main() -> ExitCode {
             println!("ppc-signer {}", env!("CARGO_PKG_VERSION"));
             Ok(())
         }
-        ["schluessel-erzeugen", id, zweck, ordner] => erzeugen(id, zweck, ordner),
-        ["siegeln", geheim, ordner] => siegeln(geheim, ordner),
-        ["dienst", adresse, clients, ordner, geheim @ ..] if !geheim.is_empty() => {
+        ["generate-key" | "schluessel-erzeugen", id, zweck, ordner] => erzeugen(id, zweck, ordner),
+        ["seal" | "siegeln", geheim, ordner] => siegeln(geheim, ordner),
+        ["serve" | "dienst", adresse, clients, ordner, geheim @ ..] if !geheim.is_empty() => {
             dienst(adresse, clients, ordner, geheim)
         }
-        ["geheimnis"] => geheimnis(),
-        _ => Err("Aufruf: ppc-signer schluessel-erzeugen <id> <zweck> <ordner> | siegeln <geheim.json> <zustandsordner> | dienst <adresse> <clients.json> <zustandsordner> <geheim.json>... | geheimnis".into()),
+        ["secret" | "geheimnis"] => geheimnis(),
+        _ => Err("Usage: ppc-signer generate-key <id> <purpose> <directory> | seal <key.json> <state> | serve <address> <clients.json> <state> <key.json>... | secret".into()),
     };
     match ergebnis {
         Ok(()) => ExitCode::SUCCESS,
@@ -102,7 +94,7 @@ fn dienst(adresse: &str, clients: &str, ordner: &str, geheim: &[&str]) -> Result
         let paar = Schluesselpaar::aus_json(
             &std::fs::read_to_string(g).map_err(|e| format!("{g}: {e}"))?,
         )?;
-        // Je Zweck ein eigener Zustandsordner.
+        // Each purpose has its own state folder.
         let unter = std::path::Path::new(ordner).join(format!("{:?}", paar.zweck).to_lowercase());
         signierer.push(Signierer::neu(paar, unter).map_err(|e| e.to_string())?);
     }

@@ -1,5 +1,6 @@
-//! Rückfall bei Ausfall von CRADiPa (Kap. 50 §3): der zuletzt gültige Pass
-//! je GTIN, Land und Sprache liegt als Datei vor und wird mit Datum gezeigt.
+// Co-author: OpenAI Codex
+//! Relapse in case of a failure of CRADiPa (Ch. 50 §3): the last valid pass per GTIN, country and
+//! language is available as a file and is shown with date.
 
 use std::path::{Path, PathBuf};
 
@@ -8,24 +9,24 @@ use serde::{Deserialize, Serialize};
 use crate::antworten::Pass;
 use crate::client::{Cradipa, Fehler};
 
-/// Gespeicherter Pass mit Zeitpunkt (Unix-Sekunden).
+/// Saved pass with time (Unix seconds).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Eintrag {
     pub gespeichert: i64,
     pub pass: Pass,
 }
 
-/// Woher ein Pass stammt.
+/// Where a passport comes from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Quelle {
     Frisch,
-    /// aus dem Zwischenspeicher, Stand vom angegebenen Zeitpunkt
+    /// from the cache, status from the specified time
     Zwischenspeicher {
         seit: i64,
     },
 }
 
-/// Ablage im Dateisystem (ein Ordner, eine Datei je Schlüssel).
+/// File system storage (one folder, one file per key).
 #[derive(Debug, Clone)]
 pub struct Zwischenspeicher {
     ordner: PathBuf,
@@ -51,7 +52,7 @@ impl Zwischenspeicher {
         Ok(self.ordner.join(format!("{g14}-{land}-{sprache}.json")))
     }
 
-    /// Schreibt atomar (temporäre Datei, dann Umbenennen).
+    /// Writes atomic (temporary file, then rename).
     pub fn ablegen(
         &self,
         pass: &Pass,

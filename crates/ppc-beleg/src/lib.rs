@@ -1,30 +1,30 @@
-//! Belegnummern und Zahlungsreferenzen (Vorgabe Wolfgang Preier, 9.12.2026).
+// Co-author: OpenAI Codex
+//! Document numbers and payment references (default Wolfgang Preier, 9.12.2026).
 //!
 //! **Belegnummer:** `<Kreis>-<Jahr>-<laufende Nummer, 6 Stellen>`, z. B.
-//! `RE-2027-000001`. Der Kreis sind zwei Großbuchstaben (AN, AU, RE, GU, LS, MA),
-//! die Nummer läuft je Kreis und Jahr lückenlos von 000001 bis 999999.
+//! `RE-2027-000001`. The circle is divided into two capital letters (AN, AU, RE, GU, LS, MA), the
+//! number runs from 000001 to 999999 per circle and year.
 //!
-//! **Zahlungsreferenz:** dieselbe Nummer nur aus Ziffern, für den Verwendungszweck
-//! von Überweisungen, Kartenzahlungen und SEPA-Lastschriften:
+//! **Payment reference:** the same number only from digits, for the purpose of credit transfers,
+//! card payments and SEPA direct debits:
 //!
-//! 1. Jeder Buchstabe des Kreises wird durch seinen dezimalen ASCII-Code ersetzt
-//!    (A = 65 … Z = 90, immer zweistellig): `RE` → `8269`.
-//! 2. Dahinter Jahr und Nummer: `82692027000001` (14 Ziffern).
-//! 3. Prüfziffer wie bei der IBAN (ISO 7064 MOD 97-10): zwei Nullen anhängen,
-//!    Rest bei Division durch 97 bilden, von 98 abziehen:
-//!    `8269202700000100 mod 97 = 5`, `98 − 5 = 93`.
-//! 4. Die Prüfziffer steht vorne: `9382692027000001` (16 Ziffern).
+//! 1. Each letter of the circle shall be replaced by its decimal ASCII code
+//!    (A = 65 ... Z = 90, always double digits): `RE` → `8269`.
+//! 2. Behind the year and number: `82692027000001` (14 points).
+//! 3. Test number as in the IBAN (ISO 7064 MOD 97-10): two zeros attached;
+//!    Make rest at division by 97, withdraw from 98: `8269202700000100 mod 97 = 5`, `98 − 5 = 93`.
+//! 4. The check digit is in the front: `9382692027000001` (16 points).
 //!
-//! **Prüfung:** die ersten zwei Ziffern ans Ende stellen, die Zahl mod 97 muss 1
-//! ergeben: `8269202700000193 mod 97 = 1`. Damit fallen jede einzelne falsche
-//! Ziffer und jeder Dreher zweier benachbarter Ziffern sicher auf.
+//! **Test:** the first two digits are placed at the end, the number mod 97 must be 1:
+//! `8269202700000193 mod 97 = 1`. This makes every single wrong digit and every turner of two
+//! adjacent digits stand out.
 
 use std::fmt;
 
-/// Kleinste und größte laufende Nummer.
+/// Smallest and largest serial number.
 pub const NUMMER_MAX: u32 = 999_999;
 
-/// Eine Belegnummer wie `RE-2027-000001`.
+/// A supporting number such as `RE-2027-000001`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Belegnummer {
     kreis: [u8; 2],
@@ -32,14 +32,14 @@ pub struct Belegnummer {
     nummer: u32,
 }
 
-/// Fehler beim Lesen oder Bilden.
+/// Error reading or making.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BelegFehler {
     Kreis,
     Jahr,
     Nummer,
     Format,
-    /// Die Prüfziffer passt nicht (Tipp- oder Lesefehler).
+    /// The check digit does not fit (dip or read error).
     Pruefziffer,
 }
 
@@ -80,7 +80,7 @@ impl Belegnummer {
     }
 
     pub fn kreis(&self) -> &str {
-        // Nur ASCII-Großbuchstaben, siehe `neu`.
+        // Only ASCII capital letters, see `neu`.
         std::str::from_utf8(&self.kreis).unwrap_or("??")
     }
 
@@ -92,25 +92,25 @@ impl Belegnummer {
         self.nummer
     }
 
-    /// Die 14 Ziffern ohne Prüfziffer, z. B. `82692027000001`.
+    /// The 14 digits without the check digit, e.g. B. `82692027000001`.
     fn kern(&self) -> u64 {
         let k = u64::from(self.kreis[0]) * 100 + u64::from(self.kreis[1]);
         (k * 10_000 + u64::from(self.jahr)) * 1_000_000 + u64::from(self.nummer)
     }
 
-    /// Prüfziffer nach ISO 7064 MOD 97-10 (02 bis 98).
+    /// ISO 7064 MOD 97-10 (02 to 98) test digit.
     pub fn pruefziffer(&self) -> u8 {
         // kern < 10^14, also kern·100 < 10^16 < 2^64.
         let rest = (self.kern() * 100) % 97;
         u8::try_from(98 - rest).unwrap_or(0)
     }
 
-    /// Zahlungsreferenz aus 16 Ziffern, z. B. `9382692027000001`.
+    /// The payment reference from 16 digits, e.g. B. `9382692027000001`.
     pub fn zahlungsreferenz(&self) -> String {
         format!("{:02}{:014}", self.pruefziffer(), self.kern())
     }
 
-    /// Zahlungsreferenz in Vierergruppen zum Abtippen, z. B. `9382 6920 2700 0001`.
+    /// The payment reference in groups of four for typing, e.g. B. `9382 6920 2700 0001`.
     pub fn zahlungsreferenz_gruppiert(&self) -> String {
         let r = self.zahlungsreferenz();
         let b = r.as_bytes();
@@ -120,8 +120,8 @@ impl Belegnummer {
             .join(" ")
     }
 
-    /// Liest eine Zahlungsreferenz. Leerzeichen und Bindestriche werden
-    /// übergangen (Kunden tippen in Gruppen). Prüft die Prüfziffer.
+    /// Reads a payment reference. Spaces and hyphens are ignored (customers type in groups). Check
+    /// the check digit.
     pub fn aus_zahlungsreferenz(text: &str) -> Result<Self, BelegFehler> {
         let z: Vec<u8> = text
             .bytes()
@@ -131,7 +131,7 @@ impl Belegnummer {
             return Err(BelegFehler::Format);
         }
         let zahl = |s: &[u8]| s.iter().fold(0u64, |a, d| a * 10 + u64::from(d - b'0'));
-        // Erste zwei Ziffern ans Ende: Rest 1.
+        // First two digits to the end: rest 1.
         let umgestellt = zahl(&z[2..]) * 100 + zahl(&z[..2]);
         if umgestellt % 97 != 1 {
             return Err(BelegFehler::Pruefziffer);
@@ -160,7 +160,7 @@ impl Belegnummer {
                 i += 1;
                 continue;
             }
-            // Ziffernfolge mit einzelnen Leerzeichen dazwischen sammeln.
+            // Collect digit sequence with single spaces in between.
             let mut z = Vec::new();
             let mut j = i;
             while j < ziffern_und_trenner.len() {
@@ -315,7 +315,7 @@ mod faq {
         assert_eq!((8_269_202_700_000_100u64 % 97), 5);
         assert_eq!((8_269_202_700_000_193u64 % 97), 1);
         assert!(Belegnummer::aus_zahlungsreferenz("9382692027000002").is_err());
-        // ASCII-Codes der Kreise wie in F-ZA-03.
+        // ASCII codes of circles as in F-ZA-03.
         for (k, codes) in [
             ("AN", "65 78"),
             ("AU", "65 85"),

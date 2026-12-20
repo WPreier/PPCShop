@@ -1,23 +1,23 @@
-//! Lieferantenwahl (ShopPlan Kap. 48 §4.2, ersetzt Kap. 42 §4; O-99).
+// Co-author: OpenAI Codex
+//! Supplier choice (ShopPlan, chap. 48 §4.2, replaces chap. 42 §4; O-99).
 //!
-//! 1. Kandidaten: zugelassene Lieferanten (Zuordnung bestätigt, nicht
+//! 1. Candidates: Authorised suppliers (assigned, not approved)
 //!    gesperrt) mit Lagerstand > 0 oder bestätigter Lieferzeit, aktueller
-//!    Meldung (nicht älter als das Doppelte des Feed-Intervalls) und ohne
-//!    Ablehnung dieser Zeile.
-//! 2. Nur die beste vorhandene Kategorie (kleinste Rangzahl).
-//! 3. Darin: wer den zugesagten Termin hält, mit dem niedrigsten effektiven
-//!    EK; hält keiner den Termin, der schnellste.
-//! 4. Bleibt in der Kategorie keiner, die nächstschlechtere.
+//!    Message (not older than twice the feed interval) and without rejecting this line.
+//! 2. Only the best existing category (smallest rank).
+//! 3. In this, the parties who hold the promised date, with the lowest effective
+//!    EK; nobody holds the date, the fastest.
+//! 4. None of them stay in the category, the next worse.
 //!
-//! Die Kalkulation rechnet mit dem Lieferanten, den diese Regel **heute**
-//! wählen würde (ohne Termin: der günstigste der besten Kategorie).
+//! The calculation calculates with the supplier, which this rule **today** (without appointment:
+//! the cheapest of the best category).
 
 use jiff::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
 
 use crate::Betrag;
 
-/// Rangzahlen der drei Grundkategorien; weitere lassen sich dazwischen einfügen.
+/// Rankings of the three basic categories; more can be added in between.
 pub const BEVORZUGT: u16 = 100;
 pub const NUR_WENN_NOETIG: u16 = 200;
 pub const VERMEIDEN: u16 = 300;
@@ -25,25 +25,25 @@ pub const VERMEIDEN: u16 = 300;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Quelle {
     pub lieferant: String,
-    /// Rang der Kategorie (je Artikel abweichend möglich); kleiner = besser.
+    /// Category rank (per article possible differently); smaller = better.
     pub kategorie: u16,
     pub gesperrt: bool,
     pub zuordnung_bestaetigt: bool,
-    /// Zeitpunkt der letzten Meldung (Feed-Lauf).
+    /// Date of last message (feed run).
     pub stand: Timestamp,
-    /// Feed-Intervall; veraltet nach dem Doppelten (Kap. 07).
+    /// Feed interval; outdated after double (Ch. 07).
     pub intervall: SignedDuration,
     pub bestand: i64,
-    /// Lieferzeit vom Lieferanten bestätigt, auch ohne Lagerstand.
+    /// Delivery time confirmed by the supplier, even without stock.
     pub lieferzeit_bestaetigt: bool,
     pub liefertage: u32,
     pub effektiver_ek: Betrag,
-    /// Hat diese Auftragszeile schon abgelehnt.
+    /// He already rejected this line of orders.
     pub abgelehnt: bool,
 }
 
 impl Quelle {
-    /// Meldung jünger als das doppelte Intervall?
+    /// Reporting younger than double interval?
     pub fn aktuell(&self, jetzt: Timestamp) -> bool {
         let alter = jetzt.duration_since(self.stand);
         alter >= SignedDuration::ZERO && alter <= self.intervall * 2
@@ -58,8 +58,8 @@ impl Quelle {
     }
 }
 
-/// Wählt den Lieferanten. `zugesagt_tage`: zugesagter Liefertermin in
-/// Tagen ab heute; `None` für die Kalkulation (dann der günstigste).
+/// Select the supplier. `zugesagt_tage`: agreed delivery date in days from today; `None` for the
+/// calculation (then the cheapest).
 pub fn waehlen(
     quellen: &[Quelle],
     jetzt: Timestamp,
@@ -77,7 +77,7 @@ pub fn waehlen(
         .filter(|q| zugesagt_tage.is_none_or(|z| q.liefertage <= z))
         .collect();
     if halten.is_empty() {
-        // Keiner hält den Termin: der schnellste, bei Gleichstand der günstigere.
+        // No one holds the date: the fastest, with the lowest tie.
         kat.into_iter().min_by(|a, b| {
             (a.liefertage, a.effektiver_ek, &a.lieferant).cmp(&(
                 b.liefertage,
@@ -96,14 +96,14 @@ pub fn waehlen(
     }
 }
 
-/// Status des Angebots eines Lieferanten für die Anzeige (A-25 ZU).
+/// Status of a supplier's offer for the display (A-25 ZU).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Meldung {
     Aktuell,
-    /// Älter als das doppelte Intervall: zählt nicht mehr (IMP-03).
+    /// Older than the double interval: does not count anymore (IMP-03).
     Veraltet,
-    /// Älter als 48 h: „Verfügbarkeit wird geprüft“.
+    /// Older than 48 h: "Availability is checked.
     VerfuegbarkeitWirdGeprueft,
 }
 
@@ -150,14 +150,14 @@ mod tests {
             q("bevorzugt", BEVORZUGT, 3, 1_000),
             q("noetig", NUR_WENN_NOETIG, 1, 950),
         ];
-        // Kalkulation: günstigster der besten Kategorie (O-99).
+        // Calculation: the cheapest of the best category (O-99).
         assert_eq!(waehlen(&v, jetzt(), None).unwrap().lieferant, "bevorzugt");
-        // Termin 2 Tage: nur bevorzugt-teuer hält ihn.
+        // Appointment 2 days: only preferred-priced keeps him.
         assert_eq!(
             waehlen(&v, jetzt(), Some(2)).unwrap().lieferant,
             "bevorzugt-teuer"
         );
-        // Termin 1 Tag: keiner der Kategorie hält ihn → der schnellste darin.
+        // Date 1 day: none of the categories holds it → the fastest in it.
         assert_eq!(
             waehlen(&v, jetzt(), Some(1)).unwrap().lieferant,
             "bevorzugt-teuer"

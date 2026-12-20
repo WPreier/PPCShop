@@ -1,15 +1,16 @@
-//! Prüfung der Hash-Kette (ShopPlan Kap. 06, Ebene 2).
+// Co-author: OpenAI Codex
+//! Check the hash chain (ShopPlan, chap. 06, level 2).
 
 use crate::hash::{Ereignis, HashFehler, NULL_HASH};
 
-/// Ein gespeichertes Ereignis mit seinem gespeicherten Hash.
+/// A saved event with its saved hash.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Gespeichert {
     pub ereignis: Ereignis,
     pub hash: [u8; 32],
 }
 
-/// Erste Stelle, an der die Kette nicht stimmt.
+/// First place where the chain is wrong.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bruch {
     pub seq: u64,
@@ -18,13 +19,13 @@ pub struct Bruch {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BruchArt {
-    /// `seq` ist nicht Vorgänger + 1 (Lücke, Doppel, Verzweigung).
+    /// `seq` is not predecessor + 1 (gap, double, branching).
     SeqLuecke { erwartet: u64 },
-    /// `prev_hash` ist nicht der Hash des Vorgängers.
+    /// `prev_hash` is not the hash of the predecessor.
     Vorgaenger,
-    /// Gespeicherter Hash passt nicht zum Inhalt.
+    /// Saved hash does not match the content.
     Hash { berechnet: [u8; 32] },
-    /// Ereignis lässt sich nicht hashen.
+    /// Event cannot be hashed.
     Ungueltig(HashFehler),
 }
 
@@ -48,9 +49,9 @@ impl std::fmt::Display for Bruch {
 
 impl std::error::Error for Bruch {}
 
-/// Prüft eine Kette ab `start` (Vorgänger-`seq` und -Hash).
+/// Checks a chain `start` (Previous`seq` and -hash).
 ///
-/// Für die ganze Kette: `start = (0, NULL_HASH)`.
+/// For the whole chain: `start = (0, NULL_HASH)`.
 pub fn pruefen(ereignisse: &[Gespeichert], start: (u64, [u8; 32])) -> Result<[u8; 32], Bruch> {
     let (mut seq, mut vorher) = start;
     for g in ereignisse {
@@ -83,7 +84,7 @@ pub fn pruefen(ereignisse: &[Gespeichert], start: (u64, [u8; 32])) -> Result<[u8
     Ok(vorher)
 }
 
-/// Prüft die ganze Kette ab seq 1.
+/// Check the whole chain from seq 1.
 pub fn pruefen_ganz(ereignisse: &[Gespeichert]) -> Result<[u8; 32], Bruch> {
     pruefen(ereignisse, (0, NULL_HASH))
 }

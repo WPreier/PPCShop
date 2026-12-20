@@ -1,6 +1,7 @@
-//! Hash-Vertrag Ereignis-Version 1 (ShopPlan Kap. 40).
+// Co-author: OpenAI Codex
+//! Hash contract Event version 1 (ShopPlan chap. 40).
 //!
-//! SHA-256 über genau diese Bytes, in dieser Reihenfolge:
+//! SHA-256 about exactly these bytes, in this order:
 //!
 //! ```text
 //! "PPC-JOURNAL" 0x00 0x01            Domänentrenner und Vertragsversion
@@ -17,14 +18,14 @@
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-/// Domänentrenner vor jedem Ereignis-Hash.
+/// Domain separator before each event hash.
 pub const DOMAENE: &[u8] = b"PPC-JOURNAL";
-/// Version des Hash-Vertrags.
+/// Version of the Hash contract.
 pub const VERTRAG_VERSION: u8 = 1;
-/// Vorgänger-Hash des ersten Ereignisses.
+/// Predecessor hash of the first event.
 pub const NULL_HASH: [u8; 32] = [0u8; 32];
 
-/// Die gehashten Felder eines Journal-Ereignisses.
+/// The hewn fields of a journal event.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ereignis {
     pub seq: u64,
@@ -32,7 +33,7 @@ pub struct Ereignis {
     pub prev_hash: [u8; 32],
     pub typ: String,
     pub schema_version: u16,
-    /// Mikrosekunden seit 1970-01-01 UTC (`recorded_at`).
+    /// Microseconds since 1970-01-01 UTC (`recorded_at`).
     pub zeitpunkt_us: i64,
     pub geschaefts_ref: String,
     pub payload_kanon: Vec<u8>,
@@ -62,7 +63,7 @@ impl std::fmt::Display for HashFehler {
 impl std::error::Error for HashFehler {}
 
 impl Ereignis {
-    /// Die Bytes, über die der Hash gebildet wird.
+    /// The bytes that make the hash.
     pub fn hash_eingabe(&self) -> Result<Vec<u8>, HashFehler> {
         if self.seq == 0 {
             return Err(HashFehler::SeqNull);
@@ -110,7 +111,7 @@ impl Ereignis {
         Ok(b)
     }
 
-    /// SHA-256 nach Hash-Vertrag v1.
+    /// SHA-256 under Hash Treaty v1.
     pub fn hash(&self) -> Result<[u8; 32], HashFehler> {
         Ok(Sha256::digest(self.hash_eingabe()?).into())
     }

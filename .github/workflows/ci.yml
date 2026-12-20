@@ -1,5 +1,6 @@
-# CI für PPCShop. Die Arbeit steckt in ci/*.sh, damit alles auch ohne GitHub
-# läuft (ShopPlan ADR-26); hier werden die Skripte nur aufgerufen.
+# Co-author: OpenAI Codex
+# CI for PPCShop. The work is in ci/*.sh so that everything runs without GitHub (ShopPlan ADR-26);
+# here the scripts are only called.
 name: CI
 
 on:

@@ -1,9 +1,9 @@
-//! Öffentliche Seite `/siegel/` (ShopPlan Kap. 06 "Öffentliche Siegel").
+// Co-author: OpenAI Codex
+//! Public page `/siegel/` (ShopPlan, chap. 06 "Public Seals").
 //!
-//! Eine statische HTML-Datei ohne Skripte und ohne fremde Quellen: Liste mit
-//! Datum, Ereignisbereich, letztem Hash und Siegel-Hash; die Signaturen stehen
-//! vollständig in der verlinkten Siegeldatei. Liegt im Repository
-//! `ppcshop-siegel` neben den Dateien und wird von dort ausgeliefert.
+//! A static HTML file without scripts and without foreign sources: list with date, event area, last
+//! hash and seal hash; the signatures are completely in the linked seal file. Is in the repository
+//! `ppcshop-siegel` next to the files and is delivered from there.
 
 use ppc_siegel::Siegel;
 
@@ -22,8 +22,8 @@ fn html(t: &str) -> String {
     s
 }
 
-/// Erzeugt `index.html` für die Siegel, neuestes zuerst. `pfad` ist der
-/// Ordner der Siegeldateien relativ zur Seite (z. B. `siegel/`).
+/// Produce `index.html` for the seals, the latest first. `pfad` The folder of the seal files is
+/// relative to the page (e.g. B. `siegel/`).
 pub fn seite(
     siegel: &[Siegel],
     pfad: &str,

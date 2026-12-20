@@ -1,4 +1,5 @@
-//! Merkle-Baum über Beleg-Hashes wie RFC 9162 Abschnitt 2.1.
+// Co-author: OpenAI Codex
+//! Merkle tree on document hashes such as RFC 9162 section 2.1.
 //!
 //! Blatt = SHA-256(0x00 ‖ Beleg-Hash), Knoten = SHA-256(0x01 ‖ links ‖ rechts).
 //! Leerer Baum: SHA-256 der leeren Eingabe.
@@ -20,7 +21,7 @@ pub fn knoten(links: &[u8; 32], rechts: &[u8; 32]) -> [u8; 32] {
     h.finalize().into()
 }
 
-/// Wurzel (MTH) über die Blätter in der gegebenen Reihenfolge.
+/// Root (MTH) over the leaves in the given order.
 pub fn wurzel<T: AsRef<[u8]>>(eintraege: &[T]) -> [u8; 32] {
     match eintraege.len() {
         0 => Sha256::digest([]).into(),
@@ -32,7 +33,7 @@ pub fn wurzel<T: AsRef<[u8]>>(eintraege: &[T]) -> [u8; 32] {
     }
 }
 
-/// Inklusionsbeweis (PATH) für das Blatt `index`.
+/// Inclusion proof (PATH) for the leaf `index`.
 pub fn beweis<T: AsRef<[u8]>>(eintraege: &[T], index: usize) -> Option<Vec<[u8; 32]>> {
     if index >= eintraege.len() {
         return None;
@@ -57,7 +58,7 @@ fn pfad_bauen<T: AsRef<[u8]>>(d: &[T], m: usize, pfad: &mut Vec<[u8; 32]>) {
     }
 }
 
-/// Prüft einen Inklusionsbeweis (RFC 9162 2.1.3.2).
+/// Checks an inclusion proof (RFC 9162 2.1.3.2).
 pub fn beweis_pruefen(
     eintrag: &[u8],
     index: u64,
@@ -91,7 +92,7 @@ pub fn beweis_pruefen(
     sn == 0 && &r == wurzel_soll
 }
 
-/// Größte Zweierpotenz kleiner als `n` (n ≥ 2).
+/// Maximum double potency less than `n` (n ≥ 2).
 fn teilung(n: usize) -> usize {
     let mut k = 1;
     while k << 1 < n {

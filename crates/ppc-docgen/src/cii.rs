@@ -1,6 +1,7 @@
-//! E-Rechnung Factur-X 1.0 bzw. ZUGFeRD 2 im Profil EN 16931 (UN/CEFACT
-//! Cross Industry Invoice D16B). Wird als `factur-x.xml` in das PDF/A-3b
-//! eingebettet; von Empfängern in der ganzen EU lesbar (Kap. 12).
+// Co-author: OpenAI Codex
+//! E-bill Factur-X 1.0 or . ZUGFeRD 2 in profile EN 16931 (UN/CEFACT Cross Industry Invoice D16B).
+//! Is used as `factur-x.xml` embedded in PDF/A-3b; readable by recipients throughout the EU (Ch.
+//! 12).
 
 use jiff::civil::Date;
 
@@ -15,7 +16,7 @@ pub const RAM: &str =
 pub const UDT: &str = "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100";
 pub const QDT: &str = "urn:un:unece:uncefact:data:standard:QualifiedDataType:100";
 
-/// Kennung des Profils EN 16931 (BT-24).
+/// The profile identifier EN 16931 (BT-24).
 pub const PROFIL: &str = "urn:cen.eu:en16931:2017";
 
 fn datum(d: Date) -> String {
@@ -59,7 +60,7 @@ fn partei(x: &mut Xml, tag: &str, p: &Partei, verkaeufer: bool) {
     x.zu();
 }
 
-/// Lieferort (BG-13): nur Name und Anschrift (CII-SR-313, CII-SR-314).
+/// Place of delivery (BG-13): only name and address (CII-SR-313, CII-SR-314).
 fn lieferort(x: &mut Xml, p: &Partei) {
     x.auf("ram:ShipToTradeParty", &[]);
     x.text("ram:Name", &[], &p.name);
@@ -81,7 +82,7 @@ fn steuer_kat(x: &mut Xml, k: Kategorie, satz: u32) {
     x.text("ram:RateApplicablePercent", &[], &prozent(satz));
 }
 
-/// Baut `factur-x.xml`. Nur für Rechnung und Gutschrift.
+/// Building `factur-x.xml`. Only for invoice and credit.
 pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
     let mut x = Xml::neu();
     x.auf(

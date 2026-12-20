@@ -1,7 +1,8 @@
-//! Datenbanktests der Belegablage (Migration 0009; BEL-01, BEL-02).
+// Co-author: OpenAI Codex
+//! Database tests of the document storage (Migration 0009; BEL-01, BEL-02).
 //!
-//! Wie `ppc-lager/tests/lager_db.rs`: brauchen `PPC_TEST_DATABASE_URL`
-//! (Superuser), sonst übersprungen; mit `PPC_DB_PFLICHT=1` Pflicht.
+//! Wie `ppc-lager/tests/lager_db.rs`: need `PPC_TEST_DATABASE_URL` (Superuser), otherwise skipped;
+//! with `PPC_DB_PFLICHT=1` Duty.
 
 #![allow(clippy::unwrap_used)]
 
@@ -132,7 +133,7 @@ fn bel_02_rechnung_abgelegt_mit_hash_im_journal() {
         ablage::pdf_lesen(tx, "RE-2027-000001").unwrap()
     });
     assert_eq!(pdf.unwrap(), a.ausgabe.pdf.inhalt);
-    // Gespeichertes Modell erzeugt dasselbe PDF (Byte für Byte).
+    // Saved model creates the same PDF (byte for byte).
     let modell: serde_json::Value = d
         .client
         .query_one("SELECT modell FROM beleg.beleg", &[])
@@ -168,7 +169,7 @@ fn belege_sind_unveraenderlich() {
             );
         }
     }
-    // Falscher Hash, PDF mit fremdem Hash, falsche Zahlungsreferenz: abgelehnt.
+    // Wrong hash, PDF with foreign hash, wrong payment reference: rejected.
     let mut tx = d.client.transaction().unwrap();
     tx.batch_execute("SET LOCAL ROLE ppc_core").unwrap();
     assert!(
@@ -213,7 +214,7 @@ fn pflichtmangel_verbraucht_keine_nummer() {
     let mut b = beispiel::rechnung();
     b.verkaeufer.partei.uid = None;
     assert!(matches!(ablegen(&mut d, b), Err(Fehler::Pflicht(_))));
-    // Zurückgerollte Transaktion: Nummer wieder frei.
+    // Rerolled transaction: number free again.
     {
         let mut tx = d.client.transaction().unwrap();
         tx.batch_execute("SET LOCAL ROLE ppc_core").unwrap();
@@ -303,7 +304,7 @@ fn alle_belegarten_mit_eigenem_ereignis() {
         ist,
         soll.map(|(a, b, c)| (a.to_string(), b.to_string(), c.to_string()))
     );
-    // Gutschrift: Bezug gespeichert, E-Rechnung als CreditMemo/381.
+    // Credit: Receiving saved, e-bill as CreditMemo/381.
     let xml: Vec<u8> = d
         .client
         .query_one(
@@ -322,7 +323,7 @@ fn alle_belegarten_mit_eigenem_ereignis() {
         4,
         "nur das PDF"
     );
-    // Journal ist danach in sich stimmig (Kette, Beleg-Hashes).
+    // Journal is then coherent (chain, receipt hashes).
     let mut aus = Vec::new();
     ppc_db::journal::export_jsonl(&mut d.client, 1, &mut aus).unwrap();
     let text = String::from_utf8(aus).unwrap();

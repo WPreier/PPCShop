@@ -1,10 +1,10 @@
-// Co-Autor: OpenAI Codex
-//! Datenbanktests für das Journal (JOU-01, JOU-02, JOU-04, Hash-Vektoren in SQL).
+// Co-author: OpenAI Codex
+// Co-author: OpenAI Codex
+//! Database tests for the journal (JOU-01, JOU-02, JOU-04, hash vectors in SQL).
 //!
-//! Brauchen eine PostgreSQL-Instanz (ab 16) und einen Superuser-Zugang in
-//! `PPC_TEST_DATABASE_URL`, z. B. über `ci/db-test.sh`. Ohne die Variable werden
-//! die Tests übersprungen, in der CI (`PPC_DB_PFLICHT=1`) schlagen sie fehl.
-//! Jeder Test legt eine eigene, frische Datenbank an und löscht sie danach.
+//! Need a PostgreSQL instance (from 16) and a superuser access in `PPC_TEST_DATABASE_URL`, z. B.
+//! über `ci/db-test.sh`. Without the variable, the tests are skipped in CI (`PPC_DB_PFLICHT=1`They
+//! fail. Each test creates its own fresh database and deletes it afterwards.
 
 #![allow(clippy::unwrap_used)]
 
@@ -84,7 +84,7 @@ fn antrag(typ: &str, referenz: &str, inhalt: serde_json::Value) -> Antrag {
     }
 }
 
-/// Bucht als Anwendungsrolle ppc_core (SET ROLE nimmt die Superuser-Rechte weg).
+/// Bay as application role ppc_core (SET ROLE takes away the superuser rights).
 fn als_core_buchen(c: &mut Client, a: &Antrag) -> Result<journal::Gebucht, postgres::Error> {
     let mut tx = c.transaction()?;
     tx.batch_execute("SET LOCAL ROLE ppc_core")?;
@@ -104,7 +104,7 @@ fn migration_ist_wiederholbar_und_protokolliert() {
     let mut d = db!();
     let lauf = migration::migrieren(&mut d.client).unwrap();
     assert!(lauf.angewendet.is_empty());
-    assert_eq!(lauf.schon_da, vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert_eq!(lauf.schon_da, vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     let n: i64 = d
         .client
         .query_one("SELECT count(*) FROM journal.typ", &[])
@@ -168,14 +168,14 @@ fn buchen_ergibt_pruefbare_kette() {
     }
     let gelesen = journal::lesen(&mut d.client, 1).unwrap();
     assert_eq!(gelesen.len(), 5);
-    // Rust-Umsetzung rechnet denselben Hash wie SQL.
+    // Rust implementation calculates the same hash as SQL.
     kette::pruefen_ganz(&gelesen).unwrap();
-    // ppc-verify (getrennter Code) ebenso.
+    // ppc-verify (separated code) as well.
     let zeilen: Vec<ppc_verify::Zeile> = gelesen.iter().map(zeile).collect();
     let b = ppc_verify::kette_pruefen(&zeilen).unwrap();
     assert_eq!(b.letzte_seq, 5);
 
-    // Export als JSON Lines, so wie ihn `ppc-verify kette` liest.
+    // Export as JSON Lines, just like him `ppc-verify kette` read.
     let mut aus = Vec::new();
     assert_eq!(
         journal::export_jsonl(&mut d.client, 1, &mut aus).unwrap(),
@@ -201,7 +201,7 @@ fn wiederholung_erzeugt_kein_zweites_ereignis() {
 
 #[test]
 fn journal_scheitert_also_scheitert_der_vorgang() {
-    // O-79: Vorgang und Journal in derselben Transaktion.
+    // O-79: Process and journal in the same transaction.
     let mut d = db!();
     d.client
         .batch_execute("CREATE TABLE public.auftrag (nr text PRIMARY KEY); GRANT INSERT, SELECT ON public.auftrag TO ppc_core;")
@@ -265,7 +265,7 @@ fn jou_01_anwendungsrollen_koennen_nichts_aendern() {
             "{rolle}: {sql}: {e}"
         );
     }
-    // Auch der Superuser scheitert am Trigger.
+    // The superuser also fails to trigger.
     for sql in [
         "UPDATE journal.ereignis SET actor = 'x'",
         "DELETE FROM journal.ereignis",
@@ -305,7 +305,7 @@ fn jou_02_direkte_aenderung_wird_von_ppc_verify_gemeldet() {
         );
         als_core_buchen(&mut d.client, &a).unwrap();
     }
-    // Ein Superuser umgeht die Trigger (Grenze von Ebene 1, Kap. 06).
+    // A superuser bypasses the triggers (limit of level 1, chap. 06).
     d.client
         .batch_execute(
             "SET session_replication_role = replica;
@@ -342,7 +342,7 @@ fn jou_04_storno_mit_verweis_original_bleibt() {
     assert_eq!(zeilen.len(), 2);
     assert_eq!(zeilen[0].get::<_, String>(0), "RECHNUNG_ERSTELLT");
     assert_eq!(zeilen[1].get::<_, Option<Uuid>>(1), Some(rechnung.event_id));
-    // Verweis auf ein nicht vorhandenes Ereignis scheitert.
+    // Reference to an unexistent event fails.
     let mut falsch = antrag("STORNO", "RE-X", json!({}));
     falsch.refs_event_id = Some(Uuid::new_v4());
     assert!(als_core_buchen(&mut d.client, &falsch).is_err());
@@ -353,7 +353,8 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     let mut d = db!();
     let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde": "K-1"}));
     als_core_buchen(&mut d.client, &a).unwrap();
-    // 0010 bis 0002 sind leer und gehen zurück, 0001 nicht, weil das Journal Ereignisse hat.
+    // 0010 to 0002 are empty and go back, 0001 not because the journal has events.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 11);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 10);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 9);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 8);
@@ -366,8 +367,9 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     let e = migration::zuruecknehmen(&mut d.client).unwrap_err();
     assert!(e.to_string().contains("Rückbau von 0001 verweigert"), "{e}");
 
-    // Leere Datenbank: Rückbau und erneutes Anwenden gelingen (REL-Regel Kap. 36).
+    // Empty database: Reassemble and reapply (REL rule chapter 36).
     let mut leer = db!();
+    assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 11);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 10);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 9);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 8);
@@ -389,14 +391,14 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     assert_eq!(n, 0);
     assert_eq!(
         migration::migrieren(&mut leer.client).unwrap().angewendet,
-        vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     );
 }
 
 #[test]
 fn compliance_ereignisse_aus_cradipa() {
     let mut d = db!();
-    // Echte Nutzlast aus ppc-cradipa (SD-04): kanonisch, ohne Gleitkomma.
+    // Real payload from ppc-cradipa (SD-04): canonical, without floating point.
     let b = ppc_cradipa::journal::compliance_geprueft(
         "4043619838691",
         &"ab".repeat(32),
@@ -423,9 +425,10 @@ fn compliance_ereignisse_aus_cradipa() {
     };
     let g = als_core_buchen(&mut d.client, &a).unwrap();
     assert!(g.neu);
-    // Gleicher Nachweis noch einmal: kein zweites Ereignis.
+    // Same proof again: no second event.
     assert!(!als_core_buchen(&mut d.client, &a).unwrap().neu);
-    // Mit Ereignissen dieser Typen verweigert 0006 den Rückbau (0010 bis 0007 sind leer).
+    // With events of these types 0006 denied dismantling (0010 to 0007 are empty).
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 11);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 10);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 9);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 8);
@@ -492,8 +495,8 @@ fn admin_aktion_mit_stufe_und_ticket() {
     assert_eq!(r.get::<_, String>(3), "ADMIN_AKTION");
     assert_eq!(r.get::<_, String>(4), "IT-2027-0042");
 
-    // Stufe 3 ohne Bestätigung und Stufe 4 ohne Transaktionsbestätigung scheitern,
-    // und mit ihnen das Ereignis (gleiche Transaktion).
+    // Level 3 without confirmation and level 4 without confirmation of transaction fail, and with
+    // them the event (same transaction).
     assert!(admin_buchen(&mut d.client, &admin(3, Keine)).is_err());
     assert!(admin_buchen(&mut d.client, &admin(4, Passkey)).is_err());
     assert!(admin_buchen(&mut d.client, &admin(1, Keine)).is_err());
@@ -508,7 +511,7 @@ fn admin_aktion_mit_stufe_und_ticket() {
     assert_eq!(n, 1);
     admin_buchen(&mut d.client, &admin(4, Transaktionsbestaetigung)).unwrap();
 
-    // Zu einem Ereignis anderen Typs gibt es keine Admin-Zeile.
+    // There is no admin line to an event of another type.
     let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde": "K-1"}));
     als_core_buchen(&mut d.client, &a).unwrap();
     let mut tx = d.client.transaction().unwrap();
@@ -522,7 +525,7 @@ fn admin_aktion_mit_stufe_und_ticket() {
     assert!(fehlertext(&e).contains("kein Ereignis ADMIN_AKTION"), "{e}");
     drop(tx);
 
-    // Unveränderlich, auch für den Superuser; ppc_core schreibt nicht direkt.
+    // Unchangeable, even for the superuser; ppc_core does not write directly.
     let e = d
         .client
         .batch_execute("DELETE FROM journal.admin_aktion")
@@ -536,8 +539,8 @@ fn admin_aktion_mit_stufe_und_ticket() {
     );
 }
 
-/// TECH-01 · AP-10. Gleiche Journaloperation und Testdaten, einmal mit acht gemeinsam
-/// belegten Webplätzen, einmal mit asynchronen Besuchern außerhalb des Pools.
+/// TECH-01 · AP-10. Same journal operation and test data, once with eight jointly occupied web
+/// sites, once with asynchronous visitors outside the pool.
 #[test]
 fn webpfad_vergleich() {
     use std::sync::Arc;
@@ -626,7 +629,7 @@ fn webpfad_vergleich() {
     }
 }
 
-// TECH-03 · Konkurrenz während einer Migration. Nach Abbruch wieder anlaufen.
+// TECH-03 · Competition during migration. Start again after abort.
 #[test]
 fn parallele_migration_wartet_begrenzt() {
     let mut d = db!();

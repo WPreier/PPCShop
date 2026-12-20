@@ -1,6 +1,7 @@
-//! E-Rechnung ebInterface 6.1 (österreichischer Standard, Schema
+// Co-author: OpenAI Codex
+//! E-bill ebInterface 6.1 (Austrian standard, schema
 //! `http://www.ebinterface.at/schema/6p1/`). Wird als `ebinterface.xml` in das
-//! PDF/A-3b eingebettet und dient als Rückfall für den Upload in E-Rechnung.gv.at.
+//! PDF/A-3b embedded and serves as a relapse for uploading in E-Invoice.gv.at.
 
 use crate::modell::{Art, Beleg, Partei, Zahlart};
 use crate::rechnen::{Summen, dezimal, menge, prozent};
@@ -9,7 +10,7 @@ use crate::zahlungsreferenz;
 
 pub const NAMENSRAUM: &str = "http://www.ebinterface.at/schema/6p1/";
 
-/// Erzeugende Software (Attribut `GeneratingSystem`).
+/// Software generating (attribute) `GeneratingSystem`).
 pub fn erzeuger() -> String {
     format!("PPCShop ppc-docgen {}", env!("CARGO_PKG_VERSION"))
 }
@@ -32,7 +33,7 @@ fn adresse(x: &mut Xml, p: &Partei) {
     x.zu();
 }
 
-/// Baut die ebInterface-Datei. Nur für Rechnung und Gutschrift.
+/// Builds the ebInterface file. Only for invoice and credit.
 pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
     let typ = if b.art == Art::Gutschrift {
         "CreditMemo"
@@ -97,7 +98,7 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
     x.zu();
     let k = &b.kaeufer;
     x.auf("InvoiceRecipient", &[]);
-    // ebInterface: Empfänger ohne UID (Privatkunde) mit „00000000“.
+    // ebInterface: Recipient without UID (private customer) with ‘00000000
     x.text(
         "VATIdentificationNumber",
         &[],

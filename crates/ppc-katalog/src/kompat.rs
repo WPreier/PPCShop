@@ -1,13 +1,13 @@
-//! Merkmale und Kompatibilität mit der Datenbank (Migration 0008; Regeln in
-//! `ppc-kompat`).
+// Co-author: OpenAI Codex
+//! Characteristics and compatibility with the database (migration 0008; rules in `ppc-kompat`).
 //!
-//! * [`merkmale_setzen`]: Kategorie und Merkmale eines Artikels, geprüft
+//! * [`merkmale_setzen`]: category and characteristics of an article, checked
 //!   gegen die Merkmalsvorlage (SV-11), Ereignis ARTIKEL_GEAENDERT,
-//! * [`art_setzen`]: Ware, Dienstleistung, Abo oder Paket (nur Ware hat
-//!   Lagerregeln, Kap. 48 §3.1),
-//! * [`pruefen`]: Warenkorb, Paket-Editor und MCP `kompatibilitaet_pruefen`
+//! * [`art_setzen`]: Goods, services, subscription or parcel (goods only have
+//!   The rules of the warehouse, Chapter 48 §3.1),
+//! * [`pruefen`]: Shopping Cart, Package Editor and MCP `kompatibilitaet_pruefen`
 //!   (KOM-01),
-//! * [`passende`]: Produktseite „passende Produkte“ und Zubehörvorschlag
+//! * [`passende`]: Product page "suitable products" and accessory proposal
 //!   (KOM-02): nur Artikel mit sicherem „passt“.
 
 use postgres::GenericClient;
@@ -17,7 +17,7 @@ use uuid::Uuid;
 
 use crate::db::{Zeit, artikel_ref, buchen, db};
 
-/// Setzt Kategorie und Merkmale. Die Merkmale müssen zur Vorlage passen.
+/// Sets category and features. The characteristics must match the template.
 pub fn merkmale_setzen<C: GenericClient>(
     c: &mut C,
     nr: &str,
@@ -50,7 +50,7 @@ pub fn merkmale_setzen<C: GenericClient>(
     )
 }
 
-/// Art des Artikels: `ware`, `dienstleistung`, `abo` oder `paket`.
+/// Type of article: `ware`, `dienstleistung`, `abo` or `paket`.
 pub fn art_setzen<C: GenericClient>(
     c: &mut C,
     nr: &str,
@@ -89,8 +89,8 @@ fn teil(
     menge: u32,
 ) -> Option<Teil> {
     let kategorie = Kategorie::aus_text(&kategorie?)?;
-    // Ein Datensatz, der nicht (mehr) zur Vorlage passt, zählt mit den
-    // lesbaren Merkmalen; fehlende ergeben „unbekannt“.
+    // A record that does not (no longer) match the template counts with the readable features;
+    // missing results "unknown" .
     let merkmale: Merkmale = serde_json::from_value(merkmale).unwrap_or_default();
     Some(Teil {
         artikelnummer: nr,
@@ -100,8 +100,8 @@ fn teil(
     })
 }
 
-/// Prüft Artikel mit Menge (Warenkorb, Paket). Artikel ohne Kategorie
-/// nehmen nicht teil; unbekannte Artikelnummern sind ein Fehler.
+/// Checks items with quantity (shopping basket, package). Articles without category do not
+/// participate; unknown items are an error.
 pub fn pruefen<C: GenericClient>(c: &mut C, positionen: &[(&str, u32)]) -> Result<Bericht, String> {
     let mut teile = Vec::with_capacity(positionen.len());
     for (nr, menge) in positionen {

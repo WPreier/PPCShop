@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Grundprüfung bei jeder Änderung: Format, Clippy, Tests, Testvektoren.
-# Unabhängig von GitHub (ShopPlan ADR-26): läuft gleich auf dem PC, im Spiegel
-# und in jeder CI. Die GitHub-Actions rufen nur diese Skripte auf.
+# Co-author: OpenAI Codex
+# Basic check for each change: format, clippy, tests, test vectors. Independent of GitHub (ShopPlan
+# ADR-26): runs on the PC, in the mirror and in every CI. The GitHub actions only call these
+# scripts.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

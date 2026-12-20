@@ -1,7 +1,7 @@
-//! Kleiner Zeitstempeldienst für Tests (ECDSA P-256 mit AWS-LC). Nicht für den
-//! Betrieb: Schlüssel liegen im Speicher und werden bei jedem Start neu erzeugt.
-//! Der Simulator in ShopTest (`tsa-sim`) ist unabhängig davon mit RustCrypto
-//! gebaut; beide gegeneinander zu prüfen ist der eigentliche Test.
+// Co-author: OpenAI Codex
+//! Small time stamp service for tests (ECDSA P-256 with AWS-LC). Not for operation: keys are stored
+//! in memory and are created again at each start. The simulator in ShopTest (`tsa-sim`The test is
+//! based on the test of the two of them, which is the test of the test.
 
 use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair, KeyPair};
@@ -101,7 +101,7 @@ fn zertifikat(
     })
 }
 
-/// Kanonische DER-Bytes einer positiven Ganzzahl.
+/// Canonic DER bytes of a positive integer.
 fn ganzzahl(n: u64) -> Vec<u8> {
     let b = n.to_be_bytes();
     let start = b.iter().position(|x| *x != 0).unwrap_or(7);
@@ -112,19 +112,19 @@ fn ganzzahl(n: u64) -> Vec<u8> {
     v
 }
 
-/// Test-Zeitstempeldienst mit eigener Wurzel-CA.
+/// Test timestamp service with own root CA.
 #[derive(Debug)]
 pub struct TestDienst {
     ca_zert: Certificate,
     tsa_zert: Certificate,
     tsa: EcdsaKeyPair,
-    /// Zeit der Stempel (Unix-Sekunden).
+    /// Time of the stamps (Unix seconds).
     pub jetzt: u64,
     seriell: u64,
 }
 
 impl TestDienst {
-    /// Neue CA und TSA, gültig 2026 bis 2036.
+    /// New CA and TSA, valid from 2026 to 2036.
     pub fn neu() -> Result<Self, ZeitstempelFehler> {
         let rng = SystemRandom::new();
         let neu_schluessel = || -> Result<EcdsaKeyPair, ZeitstempelFehler> {
@@ -149,12 +149,12 @@ impl TestDienst {
         })
     }
 
-    /// Wurzelzertifikat (DER) als Vertrauensanker.
+    /// Root certificate (DER) as a trust anchor.
     pub fn anker(&self) -> Result<Vec<u8>, ZeitstempelFehler> {
         self.ca_zert.to_der().map_err(f)
     }
 
-    /// Beantwortet eine `TimeStampReq` (DER) mit einer `TimeStampResp` (DER).
+    /// Answers a `TimeStampReq` (DER) with a `TimeStampResp` (DER).
     pub fn beantworten(&mut self, anfrage: &[u8]) -> Result<Vec<u8>, ZeitstempelFehler> {
         let req = TimeStampReq::from_der(anfrage).map_err(f)?;
         self.seriell += 1;

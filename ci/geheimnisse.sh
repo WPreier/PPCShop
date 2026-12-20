@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Geheimnissuche über alle Dateien im Repository (ShopPlan Kap. 17, Woche 1).
+# Co-author: OpenAI Codex
+# Mystery search for all files in the repository (ShopPlan, chap. 17, week 1).
 #
-# Nimmt gitleaks, wenn es installiert ist (in der CI immer). Sonst eine einfache
-# eingebaute Suche nach typischen Schlüsseln, damit die Prüfung auch ohne
-# Zusatzprogramm nie ganz ausfällt.
+# Take gitleaks when it is installed (in the CI always). Otherwise a simple built-in search for
+# typical keys, so that the test never completely fails without an additional program.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

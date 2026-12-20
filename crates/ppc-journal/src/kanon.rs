@@ -1,25 +1,25 @@
-//! Kanonisches JSON nach RFC 8785 (JCS) für Journal-Inhalte.
+// Co-author: OpenAI Codex
+//! Canon JSON according to RFC 8785 (JCS) for journal content.
 //!
-//! Zusätzlich zu RFC 8785 gelten die Regeln aus ShopPlan Kap. 40: Es gibt keine
-//! Gleitkommazahlen. Beträge in Cent und Mengen stehen als Zeichenketten im
-//! Inhalt (`"12990"`). Ganze Zahlen sind nur im sicheren Bereich von IEEE 754
-//! (±(2^53 − 1)) erlaubt, damit jede Umsetzung (auch JavaScript im Prüfprogramm
-//! für Kunden) dieselben Bytes erzeugt.
+//! In addition to RFC 8785, the rules of ShopPlan Chapter 40 apply: There are no floating point
+//! numbers. The contents of the data are as follows:`"12990"`). Whole numbers are only allowed in
+//! the safe area of IEEE 754 (±(2^53 − 1)), so that each implementation (also JavaScript in the
+//! customer test program) generates the same bytes.
 
 use serde_json::Value;
 
-/// Größte ganze Zahl, die in JavaScript exakt darstellbar ist.
+/// The largest integer, which can be displayed in JavaScript.
 pub const MAX_SICHER: i64 = (1 << 53) - 1;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KanonFehler {
-    /// Gleitkommazahl an der angegebenen Stelle (JSON-Pointer).
+    /// Floating point number at the specified point (JSON pointer).
     Gleitkomma(String),
-    /// Ganze Zahl außerhalb von ±(2^53 − 1).
+    /// Total number outside ±(2^53 − 1).
     ZahlZuGross(String),
-    /// Oberste Ebene ist kein Objekt.
+    /// The upper level is not an object.
     KeinObjekt,
-    /// Eingabe ist kein gültiges JSON.
+    /// Input is not a valid JSON.
     KeinJson(String),
 }
 
@@ -39,7 +39,7 @@ impl std::fmt::Display for KanonFehler {
 
 impl std::error::Error for KanonFehler {}
 
-/// Kanonische Bytes eines Journal-Inhalts. Der Inhalt muss ein Objekt sein.
+/// Canon bytes of a journal content. The content must be an object.
 pub fn kanonisch(wert: &Value) -> Result<Vec<u8>, KanonFehler> {
     if !wert.is_object() {
         return Err(KanonFehler::KeinObjekt);
@@ -49,14 +49,14 @@ pub fn kanonisch(wert: &Value) -> Result<Vec<u8>, KanonFehler> {
     Ok(aus)
 }
 
-/// Liest JSON-Text und gibt die kanonischen Bytes zurück.
+/// Reads JSON text and returns the canonical bytes.
 pub fn kanonisch_aus_text(text: &str) -> Result<Vec<u8>, KanonFehler> {
     let wert: Value =
         serde_json::from_str(text).map_err(|e| KanonFehler::KeinJson(e.to_string()))?;
     kanonisch(&wert)
 }
 
-/// Prüft, ob `bytes` bereits genau die kanonische Form sind.
+/// Checks that: `bytes` are already exactly the canonical form.
 pub fn ist_kanonisch(bytes: &[u8]) -> bool {
     let Ok(text) = std::str::from_utf8(bytes) else {
         return false;
@@ -97,7 +97,7 @@ fn schreiben(wert: &Value, aus: &mut Vec<u8>, pfad: &mut String) -> Result<(), K
             aus.push(b']');
         }
         Value::Object(obj) => {
-            // RFC 8785 3.2.3: Schlüssel nach UTF-16-Codeeinheiten sortiert.
+            // RFC 8785 3.2.3: Keys sorted by UTF-16 code units.
             let mut schluessel: Vec<&String> = obj.keys().collect();
             schluessel.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
             aus.push(b'{');
@@ -123,7 +123,7 @@ fn pfad_oder_wurzel(p: &str) -> String {
     if p.is_empty() { "/".into() } else { p.into() }
 }
 
-/// Zeichenkette wie ECMAScript `JSON.stringify` (RFC 8785 3.2.2.2).
+/// String like ECMAScript `JSON.stringify` (RFC 8785 3.2.2.2).
 fn zeichenkette(s: &str, aus: &mut Vec<u8>) {
     aus.push(b'"');
     for c in s.chars() {
@@ -158,7 +158,7 @@ mod tests {
 
     #[test]
     fn sortiert_schluessel_nach_utf16() {
-        // Beispiel aus RFC 8785 3.2.3 (ohne Zahlen mit Nachkommastellen).
+        // Example from RFC 8785 3.2.3 (without decimal digits).
         let ein = r#"{"\u20ac":"Euro Sign","\r":"Carriage Return","\ufb33":"Hebrew Letter Dalet With Dagesh","1":"One","\ud83d\ude00":"Emoji: Grinning Face","\u0080":"Control","\u00f6":"Latin Small Letter O With Diaeresis"}"#;
         let erwartet = "{\"\\r\":\"Carriage Return\",\"1\":\"One\",\"\u{80}\":\"Control\",\"\u{f6}\":\"Latin Small Letter O With Diaeresis\",\"\u{20ac}\":\"Euro Sign\",\"\u{1f600}\":\"Emoji: Grinning Face\",\"\u{fb33}\":\"Hebrew Letter Dalet With Dagesh\"}";
         assert_eq!(k(ein), erwartet);

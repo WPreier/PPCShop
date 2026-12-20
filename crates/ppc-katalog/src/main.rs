@@ -1,14 +1,5 @@
-//! `ppc-feed`: liest eine Preisliste eines Distributors ein (A-25, Kap. 07).
-//!
-//! ```text
-//! PPC_DATABASE_URL=… ppc-feed einlesen <lieferant> <datei>
-//! ppc-feed --version
-//! ```
-//!
-//! Läuft als eigener Systembenutzer mit der Datenbankrolle `ppc_feed`, die
-//! nur das Staging schreiben darf (`einkauf.lauf`, `einkauf.angebot`). Das
-//! Neuberechnen der Preise macht danach `ppc-core preise-berechnen <lieferant>`.
-//! Exit-Code 0: übernommen, 3: verworfen (alter Stand gilt), 1: Fehler, 2: Aufruf.
+// Co-author: OpenAI Codex
+//! ppc-feed import <supplier> <file> | --version
 
 use std::process::ExitCode;
 
@@ -22,9 +13,9 @@ fn main() -> ExitCode {
             println!("ppc-feed {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
-        ["einlesen", lieferant, datei] => einlesen(lieferant, datei),
+        ["import" | "einlesen", lieferant, datei] => einlesen(lieferant, datei),
         _ => {
-            eprintln!("Aufruf: ppc-feed einlesen <lieferant> <datei> | --version");
+            eprintln!("Usage: ppc-feed import <supplier> <file> | --version");
             ExitCode::from(2)
         }
     }

@@ -1,7 +1,7 @@
-//! E-Rechnung Peppol BIS Billing 3.0 (OASIS UBL 2.1, EN 16931). Wird nicht
-//! eingebettet, sondern über den Peppol-Zugangspunkt (ecosio, später
-//! `ppc-peppol`) an öffentliche Auftraggeber und Firmen im Peppol-Verzeichnis
-//! gesendet (Kap. 12, BEL-07, BEL-08).
+// Co-author: OpenAI Codex
+//! E-billing Peppol BIS Billing 3.0 (OASIS UBL 2.1, EN 16931). Not embedded, but via the Peppol
+//! access point (ecosio, later `ppc-peppol`) sent to public authorities and companies in the Peppol
+//! directory (Ch. 12, BEL-07, BEL-08).
 
 use crate::modell::{Art, Beleg, Kategorie, Partei, Zahlart};
 use crate::rechnen::{Summen, dezimal, menge, prozent};
@@ -17,12 +17,12 @@ pub const CUSTOMIZATION: &str =
     "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
 pub const PROFILE: &str = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
 
-/// Fehlende Angaben für Peppol.
+/// Missing information for Peppol.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UblFehler {
-    /// Peppol verlangt eine elektronische Adresse (BT-34, BT-49).
+    /// Peppol requires an electronic address (BT-34, BT-49).
     KeinEndpunkt(&'static str),
-    /// Peppol verlangt Bestellzeichen oder Auftragsreferenz (PEPPOL-EN16931-R003).
+    /// Peppol requires order mark or order reference (PEPPOL-EN16931-R003).
     KeineReferenz,
 }
 
@@ -37,7 +37,7 @@ impl std::fmt::Display for UblFehler {
 
 impl std::error::Error for UblFehler {}
 
-/// Peppol-Endpunkt: `Schema:Wert` aus `peppol`, sonst die E-Mail-Adresse (EAS `EM`).
+/// Peppol endpoint: `Schema:Wert` from `peppol`, otherwise the e-mail address (EAS) `EM`).
 fn endpunkt(p: &Partei) -> Option<(String, String)> {
     if let Some((schema, wert)) = p.peppol.as_deref().and_then(|e| e.split_once(':')) {
         return Some((schema.into(), wert.into()));
@@ -111,7 +111,7 @@ fn kategorie(x: &mut Xml, tag: &str, k: Kategorie, satz: u32, grund: bool) {
     x.zu();
 }
 
-/// Baut die Peppol-Datei (`Invoice` bzw. `CreditNote`).
+/// Builds the Peppol file (`Invoice` ==References== `CreditNote`).
 pub fn erzeugen(b: &Beleg, s: &Summen) -> Result<String, UblFehler> {
     let gutschrift = b.art == Art::Gutschrift;
     let cur = [("currencyID", b.waehrung.as_str())];

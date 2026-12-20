@@ -1,6 +1,6 @@
-//! Co-Autor: OpenAI Codex
-//! AP-10. Eine gemeinsame Instanz je Prozess, außerhalb der Tokio-Laufzeit bauen.
-//! Keine DB-Clients in den Webpfad zurückgeben. Externe Dienste separat begrenzen.
+//! Co-author: OpenAI Codex
+//! AP-10. Build a common instance per process, outside the Tokyo runtime. Do not return DB clients
+//! to the web path. Limit external services separately.
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 use tokio::sync::oneshot;
@@ -13,15 +13,15 @@ pub struct Kern(mpsc::SyncSender<Auftrag>);
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Fehler {
-    /// Kein Start, HTTP 503.
+    /// No startup, HTTP 503.
     Belegt,
-    /// Status anhand der Vorgangs-ID prüfen. Niemals blind erneut buchen.
+    /// Check status using the process ID. Never blindly rebook.
     AusgangOffen,
 }
 
 impl Kern {
     pub fn neu() -> std::io::Result<Self> {
-        // Auch bei kaltem Start den gesamten Teststoß aufnehmen.
+        // Also take the whole test kick with cold start.
         Self::start(8, 20)
     }
     fn start(anzahl: usize, plaetze: usize) -> std::io::Result<Self> {
@@ -37,7 +37,7 @@ impl Kern {
                         let job = lock.recv();
                         drop(lock);
                         let Ok(job) = job else { break };
-                        // Panik verwirft den Antwortkanal, der Pool behält seine Kapazität.
+                        // Panic discards the response channel, the pool retains its capacity.
                         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
                     }
                 })?;
@@ -74,7 +74,7 @@ impl Kern {
             Ok(Ok(())) => (),
             Ok(Err(_)) => return Err(Fehler::Belegt),
             Err(_) => {
-                // Beim Rennen mit dem Timer kann der Start bereits bestätigt sein.
+                // The start can already be confirmed in the race with the timer.
                 beginn.close();
                 beginn.try_recv().map_err(|_| Fehler::Belegt)?;
             }
@@ -90,7 +90,7 @@ impl Kern {
 mod tests {
     use super::*;
     #[test]
-    // TECH-01 · Belegung, Fristablauf und Wiederaufnahme
+    // TECH-01 · Occupancy, deadline and resumption
     fn ueberlast_frist_und_erholung() {
         tokio::runtime::Builder::new_current_thread()
             .enable_time()

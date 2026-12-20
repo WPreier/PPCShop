@@ -1,23 +1,22 @@
-//! Das Rechnungsdatenmodell `beleg/1` (ShopPlan Kap. 40 „Ein Rechnungsdatenmodell“).
+// Co-author: OpenAI Codex
+//! The accounting data model `beleg/1` (ShopPlan Chapter 40 "A model of invoice data").
 //!
-//! Aus diesem einen Modell entstehen alle Ausgaben: das PDF/A-3b (Typst), die
-//! E-Rechnungen ebInterface 6.1, Factur-X (CII, EN 16931) und Peppol BIS
-//! Billing 3.0 (UBL). Beträge sind ganze Cent (`i64`), Mengen Tausendstel,
-//! Steuersätze Hundertstel Prozent (2000 = 20,00 %). Es gibt keine
-//! Gleitkommazahlen (Clippy `float_arithmetic = deny`).
+//! From this one model all issues are generated: the PDF/A-3b (typest), the e-invoices ebInterface
+//! 6.1, Factur-X (CII, EN 16931) and Peppol BIS Billing 3.0 (UBL). Amounts are whole cents (`i64`),
+//! quantities thousandths, tax rates hundredths of a percent (2000 = 20.00 %). There are no
+//! floating point numbers (clippy) `float_arithmetic = deny`).
 //!
-//! Das Modell wird als JSON mit dem Beleg gespeichert (`beleg.beleg.modell`)
-//! und ist damit selbst Teil des Nachweises. Neue Felder bekommen einen
-//! Standardwert, damit ältere Belege lesbar bleiben; eine inkompatible
-//! Änderung bekommt `beleg/2`.
+//! The model is stored as JSON with the document (`beleg.beleg.modell`) and is thus itself part of
+//! the evidence. New fields get a default value to keep older documents readable; an incompatible
+//! change is made `beleg/2`.
 
 use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 
-/// Kennung dieser Modellfassung, steht in jedem Beleg.
+/// The identification of this model version is in every document.
 pub const MODELL: &str = "beleg/1";
 
-/// Die sechs Belegarten aus ShopPlan Kap. 12 mit ihrem Nummernkreis (Migration 0002).
+/// The six types of documents from ShopPlan chapter 12 with their number circle (migration 0002).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Art {
@@ -39,7 +38,7 @@ impl Art {
         Art::Angebot,
     ];
 
-    /// Nummernkreis (`beleg.kreis`).
+    /// Numbering circle (`beleg.kreis`).
     pub fn kreis(self) -> &'static str {
         match self {
             Art::Rechnung => "RE",
@@ -51,7 +50,7 @@ impl Art {
         }
     }
 
-    /// Überschrift auf dem Beleg.
+    /// Title on the receipt.
     pub fn titel(self) -> &'static str {
         match self {
             Art::Rechnung => "Rechnung",
@@ -76,18 +75,18 @@ impl Art {
         }
     }
 
-    /// Rechnungen und Gutschriften sind Rechnungen im Sinne von § 11 UStG und
-    /// bekommen die eingebettete E-Rechnung.
+    /// Invoices and credits are invoices within the meaning of § 11 UStG and receive the embedded
+    /// e-bill.
     pub fn ist_rechnung(self) -> bool {
         matches!(self, Art::Rechnung | Art::Gutschrift)
     }
 
-    /// Zeigt der Beleg Preise? (Der Lieferschein nicht.)
+    /// Does the receipt show prices? (The delivery note is not.)
     pub fn mit_preisen(self) -> bool {
         !matches!(self, Art::Lieferschein)
     }
 
-    /// Hat der Beleg einen EPC-QR-Code zum Bezahlen?
+    /// Does the receipt have an EPC QR code for paying?
     pub fn mit_zahlcode(self) -> bool {
         matches!(
             self,
@@ -100,11 +99,11 @@ impl Art {
     }
 }
 
-/// Anschrift und Kennungen einer Partei.
+/// Address and identification of a party.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Partei {
     pub name: String,
-    /// Zweite Zeile, z. B. Abteilung oder „z. H. …“.
+    /// ==References== B. ==References== H. …“.
     #[serde(default)]
     pub zusatz: String,
     pub strasse: String,
@@ -117,15 +116,15 @@ pub struct Partei {
     pub uid: Option<String>,
     #[serde(default)]
     pub email: Option<String>,
-    /// Kundennummer beim Verkäufer bzw. Firmenbuchnummer beim Verkäufer.
+    /// ==References== Company book number at the seller's.
     #[serde(default)]
     pub kennung: Option<String>,
-    /// Peppol-Teilnehmerkennung `Schema:Wert`, z. B. `9915:ATU12345678`.
+    /// Peppol Participant Identification `Schema:Wert`, z. B. `9915:ATU12345678`.
     #[serde(default)]
     pub peppol: Option<String>,
 }
 
-/// Der Verkäufer (PPC) mit Bankverbindung und Angaben für den Fuß.
+/// The seller (PPC) with bank details and information for the foot.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Verkaeufer {
     pub partei: Partei,
@@ -138,25 +137,25 @@ pub struct Verkaeufer {
     pub telefon: String,
     #[serde(default)]
     pub web: String,
-    /// Zeilen im Fuß (Gewerbe, Behörde, Kammer …).
+    /// Lines in the foot (trade, authority, chamber ...).
     #[serde(default)]
     pub fuss: Vec<String>,
 }
 
-/// Umsatzsteuer-Kategorie nach UNTDID 5305 (EN 16931 BT-151).
+/// Value added tax category according to UNTDID 5305 (EN 16931 BT-151).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Kategorie {
-    /// Normalsteuersatz und ermäßigte Sätze.
+    /// Normal rate and reduced rates.
     S,
-    /// Nullsatz.
+    /// Zero.
     Z,
-    /// Steuerbefreit (mit Grund).
+    /// Exempted (with reason).
     E,
-    /// Übergang der Steuerschuld (Reverse Charge).
+    /// Transfer of the tax liability (reverse charge).
     AE,
-    /// Innergemeinschaftliche Lieferung.
+    /// Internal delivery.
     K,
-    /// Ausfuhrlieferung außerhalb der EU.
+    /// Exports outside the EU.
     G,
 }
 
@@ -172,12 +171,13 @@ impl Kategorie {
         }
     }
 
-    /// Hat die Kategorie einen Satz über 0?
+    /// Does the category have a set of 0?
     pub fn mit_satz(self) -> bool {
         matches!(self, Kategorie::S)
     }
 
-    /// Vermerk auf dem Beleg und Befreiungsgrund (BT-120) für Kategorien ohne Steuer.
+    /// Note on the supporting document and the ground for exemption (BT-120) for categories without
+    /// tax.
     pub fn vermerk(self) -> Option<&'static str> {
         match self {
             Kategorie::S | Kategorie::Z => None,
@@ -192,7 +192,7 @@ impl Kategorie {
         }
     }
 
-    /// Befreiungscode VATEX (BT-121) für Kategorien ohne Steuer.
+    /// VATEX (BT-121) exemption code for categories without tax.
     pub fn vatex(self) -> Option<&'static str> {
         match self {
             Kategorie::AE => Some("VATEX-EU-AE"),
@@ -203,11 +203,11 @@ impl Kategorie {
     }
 }
 
-/// Steuer einer Position.
+/// Control a position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Steuer {
     pub kategorie: Kategorie,
-    /// Hundertstel Prozent: 2000 = 20,00 %. Bei allen Kategorien außer S gleich 0.
+    /// One hundredth of a percent: 2000 = 20,00%. For all categories except S equals 0.
     pub satz: u32,
 }
 
@@ -218,32 +218,32 @@ impl Steuer {
     };
 }
 
-/// Eine Position.
+/// One position.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Position {
-    /// Laufende Positionsnummer ab 1.
+    /// Current heading number from 1.
     pub nr: u32,
     #[serde(default)]
     pub artikelnummer: String,
-    /// Handelsübliche Bezeichnung (§ 11 Abs. 1 Z 3 UStG).
+    /// Commercial name (§ 11 para. 1 Z 3 UStG).
     pub bezeichnung: String,
-    /// Menge in Tausendsteln (1 Stück = 1000).
+    /// Quantity in thousands (1 piece = 1000).
     pub menge: i64,
     /// Einheit nach UN/ECE Rec. 20: `H87` Stück, `HUR` Stunde, `MON` Monat.
     pub einheit: String,
-    /// Einzelpreis netto in Cent je Einheit.
+    /// Unit price net in cents per unit.
     #[serde(default)]
     pub einzelpreis: i64,
-    /// Rabatt auf die Position in Cent (netto), z. B. Zahlart-Rabatt.
+    /// The discount on the position in cents (net), e.g. B. Pay-type discount.
     #[serde(default)]
     pub rabatt: i64,
     #[serde(default)]
     pub rabatt_grund: String,
     pub steuer: Steuer,
-    /// Seriennummern (Lieferschein, Rechnung, Kap. 47 G-02).
+    /// Serial numbers (delivery note, invoice, chap. 47 G-02).
     #[serde(default)]
     pub seriennummern: Vec<String>,
-    /// Leistungszeitraum der Position (Abos, Kap. 19).
+    /// The period of performance of the position (Abos, chap. 19).
     #[serde(default)]
     pub zeitraum: Option<Zeitraum>,
 }
@@ -254,32 +254,32 @@ pub struct Zeitraum {
     pub bis: Date,
 }
 
-/// Verweis auf einen früheren Beleg (Gutschrift → Rechnung, Lieferschein → Auftrag …).
+/// Reference to an earlier document (credit → invoice, delivery note → order ...).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Bezug {
     pub nummer: String,
     pub datum: Date,
 }
 
-/// Zahlungsbedingungen.
+/// Payment terms.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Zahlung {
     pub faellig: Date,
-    /// Skonto bei Zahlung bis zum Datum (Kap. 08: Rabatt der Zahlart Überweisung).
+    /// Discount on payment by date (Ch. 08: discount on payment method bank transfer).
     #[serde(default)]
     pub skonto: Option<Skonto>,
     /// Text der Zahlart, z. B. „Überweisung“, „SEPA-Lastschrift“.
     pub zahlart: Zahlart,
-    /// Mandatsreferenz bei Lastschrift.
+    /// Mandate reference for direct debit.
     #[serde(default)]
     pub mandat: Option<String>,
-    /// IBAN des Kunden bei Lastschrift (wird im PDF gekürzt).
+    /// IBAN of the customer with direct debit (will be shortened in PDF).
     #[serde(default)]
     pub kunden_iban: Option<String>,
-    /// Gläubiger-ID bei Lastschrift.
+    /// Creditor ID at direct debit.
     #[serde(default)]
     pub glaeubiger_id: Option<String>,
-    /// Schon bezahlt (Vorkasse, Karte) in Cent.
+    /// Already paid (prepayment, card) in cents.
     #[serde(default)]
     pub bezahlt: i64,
 }
@@ -299,55 +299,55 @@ pub struct Skonto {
     pub prozent: u32,
 }
 
-/// Ein offener Posten auf einer Mahnung.
+/// An open post on a reminder.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OffenerPosten {
     pub nummer: String,
     pub datum: Date,
     pub faellig: Date,
-    /// Offener Betrag in Cent.
+    /// Open amount in cents.
     pub offen: i64,
 }
 
-/// Angaben nur der Mahnung (Kap. 08 Mahnwesen).
+/// Information only on the warning (Ch. 08 Mahnwesen).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Mahnung {
     pub stufe: u8,
     pub posten: Vec<OffenerPosten>,
-    /// Mahnspesen in Cent (nicht steuerbar, Schadenersatz).
+    /// Mahnspesen in cents (not taxable, damages).
     #[serde(default)]
     pub spesen: i64,
-    /// Verzugszinsen in Cent.
+    /// Late interest in cents.
     #[serde(default)]
     pub zinsen: i64,
 }
 
-/// Ein Beleg nach `beleg/1`.
+/// A proof of `beleg/1`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Beleg {
-    /// Immer [`MODELL`].
+    /// Always [`MODELL`].
     pub modell: String,
     pub art: Art,
-    /// Belegnummer wie `RE-2027-000001`; wird bei der Ablage aus dem
-    /// Nummernkreis vergeben, bis dahin leer.
+    /// Reference number as `RE-2027-000001`; is given at the filing from the number circle, until
+    /// then empty.
     #[serde(default)]
     pub nummer: String,
-    /// Ausstellungsdatum.
+    /// Date of issue.
     pub datum: Date,
-    /// Tag der Lieferung oder sonstigen Leistung (§ 11 Abs. 1 Z 4 UStG).
+    /// Date of delivery or other service (§ 11 para. 1 Z 4 UStG).
     #[serde(default)]
     pub leistungsdatum: Option<Date>,
-    /// Leistungszeitraum für den ganzen Beleg.
+    /// Performance period for the whole document.
     #[serde(default)]
     pub leistungszeitraum: Option<Zeitraum>,
     pub verkaeufer: Verkaeufer,
     pub kaeufer: Partei,
     #[serde(default)]
     pub lieferadresse: Option<Partei>,
-    /// Bestellzeichen des Kunden (BT-10/BT-13), bei öffentlichen Auftraggebern Pflicht.
+    /// Customer's order mark (BT-10/BT-13), mandatory for contracting authorities.
     #[serde(default)]
     pub kunden_referenz: Option<String>,
-    /// Bezug: Gutschrift → Rechnung, Lieferschein und Rechnung → Auftrag.
+    /// Reference: Credit → Invoice, delivery note and invoice → Order.
     #[serde(default)]
     pub bezug: Vec<Bezug>,
     #[serde(default)]
@@ -356,13 +356,13 @@ pub struct Beleg {
     pub zahlung: Option<Zahlung>,
     #[serde(default)]
     pub mahnung: Option<Mahnung>,
-    /// Angebot gültig bis.
+    /// Offer valid until.
     #[serde(default)]
     pub gueltig_bis: Option<Date>,
-    /// Freie Hinweise (Gewährleistung, Rücktritt …), je ein Absatz.
+    /// Free advice (guarantee, resignation ...), one paragraph each.
     #[serde(default)]
     pub hinweise: Vec<String>,
-    /// Währung, derzeit nur `EUR`.
+    /// Currency, currently only `EUR`.
     #[serde(default = "eur")]
     pub waehrung: String,
 }
@@ -372,7 +372,7 @@ fn eur() -> String {
 }
 
 impl Beleg {
-    /// Ein leerer Beleg dieser Art mit dem aktuellen Modell.
+    /// An empty example of this type with the current model.
     pub fn neu(art: Art, datum: Date, verkaeufer: Verkaeufer, kaeufer: Partei) -> Self {
         Beleg {
             modell: MODELL.into(),

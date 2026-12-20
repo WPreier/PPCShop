@@ -1,8 +1,8 @@
-//! Exporte und Admin-Aktionen (Migration 0003).
+// Co-author: OpenAI Codex
+//! Exports and admin actions (migration 0003).
 //!
-//! Beide ergänzen ein Journal-Ereignis um strukturierte Felder und laufen in
-//! der Transaktion des Aufrufers: Ereignis und Zeile entstehen zusammen oder
-//! gar nicht.
+//! Both add structured fields to a journal event and run in the caller's transaction: event and
+//! line come together or not at all.
 
 use jiff::civil::Date;
 use postgres::GenericClient;
@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 use crate::journal::{self, Antrag, Gebucht};
 
-/// Art eines Exports (`journal.export.art`).
+/// Type of export (`journal.export.art`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExportArt {
     /// BuErf-Paket an die Steuerberatung (Ereignis EXPORT_BUERF).
@@ -33,7 +33,7 @@ impl ExportArt {
     }
 }
 
-/// Eine Zeile in `journal.export`.
+/// One line in `journal.export`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Export {
     pub art: ExportArt,
@@ -45,7 +45,7 @@ pub struct Export {
     pub ziel: String,
 }
 
-/// Legt die Export-Zeile zum schon gebuchten Ereignis `event_id` ab.
+/// Set the export line to the already booked event `event_id` ab.
 pub fn export_ablegen<C: GenericClient>(
     c: &mut C,
     event_id: Uuid,
@@ -66,18 +66,18 @@ pub fn export_ablegen<C: GenericClient>(
     Ok(())
 }
 
-/// Bestätigung einer Admin-Aktion je Stufe (ShopPlan Kap. 41 Abschnitt 4, O-82).
+/// Confirmation of an admin action per stage (ShopPlan, Chapter 41, Section 4, O-82).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Bestaetigung {
-    /// Stufe 2.
+    /// Level 2.
     Keine,
-    /// Stufe 3: erneute Passkey-Bestätigung.
+    /// Stage 3: Re-passkey confirmation.
     Passkey,
-    /// Stufe 3: Freigabesitzung bis 15 min.
+    /// Level 3: Release session up to 15 min.
     Freigabesitzung,
-    /// Stufe 4: servergebundene Transaktionsbestätigung am zweiten Gerät.
+    /// Level 4: server-linked transaction confirmation on the second device.
     Transaktionsbestaetigung,
-    /// Nur Erstzugang `admin.einrichten` über die Server-Konsole (Migration 0010).
+    /// Only first access `admin.einrichten` via the server console (Migration 0010).
     ServerKonsole,
 }
 
@@ -93,21 +93,21 @@ impl Bestaetigung {
     }
 }
 
-/// Eine Admin-Aktion der Stufen 2 bis 4.
+/// An admin action of stages 2 to 4.
 #[derive(Debug, Clone)]
 pub struct AdminAktion {
     pub admin: String,
     pub stufe: i16,
-    /// Kurzname wie `preis.freigeben` (Kleinbuchstaben, Ziffern, `_` und `.`).
+    /// Short name like `preis.freigeben` (small letters, digits, `_` and `.`).
     pub aktion: String,
     pub grund: String,
     pub bestaetigung: Bestaetigung,
-    /// IT-Ticket aus dem Ticketsystem (Kap. 48), falls die Aktion zu einem offenen Punkt gehört.
+    /// IT ticket from the ticket system (Ch. 48), if the action is part of an open point.
     pub it_ticket_id: Option<String>,
     pub business_date: Date,
-    /// Fachlicher Bezug im Journal (z. B. Belegnummer), sonst leer.
+    /// ==References====External links== B. Number of receipt), otherwise empty.
     pub geschaefts_ref: String,
-    /// Weitere Angaben; nur Pseudonyme, keine Klartext-Personendaten (Kap. 06).
+    /// Other information; only pseudonyms, no plain text personal data (Ch. 06).
     pub details: serde_json::Value,
 }
 

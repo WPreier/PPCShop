@@ -1,10 +1,10 @@
-//! Abläufe mit der Datenbank (Migration 0007): Katalog pflegen, Preisliste
-//! einlesen (A-25), Preise berechnen und veröffentlichen oder vorschlagen,
-//! Vorschläge freigeben oder verwerfen (A-26), Fristen prüfen (O-94).
+// Co-author: OpenAI Codex
+//! Database processes (migration 0007): Maintain a catalogue, read price list (A-25), calculate
+//! prices and publish or propose, share or discard proposals (A-26), check deadlines (O-94).
 //!
-//! Jede Funktion läuft in der Transaktion des Aufrufers und bucht ihr
-//! Journal-Ereignis darin: Daten und Ereignis entstehen zusammen oder gar
-//! nicht (O-79). Rollen: Preislisten als `ppc_feed`, alles andere als `ppc_core`.
+//! Each function runs in the transaction of the caller and books its journal event in it: Data and
+//! event come together or not at all (O-79). Rolls: price lists as `ppc_feed`, anything but
+//! `ppc_core`.
 
 use jiff::civil::Date;
 use jiff::{SignedDuration, Timestamp};
@@ -24,7 +24,7 @@ use crate::artikel::{Artikel, Gruppe, Hersteller};
 use crate::feed::{self, Format};
 use crate::medien::{self, Medium};
 
-/// Zeitpunkt und Wiener Geschäftsdatum eines Ablaufs.
+/// Date and date of the expiry of the transaction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Zeit {
     pub jetzt: Timestamp,
@@ -32,7 +32,7 @@ pub struct Zeit {
 }
 
 impl Zeit {
-    /// Jetzt, Geschäftsdatum nach Wiener Zeit.
+    /// Now, business date after Viennese time.
     pub fn jetzt() -> Zeit {
         let jetzt = Timestamp::now();
         let datum = jetzt
@@ -129,8 +129,8 @@ pub fn gruppe_anlegen<C: GenericClient>(c: &mut C, g: &Gruppe) -> Result<(), Str
     Ok(())
 }
 
-/// Lieferant mit Kategorie (100 bevorzugt, 200 nur wenn nötig, 300 vermeiden),
-/// Feed-Intervall in Minuten und Format der Preisliste.
+/// Supplier with category (100 preferred, 200 only if necessary, 300 avoid), feed interval in
+/// minutes and format of price list.
 pub fn lieferant_anlegen<C: GenericClient>(
     c: &mut C,
     id: &str,
@@ -206,7 +206,7 @@ pub fn artikel_anlegen<C: GenericClient>(
     )
 }
 
-/// Status `entwurf` → `aktiv` → `ausgelaufen`. Nur aktive Artikel bekommen Preise.
+/// Status `entwurf` → `aktiv` → `ausgelaufen`. Only active articles get prices.
 pub fn status_setzen<C: GenericClient>(
     c: &mut C,
     nr: &str,
@@ -215,8 +215,7 @@ pub fn status_setzen<C: GenericClient>(
     z: &Zeit,
 ) -> Result<Uuid, String> {
     if status == "aktiv" {
-        // Kap. 48 §3.1: Ware ist erst veröffentlichbar, wenn für jedes
-        // Verkaufslager eine Lagerregel eingetragen ist.
+        // Chapter 48 §3.1: Goods are only available if a warehouse rule is entered for each store.
         let fehlt: Vec<String> = c
             .query(
                 "SELECT l.id FROM lager.lager l
@@ -259,8 +258,8 @@ pub fn status_setzen<C: GenericClient>(
     )
 }
 
-/// Ersetzt alle Medien eines Artikels (bis 10 Bilder und eine 3D-Ansicht).
-/// Die Hashes stehen in `doc_sha256` und gehen ins Tagessiegel.
+/// Replaces all media of an article (up to 10 images and a 3D view). The Hashes are in `doc_sha256`
+/// and go to the seal of the day.
 pub fn medien_setzen<C: GenericClient>(
     c: &mut C,
     nr: &str,
@@ -326,7 +325,7 @@ pub fn medien_setzen<C: GenericClient>(
 
 // ---------------------------------------------------------------- Einkauf
 
-/// Ergebnis eines Feed-Laufs.
+/// Result of a feed run.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lauf {
     Uebernommen {
@@ -334,12 +333,12 @@ pub enum Lauf {
         zeilen: usize,
         hinweise: Vec<String>,
     },
-    /// Ganzer Lauf verworfen, alter Stand gilt (A-25 FE).
+    /// Whole run discarded, old stand applies (A-25 FE).
     Verworfen { id: Uuid, gruende: Vec<String> },
 }
 
-/// Liest eine Preisliste ein (Rolle `ppc_feed`). Ein verworfener Lauf wird
-/// mit Grund protokolliert; die Angebote bleiben dann unverändert.
+/// Read a price list (Role) `ppc_feed`). A discarded run is recorded with reason; the offers will
+/// remain unchanged.
 pub fn preisliste_einlesen<C: GenericClient>(
     c: &mut C,
     lieferant: &str,
@@ -451,8 +450,8 @@ pub fn preisliste_einlesen<C: GenericClient>(
     }
 }
 
-/// Legt unbestätigte Zuordnungen an, wo GTIN oder Hersteller­nummer eines
-/// Angebots zu genau einem Artikel passt. Zählen erst nach Bestätigung.
+/// Creates unconfirmed assignments where GTIN or manufacturer number of an offer fits exactly one
+/// item. Count only after confirmation.
 pub fn zuordnungen_vorschlagen<C: GenericClient>(
     c: &mut C,
     lieferant: &str,
@@ -503,14 +502,14 @@ pub fn zuordnung_bestaetigen<C: GenericClient>(
 
 // ---------------------------------------------------------------- Preise
 
-/// Was ein Preislauf für einen Artikel ergab.
+/// Which resulted in a price run for an article.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Ergebnis {
-    /// Artikel nicht aktiv: kein Preis.
+    /// Article not active: no price.
     NichtAktiv,
-    /// Kein zugelassener, aktueller, lieferbarer Lieferant: „derzeit nicht bestellbar“.
+    /// No approved, current, available supplier: "Currently not available."
     KeineQuelle,
-    /// Kalkulation unmöglich (z. B. EK 0): alter Stand bleibt, Aufgabe.
+    /// The number of the units is not calculated. B. EC 0): old status remains, task.
     NichtBerechenbar(String),
     Unveraendert,
     Veroeffentlicht {
@@ -522,7 +521,7 @@ pub enum Ergebnis {
         brutto: Cent,
         gruende: Vec<Grund>,
     },
-    /// Gleicher Vorschlag ist schon offen.
+    /// Same proposal is already open.
     VorschlagBesteht {
         id: Uuid,
     },
@@ -563,8 +562,8 @@ fn rundung(t: &str) -> Rundung {
     }
 }
 
-/// Artikel mit Regel und Kosten außerhalb des Lieferanten; sperrt die Zeile
-/// gegen gleichzeitige Preisläufe.
+/// Articles with rules and costs outside the supplier; blocks the line against simultaneous price
+/// runs.
 fn artikel_regel<C: GenericClient>(
     c: &mut C,
     nr: &str,
@@ -597,8 +596,8 @@ fn artikel_regel<C: GenericClient>(
     ))
 }
 
-/// Alle Angebote zugeordneter Händlerartikel (auch unbestätigte und
-/// veraltete; die Wahl filtert) mit Kosten je Lieferant.
+/// All offers of related dealer items (also unconfirmed and outdated; the choice filters) with
+/// costs per supplier.
 pub fn quellen<C: GenericClient>(c: &mut C, nr: &str) -> Result<Vec<(Quelle, Kosten)>, String> {
     let zeilen = c
         .query(
@@ -741,7 +740,7 @@ fn veroeffentlichen<C: GenericClient>(
     Ok(version)
 }
 
-/// Offenen Vorschlag schließen, weil ein neuer Lauf ihn überholt hat.
+/// The Commission is not prepared to accept the amendments.
 fn offenen_ersetzen<C: GenericClient>(
     c: &mut C,
     nr: &str,
@@ -782,8 +781,8 @@ fn punkt_hinfaellig<C: GenericClient>(c: &mut C, nr: &str, z: &Zeit) -> Result<(
     Ok(())
 }
 
-/// Preislauf für einen Artikel (A-25): Lieferantenwahl, Kalkulation,
-/// Schutzregel, dann Veröffentlichung oder Vorschlag.
+/// Price run for an article (A-25): supplier choice, calculation, protection rule, then publication
+/// or proposal.
 pub fn preis_berechnen<C: GenericClient>(
     c: &mut C,
     nr: &str,
@@ -872,8 +871,8 @@ pub fn preis_berechnen<C: GenericClient>(
             {
                 return Ok(Ergebnis::VorschlagBesteht { id: r.get(0) });
             }
-            // Die Frist läuft ab dem ersten offenen Vorschlag, sonst würde sie
-            // bei jedem Preisupdate neu beginnen (O-94).
+            // The deadline is starting from the first open proposal, otherwise it would start again
+            // at any price update (O-94).
             let frist = offenen_ersetzen(c, nr, z)?
                 .map(|(_, f, _)| f)
                 .unwrap_or(z.jetzt + schutz::FREIGABE_FRIST)
@@ -918,7 +917,7 @@ pub fn preis_berechnen<C: GenericClient>(
                 ],
             )
             .map_err(db)?;
-            // Kap. 48 §2: der offene Punkt „Preisfreigabe“ (einer je Artikel).
+            // Chapter 48 §2: the open point "Price release" (one per article).
             aufgabe::melden(
                 c,
                 &Meldung {
@@ -945,8 +944,7 @@ pub fn preis_berechnen<C: GenericClient>(
     }
 }
 
-/// Preislauf für alle aktiven Artikel mit bestätigter Zuordnung zu einem
-/// Lieferanten (nach einem Feed-Lauf).
+/// Price run for all active items with confirmed assignment to a supplier (after a feed run).
 pub fn preise_berechnen_lieferant<C: GenericClient>(
     c: &mut C,
     lieferant: &str,
@@ -969,7 +967,7 @@ pub fn preise_berechnen_lieferant<C: GenericClient>(
         .collect()
 }
 
-/// Wer freigibt oder verwirft (Admin-Stufe 3, Kap. 41).
+/// He who releases or discards (Admin Level 3, chap. 41).
 #[derive(Debug, Clone)]
 pub struct Admin {
     pub name: String,
@@ -1045,7 +1043,7 @@ fn admin_buchen<C: GenericClient>(
     ) {
         return Err("Preisfreigabe ist Admin-Stufe 3: Passkey oder Freigabesitzung".into());
     }
-    // Die IT-Ticket-ID des offenen Punkts gehört zu jeder Admin-Aktion dazu (Kap. 48 §2.3).
+    // The IT ticket ID of the open point belongs to each admin action (Ch. 48 §2.3).
     let ticket = match &a.it_ticket_id {
         Some(t) => Some(t.clone()),
         None => aufgabe::offener(c, Typ::Preisfreigabe, &artikel_ref(&v.nr))?
@@ -1073,8 +1071,8 @@ fn admin_buchen<C: GenericClient>(
     .map_err(db)
 }
 
-/// A-26: Vorschlag freigeben. Der Preis wird veröffentlicht und zum neuen
-/// Referenzpreis für die ±5-%-Regel.
+/// A-26: Release proposal. The price will be published and the new reference price for the ±5 %
+/// rule.
 pub fn vorschlag_freigeben<C: GenericClient>(
     c: &mut C,
     id: Uuid,
@@ -1108,9 +1106,8 @@ pub fn vorschlag_freigeben<C: GenericClient>(
     Ok(version)
 }
 
-/// A-26: Vorschlag verwerfen. Der alte Preis bleibt; hält er mit dem neuen
-/// Einkauf den Mindestaufschlag nicht, bleibt der Artikel nicht bestellbar,
-/// bis ein neuer Preis kommt (O-94).
+/// A-26: Discard proposal. The old price remains; if the new purchase does not keep the minimum
+/// surcharge, the article will not be available until a new price comes (O-94).
 pub fn vorschlag_verwerfen<C: GenericClient>(
     c: &mut C,
     id: Uuid,
@@ -1148,9 +1145,8 @@ pub fn vorschlag_verwerfen<C: GenericClient>(
     Ok(())
 }
 
-/// O-94: Vorschläge nach Ablauf der Frist. Hält der alte Preis mit dem neuen
-/// Einkauf den Mindestaufschlag nicht, wird der Artikel vorübergehend nicht
-/// bestellbar. Ergebnis: die gesperrten Artikel.
+/// O-94: Proposals after the deadline. If the old price does not keep the minimum surcharge with
+/// the new purchase, the article will temporarily not be ordered. Result: the blocked articles.
 pub fn fristen_pruefen<C: GenericClient>(c: &mut C, z: &Zeit) -> Result<Vec<String>, String> {
     let zeilen = c
         .query(
@@ -1175,7 +1171,7 @@ pub fn fristen_pruefen<C: GenericClient>(c: &mut C, z: &Zeit) -> Result<Vec<Stri
         );
         if folge == NachFrist::VoruebergehendNichtBestellbar {
             bestellbarkeit_setzen(c, &nr, false, "mindestaufschlag", "ppc-core", z)?;
-            // Kap. 48 §2.5 ZU: Frist abgelaufen → Priorität steigt.
+            // Chapter 48 §2.5: Deadline expired → Priority increases.
             if let Some(p) = aufgabe::offener(c, Typ::Preisfreigabe, &artikel_ref(&nr))? {
                 aufgabe::melden(
                     c,
@@ -1200,7 +1196,7 @@ pub fn fristen_pruefen<C: GenericClient>(c: &mut C, z: &Zeit) -> Result<Vec<Stri
     Ok(gesperrt)
 }
 
-/// Veröffentlichter Preis für Shop und Kasse.
+/// Published price for shop and checkout.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Preisstand {
     pub version: i64,
@@ -1208,7 +1204,7 @@ pub struct Preisstand {
     pub netto: Cent,
     pub bestellbar: bool,
     pub sperrgrund: String,
-    /// Niedrigster Preis der letzten 30 Tage (§ 9a PrAG).
+    /// Lowest price of the last 30 days (§ 9a PrAG).
     pub tiefstpreis_30_tage: Option<Cent>,
 }
 

@@ -1,4 +1,5 @@
-//! Kalkulation des Listenpreises (ShopPlan Kap. 07 „Quellenauswahl und Kalkulation“).
+// Co-author: OpenAI Codex
+//! Calculation of the list price (ShopPlan, chap. 07 "Source selection and calculation").
 //!
 //! ```text
 //! Effektiver EK   = EK netto + Zuschläge des Distributors − Rabatte und Boni des Lieferanten
@@ -16,18 +17,19 @@ use serde::{Deserialize, Serialize};
 
 use crate::{Betrag, Bp, Cent, div_auf, div_runden};
 
-/// Einkaufsseite eines Angebots, alles netto je Einheit.
+/// The purchase side of an offer, all net per unit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Kosten {
     pub ek_netto: Betrag,
-    /// Zuschläge des Distributors (z. B. Urheberrechtsabgabe, Kleinmengenzuschlag je Einheit).
+    /// The distribution is a small company with a total of . B. The Commission has also proposed a
+    /// new directive on the protection of the environment.
     pub zuschlaege: Betrag,
-    /// Rabatte und Boni des Lieferanten je Einheit (positiv angegeben).
+    /// Discounts and bonuses of the supplier per unit (positively indicated).
     pub rabatte_boni: Betrag,
     pub zoll: Betrag,
-    /// Anteil der Transportkosten je Einheit.
+    /// Share of transport costs per unit.
     pub transport: Betrag,
-    /// Paketsteuer bzw. Paketabgabe, falls sie anfällt.
+    /// The tax is paid by the tax authorities. Package delivery if it occurs.
     pub paketabgabe: Betrag,
 }
 
@@ -41,21 +43,22 @@ impl Kosten {
     }
 }
 
-/// Rundung des Bruttopreises (immer aufwärts, damit der Mindestaufschlag hält).
+/// Rounding of the gross price (always upwards to keep the minimum surcharge).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Rundung {
-    /// „…9,90“: 9,90 / 19,90 / 29,90 … (Plan Kap. 07, Standard).
+    /// "...9,90: 9,90 / 19,90 / 29,90 ... (Plan, chap. 07, standard).
     #[default]
     Neun90,
-    /// „…,90“: 3,90 / 4,90 … (z. B. für Kleinteile; Artikelgruppe entscheidet).
+    /// „…,90“: 3,90 / 4,90 … (z. The Commission has decided to grant the aid to the French
+    /// Government in the form of a loan from the State to the State.
     Komma90,
-    /// auf ganze Cent.
+    /// All the way to the cent.
     Cent,
 }
 
 impl Rundung {
-    /// Kleinster Preis dieser Form, der nicht unter `c` liegt.
+    /// The lowest price of this form, which is not included in the `c` The
     pub fn anwenden(self, c: Cent) -> Cent {
         let v = i128::from(c.0.max(0));
         let (schritt, rest) = match self {
@@ -80,8 +83,8 @@ impl Rundung {
     }
 }
 
-/// Kalkulationsregel eines Artikels (Artikelwerte vor Gruppenwerten,
-/// das Zusammenführen macht der Aufrufer).
+/// Calculation rule of an article (article values before group values, which merge makes the
+/// caller).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Regel {
     pub aufschlag: Bp,
@@ -92,14 +95,14 @@ pub struct Regel {
     pub rundung: Rundung,
 }
 
-/// Ergebnis mit allen Zwischenschritten (Journal, Admin-App).
+/// Result with all intermediate steps (journal, admin app).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Kalkulation {
     pub effektiver_ek: Betrag,
     pub gestehung: Betrag,
     pub netto_roh: Betrag,
     pub mindestpreis_netto: Betrag,
-    /// Wurde der Preis auf den Mindestaufschlag angehoben?
+    /// Has the price been raised to the minimum surcharge?
     pub mindestaufschlag_angehoben: bool,
     pub brutto: Cent,
     pub netto: Cent,
@@ -107,9 +110,9 @@ pub struct Kalkulation {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Fehler {
-    /// Effektiver EK oder Gestehungspreis nicht positiv (Preis 0 aus dem Feed, A-25).
+    /// Effective EC or production price not positive (price 0 from feed, A-25).
     GestehungNichtPositiv,
-    /// Prozentsatz außerhalb des erlaubten Bereichs.
+    /// Percentage outside the permitted range.
     Prozent(&'static str, Bp),
 }
 
@@ -132,7 +135,7 @@ fn bereich(name: &'static str, b: Bp, min: i64, max: i64) -> Result<(), Fehler> 
     }
 }
 
-/// Rechnet den Listenpreis.
+/// Calculates the list price.
 pub fn rechnen(k: &Kosten, r: &Regel) -> Result<Kalkulation, Fehler> {
     bereich("aufschlag", r.aufschlag, 0, 100_000)?;
     bereich("produktrabatt", r.produktrabatt, 0, 9_000)?;
@@ -151,12 +154,12 @@ pub fn rechnen(k: &Kosten, r: &Regel) -> Result<Kalkulation, Fehler> {
     let mindest = g.plus_prozent(r.mindestaufschlag);
     let angehoben = roh < mindest;
     let netto_ziel = roh.max(mindest);
-    // Brutto aus dem Netto-Ziel, aufgerundet auf Cent, dann auf die Rundungsform.
+    // Gross from the net target, rounded up to cents, then to the rounding shape.
     let brutto_genau = netto_ziel.plus_prozent(r.ust);
     let mut brutto = r.rundung.anwenden(brutto_genau.cent_auf());
     let mut netto = netto_aus_brutto(brutto, r.ust);
-    // Das auf Cent gerundete Netto kann knapp unter dem Mindestpreis liegen:
-    // dann die nächste Preisstufe (höchstens wenige Schritte).
+    // The net rounded to cents can be just below the minimum price: then the next price level (a
+    // few steps at the most).
     while netto.betrag() < mindest {
         brutto = r.rundung.anwenden(Cent(brutto.0 + 1));
         netto = netto_aus_brutto(brutto, r.ust);
@@ -177,7 +180,7 @@ pub fn netto_aus_brutto(brutto: Cent, ust: Bp) -> Cent {
     Cent(div_runden(i128::from(brutto.0) * 10_000, i128::from(10_000 + ust.0)) as i64)
 }
 
-/// Hält ein Netto-Verkaufspreis den Mindestaufschlag?
+/// Does a net selling price keep the minimum surcharge?
 pub fn mindestaufschlag_erfuellt(netto: Cent, gestehung: Betrag, mindest: Bp) -> bool {
     netto.betrag() >= gestehung.plus_prozent(mindest)
 }
@@ -212,7 +215,7 @@ mod tests {
 
     #[test]
     fn beispiel_monitor() {
-        // EK 200,00 + 2,50 Abgabe − 4,00 Bonus, Transport 3,00 → Gestehung 201,50.
+        // EK 200,00 + 2,50 Tax − 4,00 Bonus, Transport 3,00 → Creation 201,50.
         let k = Kosten {
             ek_netto: Betrag(2_000_000),
             zuschlaege: Betrag(25_000),
@@ -223,7 +226,7 @@ mod tests {
         let e = rechnen(&k, &regel()).unwrap();
         assert_eq!(e.effektiver_ek, Betrag(1_985_000));
         assert_eq!(e.gestehung, Betrag(2_015_000));
-        // 201,50 × 1,15 = 231,725 netto → brutto 278,07 → 279,90.
+        // 201,50 × 1,15 = 231,725 net → gross 278,07 → 279,90.
         assert_eq!(e.netto_roh, Betrag(2_317_250));
         assert_eq!(e.brutto, Cent(27_990));
         assert_eq!(e.netto, Cent(23_325));
@@ -254,7 +257,7 @@ mod tests {
 
     #[test]
     fn mindestaufschlag_haelt_immer() {
-        // Viele Kombinationen: Netto nach Rundung nie unter dem Mindestpreis.
+        // Many combinations: net after rounding never below the minimum price.
         for ek in (100..200_000).step_by(997) {
             for rundung in [Rundung::Neun90, Rundung::Komma90, Rundung::Cent] {
                 let k = Kosten {

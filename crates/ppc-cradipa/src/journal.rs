@@ -1,15 +1,15 @@
-//! Journal-Ereignisse für die Nachweise aus CRADiPa (SD-08 Weg 1, Migration
-//! 0006). Jeder Nachweis steht mit seinem SHA-256 in `doc_sha256` und geht
-//! damit in den Merkle-Baum des Tagessiegels, das PPC-Seals bestätigt und
-//! das Repository `ppcshop-siegel` veröffentlicht. So ist ohne Änderung an
-//! CRADiPa belegbar, welcher Umschlag, welche Ampel und welcher
-//! Meldungsentwurf wann vorlagen.
+// Co-author: OpenAI Codex
+//! Journal events for the evidence from CRADiPa (SD-08 way 1, migration 0006). Each proof is in
+//! accordance with its SHA-256 `doc_sha256` and goes into the Merkle tree of the Tagessägel, which
+//! confirms PPC seals and the repository `ppcshop-siegel` ==References== This means that without
+//! any change, CRADiPa can be verified which envelope, which traffic light and which draft
+//! notification were available when.
 //!
-//! Die Nutzlast ist kanonisches JSON ohne Gleitkomma (Kap. 40): Massen in
-//! Gramm und Leerraum in Promille stehen als Zeichenkette.
+//! The payload is canonical JSON without floating point (Ch. 40): Masses in grams and empty space
+//! in promille are as strings.
 //!
-//! Die `event_id` ist aus Typ und Inhalt abgeleitet (UUID v5): Derselbe
-//! Nachweis ein zweites Mal gebucht ergibt kein zweites Ereignis.
+//! Die `event_id` is derived from type and content (UUID v5): The same proof booked a second time
+//! does not result in a second event.
 
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -17,13 +17,13 @@ use uuid::Uuid;
 
 use crate::antworten::{Ampel, Entscheidung, Meldestufe, PpwrBewertung};
 
-/// Namensraum der abgeleiteten Ereignis-UUIDs (UUID v5 von `ppcshop.online/cradipa`).
+/// Namespace of the derived event UUIDs (UUID v5 of `ppcshop.online/cradipa`).
 fn namensraum() -> Uuid {
     Uuid::new_v5(&Uuid::NAMESPACE_URL, b"https://ppcshop.online/cradipa")
 }
 
-/// Ein fertiger Buchungsantrag ohne Datenbankbezug; `ppc_db::journal::Antrag`
-/// wird daraus mit Geschäftsdatum und Akteur gebildet.
+/// a final booking request without database reference; `ppc_db::journal::Antrag` is formed from
+/// this with business date and actor.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Buchung {
     pub event_id: Uuid,
@@ -31,7 +31,7 @@ pub struct Buchung {
     pub schema_version: i16,
     pub geschaefts_ref: String,
     pub payload_kanon: Vec<u8>,
-    /// Hashes der Nachweise (je 32 Bytes).
+    /// Hashes of the evidence (32 bytes each).
     pub doc_sha256: Vec<Vec<u8>>,
 }
 
@@ -86,8 +86,8 @@ pub fn sha256_hex(b: &[u8]) -> String {
     hex::encode(Sha256::digest(b))
 }
 
-/// Prozentwert von CRADiPa → ganze Promille als Text, ohne Gleitkomma-Rechnung
-/// (Dezimaldarstellung mit einer Nachkommastelle, Punkt entfernt).
+/// Percentage of CRADiPa → whole promille as text, without floating point calculation (decimal
+/// representation with a decimal point, point removed).
 pub fn promille(prozent: f64) -> Result<String, String> {
     let t = format!("{prozent:.1}");
     let (ganz, teil) = t
@@ -105,7 +105,7 @@ pub fn promille(prozent: f64) -> Result<String, String> {
     Ok(n.to_string())
 }
 
-/// `COMPLIANCE_GEPRUEFT` (SD-04): je Artikel und Land nach der Regelprüfung.
+/// `COMPLIANCE_GEPRUEFT` (SD-04): per article and country after the standard check.
 pub fn compliance_geprueft(
     g: &str,
     cce_hash: &str,
@@ -129,8 +129,8 @@ pub fn compliance_geprueft(
     )
 }
 
-/// `VERPACKUNG_BEWERTET` (SD-05): Kartonwahl am Packplatz; `begruendung`
-/// nur, wenn der Packer vom Ergebnis abweicht (Admin-Stufe 1).
+/// `VERPACKUNG_BEWERTET` (SD-05): carton selection at the packing place; `begruendung` only if the
+/// packer deviates from the result (Admin Level 1).
 pub fn verpackung_bewertet(
     sendung: &str,
     b: &PpwrBewertung,
@@ -150,7 +150,7 @@ pub fn verpackung_bewertet(
     )
 }
 
-/// `EPR_GEBUCHT` (SD-05): Masse je Sendung, Land und Material, wie an CRADiPa gemeldet.
+/// `EPR_GEBUCHT` (SD-05): Mass per shipment, country and material as reported to CRADiPa.
 pub fn epr_gebucht(
     sendung: &str,
     land: &str,
@@ -170,8 +170,8 @@ pub fn epr_gebucht(
     )
 }
 
-/// `EPR_MONATSBELEG` (SD-05): der gesiegelte Monatsbeleg (PDF/A) und die
-/// Summe von CRADiPa, aus der er entstand (Hash der Antwort wie empfangen).
+/// `EPR_MONATSBELEG` (SD-05): the sealed monthly receipt (PDF/A) and the sum of CRADiPa from which
+/// it was created (hash of the answer as received).
 pub fn epr_monatsbeleg(
     periode: &str,
     beleg_sha256: &str,
@@ -197,7 +197,7 @@ fn stufe_text(s: Meldestufe) -> &'static str {
     }
 }
 
-/// `MELDUNG_ENTWURF` (SD-06): Entwurf von CRADiPa, Hash über die Antwort wie empfangen.
+/// `MELDUNG_ENTWURF` (SD-06): Draft of CRADiPa, Hash about the response as received.
 pub fn meldung_entwurf(
     g: &str,
     kennung: &str,
@@ -217,8 +217,8 @@ pub fn meldung_entwurf(
     )
 }
 
-/// `MELDUNG_ABGESCHICKT` (SD-06): von Wolfgang abgeschickt (Stufe 3), mit dem
-/// Hash des tatsächlich gesendeten Inhalts und der Eingangsbestätigung, falls vorhanden.
+/// `MELDUNG_ABGESCHICKT` (SD-06): sent by Wolfgang (Level 3), with the hash of the actual content
+/// sent and the receipt confirmation, if available.
 pub fn meldung_abgeschickt(
     g: &str,
     kennung: &str,
@@ -240,18 +240,18 @@ pub fn meldung_abgeschickt(
     )
 }
 
-/// Art eines sonstigen Nachweises.
+/// Type of other evidence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Nachweis {
-    /// SBOM-Commitment (Merkle-Wurzel) aus dem Umschlag
+    /// SBOM-Commitment (Merkle-root) from the envelope
     Sbom,
-    /// Digest eines SD-JWT-Nachweises für Firmenkunden
+    /// Digest of an SD JWT test for corporate clients
     SdJwt,
-    /// Umschlag eines ZK-Beweises
+    /// Cover of a CC evidence
     Zk,
 }
 
-/// `NACHWEIS_ERFASST` (SD-08): SBOM-Commitment, SD-JWT oder ZK-Beweis.
+/// `NACHWEIS_ERFASST` (SD-08): SBOM commitment, SD-JWT or ZK proof.
 pub fn nachweis_erfasst(g: &str, art: Nachweis, sha256: &str) -> Result<Buchung, String> {
     let art = match art {
         Nachweis::Sbom => "sbom",
@@ -296,7 +296,7 @@ mod tests {
         assert!(text.contains(r#""regeln":["GPSR-001"]"#), "{text}");
         assert_eq!(a.doc_sha256, vec![vec![0xab; 32]]);
         assert_eq!(a.geschaefts_ref, "ARTIKEL:4043619838691");
-        // gleicher Nachweis → gleiche event_id; anderes Land → andere
+        // same proof → same event_id; other country → other
         let b = compliance_geprueft("4043619838691", &h, "AT", &entscheidung()).unwrap();
         assert_eq!(a.event_id, b.event_id);
         let c = compliance_geprueft("4043619838691", &h, "DE", &entscheidung()).unwrap();

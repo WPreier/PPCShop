@@ -1,8 +1,9 @@
-//! Artikel, Hersteller und Artikelgruppen (ShopPlan Kap. 05 Schema `katalog`, Kap. 07).
+// Co-author: OpenAI Codex
+//! Articles, manufacturers and groups of articles (ShopPlan, chap. 05 Schema `katalog`, Kap. 07).
 //!
-//! Die GTIN-Prüfung und die Herstellerangaben für CRADiPa kommen aus
-//! `ppc-cradipa` (kein zweiter Code dafür): [`Hersteller::als_akteur`] liefert
-//! den Akteur für den Datenumschlag CCE (SD-04).
+//! The GTIN test and the manufacturer's specifications for CRADiPa are available `ppc-cradipa` (no
+//! second code for this): [`Hersteller::als_akteur`] provides the actor for the data envelope CCE
+//! (SD-04).
 
 use ppc_cradipa::cce::Akteur;
 use ppc_preis::kalkulation::{Regel, Rundung};
@@ -11,7 +12,7 @@ use ppc_preis::{Betrag, Bp};
 /// Mengengerüst (Wolfgang 5.12.2026). Keine harte Grenze, aber darauf sind
 /// Tests und Abfragen ausgelegt; darüber warnt die Admin-App.
 pub const MENGENGERUEST_ARTIKEL: usize = 1000;
-/// Bis zu 10 Preisupdates je Tag von Distributoren.
+/// Up to 10 price updates per day from distributors.
 pub const MENGENGERUEST_PREISUPDATES_JE_TAG: usize = 10;
 
 /// `A-000001` … `A-999999`.
@@ -19,7 +20,7 @@ pub fn artikelnummer_gueltig(n: &str) -> bool {
     n.len() == 8 && n.starts_with("A-") && n[2..].bytes().all(|b| b.is_ascii_digit())
 }
 
-/// Kennung für Lieferanten, Hersteller, Gruppen: `a-z0-9-`, 1 bis 40 Zeichen.
+/// Supplier, manufacturer, group identification code: `a-z0-9-`, 1 to 40 characters.
 pub fn kennung_gueltig(k: &str) -> bool {
     let b = k.as_bytes();
     !b.is_empty()
@@ -39,7 +40,7 @@ fn text_ok(feld: &str, t: &str, max: usize, f: &mut Vec<String>) {
     }
 }
 
-/// Hersteller mit den Angaben nach GPSR Art. 19.
+/// Manufacturer with the information according to GPSR Art. 19.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hersteller {
     pub id: String,
@@ -72,7 +73,7 @@ impl Hersteller {
         if f.is_empty() { Ok(()) } else { Err(f) }
     }
 
-    /// Akteur für den CCE-Umschlag (CRADiPa SD-04).
+    /// CCE envelope (CRADiPa SD-04) actor.
     pub fn als_akteur(&self) -> Akteur {
         Akteur {
             name: self.name.clone(),
@@ -94,7 +95,7 @@ impl Hersteller {
     }
 }
 
-/// Artikelgruppe mit Kalkulationsregel.
+/// Article group with calculation rule.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Gruppe {
     pub id: String,
@@ -106,21 +107,21 @@ pub struct Gruppe {
     pub rundung: Rundung,
 }
 
-/// Ein Artikel, wie er angelegt wird.
+/// An article on how it is created.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Artikel {
     pub artikelnummer: String,
     pub gtin: Option<String>,
     pub hersteller_id: String,
-    /// Herstellernummer (MPN).
+    /// Manufacturer's number (MPN).
     pub mpn: Option<String>,
     pub name: String,
     pub beschreibung: String,
     pub gruppe_id: String,
-    /// Abweichender Aufschlag; `None` = Gruppe.
+    /// the difference in the premium; `None` = group.
     pub aufschlag: Option<Bp>,
     pub produktrabatt: Bp,
-    /// Abweichender Mindestaufschlag; `None` = Gruppe.
+    /// Deviating minimum premium; `None` = group.
     pub mindestaufschlag: Option<Bp>,
     pub zoll: Betrag,
     pub paketabgabe: Betrag,
@@ -165,7 +166,7 @@ impl Artikel {
         if f.is_empty() { Ok(()) } else { Err(f) }
     }
 
-    /// Kalkulationsregel: Artikelwerte vor Gruppenwerten.
+    /// Calculation rule: Article values before group values.
     pub fn regel(&self, g: &Gruppe) -> Regel {
         Regel {
             aufschlag: self.aufschlag.unwrap_or(g.aufschlag),

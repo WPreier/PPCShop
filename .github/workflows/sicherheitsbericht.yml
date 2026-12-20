@@ -1,7 +1,8 @@
-# Sicherheitsbericht nach CRA (ci/sicherheitsbericht.sh): wöchentlich, nach jedem
-# Merge in main und von Hand. Jeder Bericht wird auf dem Zweig
+# Co-author: OpenAI Codex
+# CRA (ci/sicherheitsbericht.sh) safety report: weekly, after each merge in main and by hand. Each
+# report is sent to the branch
 # `sicherheitsberichte` abgelegt (berichte/JJJJ/JJJJ-MM-TT-<commit>.md, aktuell.md),
-# damit der Verlauf online und unveränderlich in der Git-Historie liegt.
+# so that the course is online and unchangeable in the Git history.
 name: Sicherheitsbericht
 
 on:

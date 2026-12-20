@@ -1,19 +1,8 @@
-//! Prüfung von Passkeys als Relying Party (W3C WebAuthn Level 3).
-//!
-//! Auslegung A-ADM-02 (docs/admin-api.md): eigene, schmale Prüfung auf der schon
-//! geprüften Kryptobibliothek AWS-LC statt einer großen WebAuthn-Bibliothek.
-//! Geprüft wird alles, was die Spezifikation für Registrierung (§7.1) und
-//! Anmeldung (§7.2) verlangt, mit diesen Grenzen:
-//!
-//! * Verfahren: ES256 (−7), EdDSA/Ed25519 (−8), RS256 (−257). Windows Hello
-//!   nutzt ES256 oder RS256, FIDO2-Schlüssel ES256 oder EdDSA.
-//! * Benutzerprüfung (UV) ist immer Pflicht, ebenso Anwesenheit (UP).
-//! * Die Attestierung wird gelesen und ihr Format gespeichert, aber nicht gegen
-//!   die FIDO-Metadaten (MDS3) geprüft. „Hardware-Schlüssel“ heißt hier: der
-//!   Schlüssel meldet BE = 0 (nicht synchronisierbar). Abgesichert ist das,
-//!   weil ein neuer Schlüssel selbst eine Aktion der Stufe 4 ist.
-//! * Zähler: steigt er nicht, obwohl er schon einmal > 0 war, wird abgelehnt
-//!   (geklonter Schlüssel).
+// Co-author: OpenAI Codex
+//! WebAuthn relying party verification using AWS-LC.
+//! User presence and user verification are required. The BE flag describes backup
+//! eligibility, not device provenance. Attestation chains are not verified against MDS.
+//! Non-increasing counters are rejected once a positive value has been observed.
 
 use aws_lc_rs::signature::{self, RsaPublicKeyComponents, UnparsedPublicKey};
 use serde::Deserialize;
@@ -22,7 +11,7 @@ use sha2::{Digest, Sha256};
 use crate::b64;
 use crate::cbor::{self, Wert};
 
-/// COSE-Algorithmen.
+/// COSE algorithms.
 pub const ES256: i32 = -7;
 pub const EDDSA: i32 = -8;
 pub const RS256: i32 = -257;
@@ -34,7 +23,7 @@ const FLAG_BS: u8 = 0x10;
 const FLAG_AT: u8 = 0x40;
 const FLAG_ED: u8 = 0x80;
 
-/// Was der Dienst über sich weiß.
+/// What the Service knows about itself.
 #[derive(Debug, Clone)]
 pub struct Partei {
     /// RP-ID, z. B. `admin.ppcshop.online`.
@@ -43,8 +32,7 @@ pub struct Partei {
     pub origins: Vec<String>,
 }
 
-/// Fehler bei der Prüfung. Die Texte gehen nur ins Anmeldeprotokoll; der
-/// Client bekommt eine allgemeine Ablehnung.
+/// Test error. The texts only go to the login log; the client gets a general rejection.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Abgelehnt(pub String);
 
@@ -64,12 +52,12 @@ impl From<cbor::CborFehler> for Abgelehnt {
     }
 }
 
-/// Geprüfte Authenticator-Daten.
+/// Authenticator data verified.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuthDaten {
     pub flags: u8,
     pub zaehler: u32,
-    /// Nur bei der Registrierung.
+    /// Only at registration.
     pub schluessel: Option<NeuerSchluessel>,
 }
 
@@ -79,17 +67,17 @@ impl AuthDaten {
     }
 }
 
-/// Ein bei der Registrierung gemeldeter Schlüssel.
+/// A key reported at registration.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NeuerSchluessel {
     pub aaguid: [u8; 16],
     pub credential_id: Vec<u8>,
-    /// COSE-Schlüssel, genau so wie gemeldet (wird gespeichert).
+    /// COSE key, exactly as reported (is stored).
     pub cose: Vec<u8>,
     pub alg: i32,
 }
 
-/// Liest und prüft `authenticatorData` (§6.1).
+/// Read and check `authenticatorData` (§6.1).
 pub fn auth_daten(d: &[u8], p: &Partei) -> Result<AuthDaten, Abgelehnt> {
     if d.len() < 37 {
         return nein("authenticatorData zu kurz");
@@ -157,7 +145,7 @@ struct ClientData {
     cross_origin: bool,
 }
 
-/// Prüft `clientDataJSON` (§7.1 Schritte 7 bis 10, §7.2 Schritte 11 bis 14).
+/// Checks `clientDataJSON` (Section 7.1 Steps 7 to 10, Section 7.2 Steps 11 to 14).
 pub fn client_daten(json: &[u8], typ: &str, challenge: &[u8], p: &Partei) -> Result<(), Abgelehnt> {
     let c: ClientData =
         serde_json::from_slice(json).map_err(|e| Abgelehnt(format!("clientDataJSON: {e}")))?;
@@ -183,7 +171,7 @@ fn konstant_gleich(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
-/// Öffentlicher Schlüssel aus COSE (RFC 9053).
+/// Public key from COSE (RFC 9053).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Oeffentlich {
     Es256 { punkt: Vec<u8> },
@@ -250,7 +238,7 @@ impl Oeffentlich {
         }
     }
 
-    /// Prüft eine Signatur über `nachricht`.
+    /// Checks a signature over `nachricht`.
     pub fn pruefen(&self, nachricht: &[u8], sig: &[u8]) -> bool {
         match self {
             Self::Es256 { punkt } => {
@@ -268,17 +256,17 @@ impl Oeffentlich {
     }
 }
 
-/// Ergebnis einer Registrierung.
+/// Result of a registration.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Registriert {
     pub schluessel: NeuerSchluessel,
     pub zaehler: u32,
     pub hardware: bool,
-    /// Format der Attestierung (`none`, `packed`, `tpm` …), nur vermerkt.
+    /// Attestation format (`none`, `packed`, `tpm` ...), only noted.
     pub attestierung: String,
 }
 
-/// Prüft eine Registrierung (§7.1).
+/// Checks a registration (§7.1).
 pub fn registrierung_pruefen(
     client_data_json: &[u8],
     attestation_object: &[u8],
@@ -316,13 +304,13 @@ pub fn registrierung_pruefen(
     })
 }
 
-/// Ergebnis einer Anmeldung bzw. Bestätigung.
+/// The result of a registration or a registration. Confirmation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Angemeldet {
     pub zaehler: u32,
 }
 
-/// Prüft eine Assertion (§7.2) gegen den gespeicherten Schlüssel.
+/// Checks an assertion (§7.2) against the stored key.
 pub fn assertion_pruefen(
     client_data_json: &[u8],
     authenticator_data: &[u8],
@@ -494,7 +482,7 @@ mod tests {
         assert!(Oeffentlich::aus_cose(&rsa_klein).is_err(), "RSA 1024");
         let ps256 = Wert::Tabelle(vec![(z(1), z(3)), (z(3), z(-37))]);
         assert!(Oeffentlich::aus_cose(&ps256).is_err());
-        // Signatur über falsche Nachricht
+        // Signature about wrong message
         let k = Oeffentlich::aus_cose(&es).unwrap();
         assert!(!k.pruefen(b"x", &[0x30, 0]));
     }

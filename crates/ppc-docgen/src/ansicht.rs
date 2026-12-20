@@ -1,6 +1,6 @@
-//! Aufbereitete Daten für die Typst-Vorlage. Alle Zahlen werden **hier** in
-//! Rust formatiert, damit PDF-Text und XML aus denselben Summen stammen und
-//! die Vorlage nur noch setzt (keine Rechnung in Typst).
+// Co-author: OpenAI Codex
+//! Data processed for the Typest template. All figures are **here** Formatted in Rust, so that PDF
+//! text and XML come from the same sums and the template only sets (no invoice in Typest).
 
 use jiff::civil::Date;
 use serde::Serialize;
@@ -8,12 +8,12 @@ use serde::Serialize;
 use crate::modell::{Art, Beleg, Partei, Zahlart};
 use crate::rechnen::{Summen, euro, menge_text, prozent_text};
 
-/// Datum für den Beleg: `15.01.2027`.
+/// Date of receipt: `15.01.2027`.
 pub fn datum(d: Date) -> String {
     d.strftime("%d.%m.%Y").to_string()
 }
 
-/// Einheit für den Beleg (UN/ECE Rec. 20).
+/// Unit for the document (UN/ECE Rec. 20).
 pub fn einheit(code: &str) -> &str {
     match code {
         "H87" | "C62" => "Stk.",
@@ -92,7 +92,7 @@ pub struct Ansicht {
     pub verkaeufer: Anschrift,
     pub kaeufer: Anschrift,
     pub lieferadresse: Option<Anschrift>,
-    /// Rechte Spalte im Kopf: Kundennummer, Referenz, Leistungsdatum …
+    /// Right column in mind: customer number, reference, date of performance ...
     pub kopf: Vec<Paar>,
     pub einleitung: String,
     pub mit_preisen: bool,
@@ -105,7 +105,7 @@ pub struct Ansicht {
     pub zahlungsreferenz: String,
     pub zahlungsreferenz_gruppiert: String,
     pub zahlcode: bool,
-    /// Bitte um Zahlung mit Referenz (nicht bei Lieferschein, Angebot, Gutschrift).
+    /// Request for payment with reference (not for delivery note, offer, credit).
     pub zahlhinweis: bool,
     pub posten: Vec<Posten>,
     pub hinweise: Vec<String>,
@@ -437,7 +437,7 @@ pub fn bauen(
     }
 }
 
-/// Titel im PDF: Mahnstufe 1 heißt „Zahlungserinnerung“, ab Stufe 2 „Mahnung“.
+/// Title in PDF: Mahnstage 1 means "Remembrance of payment", from stage 2 "Mahnung" (Mahnung).
 fn titel(b: &Beleg) -> &'static str {
     match (b.art, b.mahnung.as_ref().map_or(1, |m| m.stufe)) {
         (Art::Mahnung, st) if st >= 2 => "Mahnung",

@@ -1,10 +1,11 @@
-//! Siegel in der Datenbank und Belegnummern (Migration 0002).
+// Co-author: OpenAI Codex
+//! Seal in the database and document numbers (migration 0002).
 
 use postgres::GenericClient;
 use ppc_journal::merkle;
 use ppc_siegel::{Siegel, Siegelkoerper};
 
-/// Was als Nächstes zu siegeln ist.
+/// Which is next to conquer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OffenerBereich {
     pub nr: u64,
@@ -20,7 +21,7 @@ fn fest32(v: &[u8]) -> [u8; 32] {
     v.try_into().unwrap_or([0u8; 32])
 }
 
-/// Bereich seit dem letzten Siegel bis zum jüngsten Ereignis; `None`, wenn nichts offen ist.
+/// range from the last seal to the latest event; `None`If nothing is open.
 pub fn offener_bereich<C: GenericClient>(
     c: &mut C,
 ) -> Result<Option<OffenerBereich>, postgres::Error> {
@@ -66,7 +67,7 @@ pub fn offener_bereich<C: GenericClient>(
 }
 
 impl OffenerBereich {
-    /// Siegelkörper für diesen Bereich.
+    /// Seal body for this area.
     pub fn koerper(&self, erstellt: &str, schluessel: &str) -> Siegelkoerper {
         Siegelkoerper {
             art: "PPC-SIEGEL".into(),
@@ -110,7 +111,7 @@ impl From<postgres::Error> for SiegelDbFehler {
     }
 }
 
-/// Legt ein signiertes Siegel über `journal.siegel_ablegen()` ab (Rolle `ppc_ledger`).
+/// Covers a signed seal `journal.siegel_ablegen()` (Roll `ppc_ledger`).
 pub fn ablegen<C: GenericClient>(c: &mut C, s: &Siegel) -> Result<(), SiegelDbFehler> {
     let k = &s.siegel;
     let bytes = k
@@ -135,7 +136,7 @@ pub fn ablegen<C: GenericClient>(c: &mut C, s: &Siegel) -> Result<(), SiegelDbFe
     Ok(())
 }
 
-/// Alle abgelegten Siegel, nach Nummer.
+/// All seals, by number.
 pub fn alle<C: GenericClient>(c: &mut C) -> Result<Vec<Siegel>, SiegelDbFehler> {
     c.query(
         "SELECT koerper_kanon, ed25519, ml_dsa_65 FROM journal.siegel ORDER BY nr",
@@ -157,7 +158,7 @@ pub fn alle<C: GenericClient>(c: &mut C) -> Result<Vec<Siegel>, SiegelDbFehler> 
     .collect()
 }
 
-/// Nächste Belegnummer, lückenlos in der Transaktion des Aufrufers (Rolle `ppc_core`).
+/// Next document number, complete in the transaction of the caller (Role `ppc_core`).
 pub fn naechste_nummer<C: GenericClient>(
     c: &mut C,
     kreis: &str,

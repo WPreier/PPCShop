@@ -1,19 +1,18 @@
-//! Zeitstempel nach RFC 3161 für das Tagessiegel (ShopPlan Kap. 06, O-21, V-39).
+// Co-author: OpenAI Codex
+//! Time stamp according to RFC 3161 for the day seal (ShopPlan chap. 06, O-21, V-39).
 //!
-//! Der Vertrauensdiensteanbieter (qualifiziert nach eIDAS, Art. 42) bestätigt
-//! mit seiner Signatur, dass der Hash eines Siegels zu einer bestimmten Zeit
-//! vorlag. Dieses Crate
+//! The trust service provider (qualified according to eIDAS, Art. 42) confirms with its signature
+//! that the hash of a seal was present at a certain time. This Crate
 //!
-//! * baut die Anfrage (`TimeStampReq`: SHA-256, Zufalls-Nonce, Zertifikat erbeten),
-//! * holt die Antwort über HTTP(S) (`application/timestamp-query`),
-//! * prüft das Token vollständig: Status, Hash, Nonce, `contentType` und
-//!   `messageDigest` der signierten Attribute, Signatur des Signaturzertifikats,
-//!   Zweck `timeStamping`, Gültigkeit zur Zeit des Stempels und Ausstellung
-//!   durch einen der konfigurierten Vertrauensanker (z. B. die CA des
-//!   Anbieters laut EU-Vertrauensliste).
+//! * builds the request (`TimeStampReq`: SHA-256, random nonce, certificate requested),
+//! * fetches the answer via HTTP(S) (`application/timestamp-query`),
+//! * completely checks the token: status, hash, nonce, `contentType` and
+//!   `messageDigest` the signed attributes, signature of the signature certificate, purpose
+//!   `timeStamping`, Validity at the time of stamping and issuance by one of the configured anchors
+//!   of trust (e.g. The company's CA is the provider's own CA according to the EU trust list).
 //!
-//! Signaturverfahren: ECDSA P-256/P-384, RSA PKCS#1 v1.5 und RSA-PSS (SHA-256/384/512),
-//! geprüft mit AWS-LC.
+//! Signature procedure: ECDSA P-256/P-384, RSA PKCS#1 v1.5 and RSA-PSS (SHA-256/384/512), tested
+//! with AWS-LC.
 
 use aws_lc_rs::signature::{self, UnparsedPublicKey, VerificationAlgorithm};
 use cms::cert::CertificateChoices;
@@ -33,10 +32,10 @@ use x509_cert::Certificate;
 use x509_cert::ext::pkix::{ExtendedKeyUsage, SubjectKeyIdentifier};
 use x509_tsp::{MessageImprint, TimeStampReq, TimeStampResp, TspVersion, TstInfo};
 
-/// Inhaltstyp `id-ct-TSTInfo` (RFC 3161).
+/// Content Type `id-ct-TSTInfo` (RFC 3161).
 pub const ID_CT_TST_INFO: ObjectIdentifier =
     ObjectIdentifier::new_unwrap("1.2.840.113549.1.9.16.1.4");
-/// Zweck `id-kp-timeStamping` (RFC 3161 Abschnitt 2.3).
+/// Purpose `id-kp-timeStamping` (RFC 3161, section 2.3).
 #[cfg(any(test, feature = "testdienst"))]
 pub mod testdienst;
 
@@ -44,7 +43,7 @@ const ID_KP_TIME_STAMPING: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.
 const ID_CE_EXT_KEY_USAGE: ObjectIdentifier = ObjectIdentifier::new_unwrap("2.5.29.37");
 const ID_CE_SUBJECT_KEY_IDENTIFIER: ObjectIdentifier = ObjectIdentifier::new_unwrap("2.5.29.14");
 
-/// Fehler, jeweils mit Text für Protokoll und Admin.
+/// Errors, each with text for protocol and admin.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ZeitstempelFehler(pub String);
 
@@ -60,22 +59,22 @@ fn f(t: impl std::fmt::Display) -> ZeitstempelFehler {
     ZeitstempelFehler(t.to_string())
 }
 
-/// Ein geprüfter Zeitstempel.
+/// A time stamp checked.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Zeitstempel {
     /// Das Token (CMS `ContentInfo`, DER), so wie es abgelegt und veröffentlicht wird (`.tsr`-Inhalt ohne Status).
     pub token: Vec<u8>,
-    /// Zeit des Stempels (UTC, RFC 3339).
+    /// Time of stamp (UTC, RFC 3339).
     pub zeit: String,
-    /// Seriennummer des Stempels beim Anbieter (hex).
+    /// Serial number of the stamp at the supplier (hex).
     pub seriennummer: String,
-    /// Richtlinie (Policy-OID) des Anbieters.
+    /// Policy-OID of the provider.
     pub richtlinie: String,
-    /// Inhaber des Signaturzertifikats.
+    /// Signature certificate holder.
     pub tsa: String,
 }
 
-/// Baut eine Anfrage für einen SHA-256-Hash.
+/// Builds a request for a SHA-256 hash.
 pub fn anfrage(hash: &[u8; 32], nonce: &[u8; 8]) -> Result<Vec<u8>, ZeitstempelFehler> {
     let req = TimeStampReq {
         version: TspVersion::V1,
@@ -94,7 +93,7 @@ pub fn anfrage(hash: &[u8; 32], nonce: &[u8; 8]) -> Result<Vec<u8>, ZeitstempelF
     req.to_der().map_err(f)
 }
 
-/// Nonce als positive Ganzzahl (führendes Bit 0).
+/// None as a positive integer (leading bit 0).
 fn nonce_positiv(n: &[u8; 8]) -> [u8; 8] {
     let mut v = *n;
     v[0] &= 0x7f;
@@ -102,7 +101,7 @@ fn nonce_positiv(n: &[u8; 8]) -> [u8; 8] {
     v
 }
 
-/// Holt einen Zeitstempel über HTTP(S) und prüft ihn.
+/// Get a time stamp over HTTP(S) and check it.
 pub fn holen(
     agent: &ppc_netz::ureq::Agent,
     url: &str,
@@ -132,7 +131,7 @@ pub fn holen(
     antwort_pruefen(&antwort, hash, Some(&nonce), anker)
 }
 
-/// Prüft eine `TimeStampResp` (Antwort des Dienstes).
+/// Checks a `TimeStampResp` (Answer of the Service).
 pub fn antwort_pruefen(
     antwort: &[u8],
     hash: &[u8; 32],
@@ -182,8 +181,8 @@ fn tst_info(token: &[u8]) -> Result<TstInfo, ZeitstempelFehler> {
     TstInfo::from_der(&econtent(&sd)?).map_err(f)
 }
 
-/// Prüft ein abgelegtes Token gegen den Hash (ohne Nonce), z. B. in `ppc-verify`
-/// oder bei einer Betriebsprüfung Jahre später.
+/// If a token is removed from the hash (without a nonce), e.g. B. in `ppc-verify` or in the case of
+/// an audit, years later.
 pub fn token_pruefen(
     token: &[u8],
     hash: &[u8; 32],
@@ -297,7 +296,7 @@ fn digest(alg: &ObjectIdentifier, daten: &[u8]) -> Result<Vec<u8>, ZeitstempelFe
     })
 }
 
-/// Wählt das AWS-LC-Verfahren für Signatur- und Schlüsselart.
+/// Selects the AWS-LC method for signature and key type.
 fn verfahren(
     zert: &Certificate,
     sig_alg: &ObjectIdentifier,
@@ -324,14 +323,14 @@ fn verfahren(
         (SHA_256_WITH_RSA_ENCRYPTION, RSA_ENCRYPTION) => &signature::RSA_PKCS1_2048_8192_SHA256,
         (SHA_384_WITH_RSA_ENCRYPTION, RSA_ENCRYPTION) => &signature::RSA_PKCS1_2048_8192_SHA384,
         (SHA_512_WITH_RSA_ENCRYPTION, RSA_ENCRYPTION) => &signature::RSA_PKCS1_2048_8192_SHA512,
-        // In CMS steht bei RSA oft nur rsaEncryption; der Hash kommt dann aus digestAlgorithm.
+        // In CMS, RSA often only has rsaEncryption; the hash then comes from digestAlgorithm.
         (RSA_ENCRYPTION, RSA_ENCRYPTION) => match *digest_alg {
             ID_SHA_256 => &signature::RSA_PKCS1_2048_8192_SHA256,
             ID_SHA_384 => &signature::RSA_PKCS1_2048_8192_SHA384,
             ID_SHA_512 => &signature::RSA_PKCS1_2048_8192_SHA512,
             _ => return Err(f("RSA mit diesem Hash nicht unterstützt")),
         },
-        // RSA-PSS: Parameter müssen zum Hash passen; Salz = Hashlänge (RFC 4055 üblich).
+        // RSA-PSS: Parameters must fit the hash; salt = hash length (RFC 4055 usual).
         (ID_RSASSA_PSS, RSA_ENCRYPTION | ID_RSASSA_PSS) => {
             let _ = sig_param;
             match *digest_alg {
@@ -418,7 +417,7 @@ fn zertifikat_pruefen(
     Err(f("Zertifikat stammt von keinem Vertrauensanker"))
 }
 
-/// Liest Zertifikate aus PEM (Vertrauensanker in der Konfiguration).
+/// Read certificates from PEM (configuration anchor).
 pub fn anker_aus_pem(pem: &str) -> Result<Vec<Vec<u8>>, ZeitstempelFehler> {
     let mut v = Vec::new();
     let mut rest = pem;
@@ -495,9 +494,9 @@ mod tests {
         let z = antwort_pruefen(&antwort, &hash, Some(&nonce), &anker).unwrap();
         assert_eq!(z.zeit, "2027-01-04T00:00:00Z");
         assert_eq!(z.tsa, "CN=PPC Test-TSA,O=PPC Test");
-        // Das abgelegte Token allein ist später noch prüfbar.
+        // The token left alone is still verifiable later.
         assert_eq!(token_pruefen(&z.token, &hash, &anker).unwrap(), z);
-        // Anderer Hash, andere Nonce, fremder Anker, verändertes Token: abgelehnt.
+        // Other hash, other nonce, foreign anchor, changed token: rejected.
         assert!(antwort_pruefen(&antwort, &[8u8; 32], Some(&nonce), &anker).is_err());
         assert!(antwort_pruefen(&antwort, &hash, Some(&[9; 8]), &anker).is_err());
         let fremd = testdienst::TestDienst::neu().unwrap().anker().unwrap();

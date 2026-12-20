@@ -1,11 +1,11 @@
-//! Kleiner, strenger CBOR-Leser (RFC 8949) nur für WebAuthn.
+// Co-author: OpenAI Codex
+//! Small, strict CBOR reader (RFC 8949) only for WebAuthn.
 //!
-//! Gelesen werden nur die Formen, die in `attestationObject` und in COSE-Schlüsseln
-//! vorkommen: ganze Zahlen, Byte- und Textketten, Felder, Tabellen, `true`,
-//! `false`, `null`. Unbestimmte Längen, Gleitkomma und Tags werden abgelehnt.
-//! Tiefe und Länge sind begrenzt, damit fremde Eingaben keinen Speicher fressen.
+//! Only the forms that are read in the `attestationObject` and in COSE keys: integer numbers, byte
+//! and text chains, fields, tables, `true`, `false`, `null`. Indeterminate lengths, floating point
+//! and tags are rejected. Depth and length are limited so that foreign inputs do not eat memory.
 
-/// Ein CBOR-Wert.
+/// A CBOR value.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Wert {
     Zahl(i128),
@@ -18,7 +18,7 @@ pub enum Wert {
 }
 
 impl Wert {
-    /// Eintrag einer Tabelle mit ganzzahligem Schlüssel (COSE).
+    /// Entry of a table with integer key (COSE).
     pub fn feld_zahl(&self, k: i128) -> Option<&Wert> {
         match self {
             Wert::Tabelle(t) => t.iter().find(|(a, _)| *a == Wert::Zahl(k)).map(|(_, b)| b),
@@ -26,7 +26,7 @@ impl Wert {
         }
     }
 
-    /// Eintrag einer Tabelle mit Textschlüssel (`attestationObject`).
+    /// Entry of a table with text key (`attestationObject`).
     pub fn feld_text(&self, k: &str) -> Option<&Wert> {
         match self {
             Wert::Tabelle(t) => t
@@ -59,7 +59,7 @@ impl Wert {
     }
 }
 
-/// Fehler beim Lesen.
+/// Error reading.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CborFehler(pub &'static str);
 
@@ -72,14 +72,14 @@ impl std::fmt::Display for CborFehler {
 const TIEFE_MAX: usize = 8;
 const EINTRAEGE_MAX: u64 = 64;
 
-/// Liest genau einen Wert vom Anfang und gibt die Zahl der gelesenen Bytes zurück.
+/// Reads exactly one value from the beginning and returns the number of bytes read.
 pub fn lesen_anfang(daten: &[u8]) -> Result<(Wert, usize), CborFehler> {
     let mut l = Leser { d: daten, pos: 0 };
     let w = l.wert(0)?;
     Ok((w, l.pos))
 }
 
-/// Liest genau einen Wert; danach dürfen keine Bytes mehr folgen.
+/// Reads exactly one value; after that no bytes can follow.
 pub fn lesen(daten: &[u8]) -> Result<Wert, CborFehler> {
     let (w, n) = lesen_anfang(daten)?;
     if n != daten.len() {
@@ -121,7 +121,7 @@ impl Leser<'_> {
         for b in self.stueck(n)? {
             v = (v << 8) | u64::from(*b);
         }
-        // Kürzeste Form verlangen (deterministisches CBOR, CTAP2).
+        // The shortest form is required (Deterministic CBOR, CTAP2).
         let kuerzer = match n {
             1 => v < 24,
             2 => v <= 0xff,
@@ -191,7 +191,7 @@ impl Leser<'_> {
     }
 }
 
-/// Schreiber für Tests und für Testvektoren (gleiche Teilmenge, kürzeste Form).
+/// Writer for tests and test vectors (same subset, shortest form).
 pub mod schreiben {
     use super::Wert;
 
@@ -256,7 +256,7 @@ mod tests {
 
     #[test]
     fn rfc8949_beispiele() {
-        // Anhang A von RFC 8949.
+        // Annex A to RFC 8949.
         assert_eq!(lesen(&[0x00]).unwrap(), Wert::Zahl(0));
         assert_eq!(lesen(&[0x17]).unwrap(), Wert::Zahl(23));
         assert_eq!(lesen(&[0x18, 0x18]).unwrap(), Wert::Zahl(24));
@@ -283,7 +283,7 @@ mod tests {
 
     #[test]
     fn ablehnungen() {
-        // unbestimmte Länge, Gleitkomma, Tag, nicht kürzeste Form, Rest, doppelter Schlüssel
+        // indefinite length, floating point, day, not shortest shape, rest, double key
         for d in [
             &[0x5f, 0x41, 0x00, 0xff][..],
             &[0xf9, 0x3c, 0x00],
@@ -296,11 +296,11 @@ mod tests {
         ] {
             assert!(lesen(d).is_err(), "{d:02x?}");
         }
-        // zu tief
+        // Too deep
         let mut tief = vec![0x81; 20];
         tief.push(0x00);
         assert!(lesen(&tief).is_err());
-        // riesige angebliche Länge
+        // huge supposed length
         assert!(lesen(&[0x5b, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]).is_err());
     }
 
@@ -320,7 +320,7 @@ mod tests {
 
     #[test]
     fn zufaellige_eingaben_brechen_nie() {
-        // Einfacher Fuzz-Lauf ohne weitere Abhängigkeit (xorshift).
+        // Simple fuzz run without further dependence (xorshift).
         let mut x: u64 = 0x9e37_79b9_7f4a_7c15;
         for _ in 0..20_000 {
             let mut d = Vec::new();

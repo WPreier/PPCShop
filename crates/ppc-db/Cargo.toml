@@ -1,4 +1,4 @@
-# Co-Autor: OpenAI Codex
+# Co-author: OpenAI Codex
 [package]
 name = "ppc-db"
 description = "PostgreSQL für PPCShop: Migrationslauf mit Protokoll und Rückwärtsskripten, Journal-Zugriff"

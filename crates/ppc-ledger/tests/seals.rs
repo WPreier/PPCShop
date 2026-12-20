@@ -1,5 +1,5 @@
-//! Co-Autor: OpenAI Codex
-//! SEAL-01, SEAL-02. Kein Netzwerk und kein echter Schlüssel.
+//! Co-author: OpenAI Codex
+//! SEAL-01, SEAL-02. No network and no real key.
 use hmac::{Hmac, Mac};
 use ppc_ledger::seals::{Annahme, Antwort, Client, Fehler, Siegeldienst, Transport};
 use ppc_netz::ureq::http::Request;

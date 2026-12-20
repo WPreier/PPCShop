@@ -1,28 +1,26 @@
-// Co-Autor: OpenAI Codex
-//! Preislisten der Distributoren einlesen (ShopPlan Kap. 07 „Importmodule“, A-25).
+// Co-author: OpenAI Codex
+//! Read the price lists of distributors (ShopPlan, chap. 07 "Importmodule", A-25).
 //!
-//! Ein Format-Modul mit Konfiguration je Lieferant statt eines Programms je
-//! Quelle: Trennzeichen, Dezimalzeichen, Zeichensatz und welche Spalte was
-//! enthält, stehen als JSON in `einkauf.lieferant.format`. Später kommen
-//! XML, JSON und EDIFACT PRICAT als weitere Formate dazu.
+//! A format module with configuration per supplier instead of a program per source: separators,
+//! decimal characters, character set and which column what contains are available as JSON in
+//! `einkauf.lieferant.format`. Later XML, JSON and EDIFACT PRICAT are added as additional formats.
 //!
-//! Plausibilität (Kap. 07): fehlt ein Pflichtfeld, ist ein Bestand negativ,
-//! eine Händlernummer doppelt, die Währung nicht EUR oder die Datei deutlich
-//! kleiner als üblich, wird der **ganze Lauf** verworfen; der alte Stand gilt
-//! weiter. Preissprünge prüft die Schutzregel je Artikel ([`ppc_preis::schutz`]).
+//! Plausibility (Ch. 07): missing a mandatory field, a stock negative, a dealer number double, the
+//! currency not EUR or the file significantly smaller than usual, the **Whole run** The old stand
+//! is still valid. Price jumps check the protection rule per article ([`ppc_preis::schutz`]).
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use ppc_preis::Betrag;
 
-/// Größte Datei und größte Zeilenzahl (Schutz vor Speicherüberlauf).
+/// Largest file and largest number of lines (protection from memory overflow).
 pub const MAX_BYTES: usize = 64 * 1024 * 1024;
 pub const MAX_ZEILEN: usize = 200_000;
-/// Höchstens so viele Fehler werden gemeldet.
+/// At most so many errors are reported.
 pub const MAX_FEHLER: usize = 20;
-/// Lauf verwerfen, wenn er weniger als diesen Anteil (Prozent) der Zeilen des
-/// letzten übernommenen Laufs hat.
+/// Discard run if it has less than this percentage (percent) of the lines of the last taken over
+/// run.
 pub const MIN_ANTEIL_PROZENT: usize = 50;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -33,7 +31,7 @@ pub enum Kodierung {
     Windows1252,
 }
 
-/// Spaltennamen in der Kopfzeile.
+/// Column names in the header.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Spalten {
@@ -54,7 +52,7 @@ pub struct Spalten {
     pub waehrung: Option<String>,
 }
 
-/// Format einer CSV-Preisliste.
+/// Format of a CSV price list.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Format {
@@ -65,7 +63,7 @@ pub struct Format {
     #[serde(default)]
     pub kodierung: Kodierung,
     pub spalten: Spalten,
-    /// Lieferzeit, wenn die Liste keine Spalte dafür hat.
+    /// Delivery time if the list has no column for it.
     #[serde(default = "zwei")]
     pub standard_lieferzeit_tage: u32,
 }
@@ -80,7 +78,7 @@ fn zwei() -> u32 {
     2
 }
 
-/// Eine Zeile der Preisliste.
+/// One line of the price list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Zeile {
     pub haendlernummer: String,
@@ -101,7 +99,7 @@ pub struct Preisliste {
     pub hinweise: Vec<String>,
 }
 
-/// Warum ein Lauf verworfen wird.
+/// Why a run is discarded.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Verworfen {
     pub sha256: [u8; 32],
@@ -136,7 +134,7 @@ fn dekodieren(b: &[u8], k: Kodierung) -> Result<String, String> {
     }
 }
 
-/// Liest eine Preisliste. `letzte_zeilen`: Zeilen des letzten übernommenen Laufs.
+/// Read a price list. `letzte_zeilen`: Lines of the last run taken over.
 pub fn einlesen(
     daten: &[u8],
     f: &Format,
@@ -355,7 +353,7 @@ pub(crate) mod tests {
     const KOPF: &str = "Artikelnr;EAN;Herstellernr;Bezeichnung;EK;Waehrung;Lager;Lieferzeit\n";
 
     #[test]
-    // CSV-01 · Distributorprofil
+    // CSV-01 · Distributor profile
     fn vorlage() {
         assert!(
             einlesen(
@@ -416,7 +414,7 @@ pub(crate) mod tests {
         d.extend_from_slice(b"D-1;;;Geh\xe4use 80 \x80;10;EUR;1;1\n");
         let p = einlesen(&d, &f, None).unwrap();
         assert_eq!(p.zeilen[0].bezeichnung, "Gehäuse 80 €");
-        // Dieselben Bytes als UTF-8: verworfen.
+        // The same bytes as UTF-8: discarded.
         assert!(einlesen(&d, &format(), None).is_err());
     }
 }

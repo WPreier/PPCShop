@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Abnahmetest des Siegellaufs gegen die ShopTest-Simulatoren (provisorische Gegenseite):
-#   signier-sim (Signier-VM, Protokoll v1), tsa-sim (RFC 3161), worm-sim (S3 Object Lock).
+# Co-author: OpenAI Codex
+# Acceptance test of the seal run against the ShopTest simulators (provisional opposite side):
+#   signier-sim (Signier-VM, protocol v1), tsa-sim (RFC 3161), worm-sim (S3 Object Lock).
 #
-# Ablauf: frische PostgreSQL-Instanz → migrieren → buchen → siegeln über den
+# Procedure: fresh PostgreSQL instance → migrate → book → sail over the
 # entfernten Signierdienst → zeitstempeln → worm-ablegen → ppc-verify siegel;
 # dazu eine Rechnung erzeugen und mit ihren E-Rechnungen ins WORM legen (BEL-02)
 # mit dem öffentlichen Schlüssel des Simulators (zweite, unabhängige Umsetzung).
 # Danach Störungen: falsche Signatur, fremder TSA-Schlüssel, vergessene WORM-Sperre
 # müssen jeweils erkannt werden.
 #
-# SHOPTEST zeigt auf einen Klon von WPreier/ShopTest (Standard: ../shoptest).
+# SHOPTEST points to a clone of WPreier/ShopTest (default: ../shoptest).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SHOPTEST="${SHOPTEST:-$PWD/../shoptest}"
@@ -84,8 +85,8 @@ q() { psql -h "$TMP" -p "$PORT" -U postgres -d ppc_sim -tA -c "$1"; }
 [[ "$(q "SELECT count(*) FROM journal.export WHERE art = 'worm'")" == 1 ]] \
   || { q "SELECT art, ziel FROM journal.export"; echo "WORM-Ablage fehlt" >&2; exit 1; }
 
-# Belege (BEL-02): Rechnung erzeugen, PDF und E-Rechnungen in den WORM-Speicher,
-# Wiederholung legt nichts doppelt ab, Siegel deckt den Beleg-Hash.
+# Documents (BEL-02): Create invoice, PDF and e-invoices in the WORM memory, repeat does not double,
+# seal covers the receipt hash.
 "$BIN/examples/beispiele" "$TMP/belege" >/dev/null
 "$BIN/ppc-core" beleg-erzeugen "$TMP/belege/RE-2027-000001.modell.json" "$TMP/re.pdf"
 "$BIN/ppc-core" belege-archivieren
@@ -94,22 +95,22 @@ q() { psql -h "$TMP" -p "$PORT" -U postgres -d ppc_sim -tA -c "$1"; }
   || { q "SELECT * FROM beleg.archiv"; echo "Belege nicht im WORM-Speicher" >&2; exit 1; }
 [[ "$(q "SELECT encode(pdf_sha256, 'hex') FROM beleg.beleg")" == "$(sha256sum "$TMP/re.pdf" | cut -d' ' -f1)" ]]
 
-# Störung 1: Signierdienst liefert falsche Signatur → Siegel wird nicht gespeichert.
+# Error 1: Signing service returns false signature → Seal will not be saved.
 buchen 3
 steuer "http://127.0.0.1:$SIGN/steuer/stoerung" '{"art":"falsche_signatur","anzahl":1}'
 erwarte_fehler "$BIN/ppc-ledger" siegeln "$TMP/siegel"
 [[ "$(q "SELECT count(*) FROM journal.siegel")" == 1 ]]
 "$BIN/ppc-ledger" siegeln "$TMP/siegel"
-# Störung 2: TSA signiert mit fremdem Schlüssel → kein Zeitstempel.
+# Disorder 2: TSA signed with foreign key → no timestamp.
 steuer "http://127.0.0.1:$TSA/steuer/stoerung" '{"art":"fremder_schluessel","anzahl":1}'
 erwarte_fehler "$BIN/ppc-ledger" zeitstempeln "$TMP/siegel"
 [[ "$(q "SELECT count(*) FROM journal.zeitstempel")" == 1 ]]
 "$BIN/ppc-ledger" zeitstempeln "$TMP/siegel"
-# Störung 3: WORM setzt die Sperre nicht → Ablage gilt nicht.
+# Disorder 3: WORM does not set the lock → Tray does not apply.
 steuer "http://127.0.0.1:$WORM/steuer/stoerung" '{"art":"sperre_vergessen","anzahl":2}'
 erwarte_fehler "$BIN/ppc-ledger" worm-ablegen "$TMP/siegel"
 [[ "$(q "SELECT count(*) FROM journal.export WHERE art = 'worm'")" == 1 ]]
-# Alle Siegel samt dem Beleg-Hash der Rechnung (Merkle-Baum) ohne Shop prüfen.
+# Check all seals together with the receipt hash of the invoice (Merkle tree) without a shop.
 "$BIN/ppc-core" journal-export > "$TMP/journal.jsonl"
 "$BIN/ppc-verify" siegel "$TMP/siegel" "$TMP/journal.jsonl" "$TMP/journal-sim-1.oeffentlich.json"
 echo "Simulatortest Signierdienst/Zeitstempel/WORM/Belege: in Ordnung"

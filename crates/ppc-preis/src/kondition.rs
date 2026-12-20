@@ -1,21 +1,23 @@
-//! Endpreis an der Kasse (ShopPlan Kap. 07 „Rabatte und Aufschläge“, Kap. 35 SV-09).
+// Co-author: OpenAI Codex
+//! Final price at the cash register (ShopPlan, chap. 07 "Discounts and surcharges", chap. 35
+//! SV-09).
 //!
-//! Feste Reihenfolge: Staffel (Produktebene) → Kunde → Aktion → Zahlart.
+//! Fixed order: Scale (product level) → Customer → Action → Number type.
 //!
-//! * Der **höchste** Kundenrabatt gewinnt; Rabatte derselben Ebene addieren
-//!   sich nicht.
-//! * Der Mindestaufschlag gilt **vor** dem Zahlart-Rabatt.
-//! * Zahlart-Rabatt ja, Zahlart-Aufschlag nie (§ 56 Abs 3 ZaDiG 2018).
-//! * Staffeln erst ab Mengen über 10 Stück (SV-09).
-//! * Ein Streichpreis bei Aktionen nur gegen den niedrigsten Preis der
-//!   letzten 30 Tage (§ 9a PrAG), siehe [`tiefstpreis_30_tage`].
+//! * Der **highest** Customer discount wins; add discounts of the same level
+//!   Not yourself.
+//! * The minimum premium shall be: **before** the payment method discount.
+//! * Pay-type discount yes, pay-type surcharge never (§ 56 para. 3 ZaDiG 2018).
+//! * Seasons only from quantities above 10 pieces (SV-09).
+//! * A strike price for actions only against the lowest price of the
+//!   For the last 30 days (§ 9a PrAG), see [`tiefstpreis_30_tage`].
 
 use jiff::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
 
 use crate::{Betrag, Bp, Cent};
 
-/// Kleinste Menge, ab der eine Staffel gelten darf (SV-09: „über 10 Stück“).
+/// The smallest amount from which a season may be valid (SV-09: "over 10 pieces").
 pub const STAFFEL_AB_MIN: u32 = 11;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -24,11 +26,11 @@ pub struct Staffel {
     pub rabatt: Bp,
 }
 
-/// Was an der Kasse für eine Position gilt.
+/// What's the cash register for a position?
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Bedingungen {
     pub staffeln: Vec<Staffel>,
-    /// Alle passenden Kundenrabatte (Kunde, Kunde je Artikel, Kunde je Gruppe).
+    /// All matching customer discounts (customer, customer per item, customer per group).
     pub kundenrabatte: Vec<Bp>,
     pub aktion: Option<Bp>,
     pub zahlart: Option<Bp>,
@@ -40,13 +42,13 @@ pub struct Endpreis {
     pub staffel: Bp,
     pub kunde: Bp,
     pub aktion: Bp,
-    /// Netto vor dem Zahlart-Rabatt (nach Anhebung auf den Mindestpreis).
+    /// Net before the payment method discount (after raising to the minimum price).
     pub vor_zahlart_netto: Cent,
     pub mindestaufschlag_angehoben: bool,
     pub zahlart: Bp,
-    /// Netto je Einheit.
+    /// Net per unit.
     pub netto: Cent,
-    /// Brutto je Einheit, kaufmännisch auf Cent.
+    /// Gross per unit, commercial on cents.
     pub brutto: Cent,
 }
 
@@ -79,7 +81,7 @@ fn rabatt_ok(name: &'static str, b: Bp) -> Result<Bp, Fehler> {
     }
 }
 
-/// Prüft Staffeln beim Anlegen (Admin-App).
+/// Checks seasons when creating (Admin app).
 pub fn staffeln_pruefen(s: &[Staffel]) -> Result<(), Fehler> {
     for st in s {
         if st.ab_menge < STAFFEL_AB_MIN {
@@ -90,7 +92,7 @@ pub fn staffeln_pruefen(s: &[Staffel]) -> Result<(), Fehler> {
     Ok(())
 }
 
-/// Rechnet den Endpreis je Einheit.
+/// Calculates the final price per unit.
 pub fn endpreis(
     listen_netto: Cent,
     gestehung: Betrag,
@@ -137,11 +139,10 @@ pub fn endpreis(
     })
 }
 
-/// Niedrigster Preis der letzten 30 Tage vor `jetzt` (§ 9a PrAG).
+/// Lowest price of the last 30 days before `jetzt` (§ 9a PrAG).
 ///
-/// `verlauf`: (gültig ab, Brutto), beliebig sortiert. Der Preis, der zu
-/// Beginn des Zeitraums galt, zählt mit. `None`, wenn es im Zeitraum keinen
-/// Preis gab (dann ist kein Streichpreis erlaubt).
+/// `verlauf`: (valid, gross), assorted. The price applied at the beginning of the period is
+/// included. `None`, if there was no price during the period (then no penalty is allowed).
 pub fn tiefstpreis_30_tage(verlauf: &[(Timestamp, Cent)], jetzt: Timestamp) -> Option<Cent> {
     let beginn = jetzt
         .checked_sub(SignedDuration::from_hours(24 * 30))
@@ -153,9 +154,8 @@ pub fn tiefstpreis_30_tage(verlauf: &[(Timestamp, Cent)], jetzt: Timestamp) -> O
     start.into_iter().chain(im_zeitraum).min()
 }
 
-/// Darf ein Aktionspreis mit Streichpreis beworben werden? Ergebnis: der
-/// zulässige Streichpreis (30-Tage-Tiefstpreis), wenn der Aktionspreis
-/// darunter liegt.
+/// Can a promotional prize with a strike prize be advertised? Result: the allowed strike price
+/// (30-day low price) if the promotion price is lower.
 pub fn streichpreis(
     verlauf: &[(Timestamp, Cent)],
     jetzt: Timestamp,
@@ -197,7 +197,7 @@ mod tests {
         assert_eq!(e.vor_zahlart_netto, Cent(82_080));
         assert_eq!(e.netto, Cent(80_438));
         assert_eq!(e.brutto, Cent(96_526));
-        // Unter 11 Stück keine Staffel.
+        // Under 11 pieces no season.
         let e = endpreis(Cent(100_000), Betrag(5_000_000), Bp(800), UST_AT, 10, &x).unwrap();
         assert_eq!(e.staffel, Bp(0));
     }
@@ -209,7 +209,7 @@ mod tests {
             zahlart: Some(Bp(300)),
             ..b()
         };
-        // Liste 120, Gestehung 100, Mindestaufschlag 8 %: 96 → 108, dann −3 % = 104,76.
+        // List 120, production 100, minimum surcharge 8%: 96 → 108, then −3 % = 104.76.
         let e = endpreis(Cent(12_000), Betrag(1_000_000), Bp(800), UST_AT, 1, &x).unwrap();
         assert!(e.mindestaufschlag_angehoben);
         assert_eq!(e.vor_zahlart_netto, Cent(10_800));
@@ -229,7 +229,7 @@ mod tests {
             endpreis(Cent(100), Betrag(1), Bp(0), UST_AT, 20, &x),
             Err(Fehler::StaffelZuKlein(10))
         );
-        // Negativer Zahlart-„Rabatt“ wäre ein Aufschlag: verboten.
+        // Negative number type "Discount" would be an extra charge: prohibited.
         let x = Bedingungen {
             zahlart: Some(Bp(-100)),
             ..b()
@@ -247,11 +247,11 @@ mod tests {
             (t("2027-03-20T00:00:00Z"), Cent(11_990)),
         ];
         assert_eq!(tiefstpreis_30_tage(&v, jetzt), Some(Cent(9_990)));
-        // Ein älterer, noch niedrigerer Preis zählt nicht mehr.
+        // An older, even lower price no longer counts.
         let mut v2 = v.clone();
         v2.insert(0, (t("2026-12-01T00:00:00Z"), Cent(5_000)));
         assert_eq!(tiefstpreis_30_tage(&v2, jetzt), Some(Cent(9_990)));
-        // Aktion 99,90 ist nicht unter dem Tiefstpreis: kein Streichpreis.
+        // Action 99,90 is not below the lowest price: no penalty.
         assert_eq!(streichpreis(&v, jetzt, Cent(9_990)), None);
         assert_eq!(streichpreis(&v, jetzt, Cent(8_990)), Some(Cent(9_990)));
         assert_eq!(tiefstpreis_30_tage(&[], jetzt), None);
