@@ -1,10 +1,10 @@
-# ShopLab · Local operator console 0.8.12
+# ShopLab · Local operator console 0.8.13
 
 Co-author OpenAI Codex · 20 December 2026 · [Deutsch](../../docs/console.md)
 
 ## Local access
 
-On ppclmt2, sign in as root at the active Linux virtual console. The application rejects SSH, pseudo-terminals, redirected streams and background jobs. Define the following helper for the current shell.
+Sign in as an administrator locally or via SSH with a terminal. Use an interactive root shell for the examples, e.g. `sudo -i`. The console checks the Linux audit login UID, the switch to the service account, the controlling terminal, foreground group and all three standard streams. Direct service account logins, unset login UIDs, redirection and background jobs are rejected. Confirm each operation interactively. A terminal alone cannot prove human presence.
 
 ```sh
 shopctl() { runuser -u shopdeploy -- env HOME=/home/shopdeploy /home/shopdeploy/shoplab/bin/shopctl "$@"; }
@@ -72,7 +72,7 @@ shopctl delete-row customers 1
 
 ## Acceptance checks
 
-Test at a physical Linux console. SSH and redirected output must fail. Create a test account, redeem its code once, register a second key and revoke the first. Lock the account and verify that an existing session terminates. Verify identity before unlocking. Use an isolated database and simulated notification endpoints for automated tests.
+Test locally and with SSH terminal allocation. Commands without a terminal and redirected output must fail. Create a test account, redeem its code once, register a second key and revoke the first. Lock the account and verify that an existing session terminates. Verify identity before unlocking. Use an isolated database and simulated notification endpoints for automated tests.
 
 ## English system commands
 
@@ -86,3 +86,11 @@ ppc-signer generate-key <id> <purpose> <directory> | seal <key.json> <state> | s
 ppc-feed import <supplier> <file> | --version
 ppc-verify vectors <file.json> | chain <export.jsonl> | seals <directory> <export.jsonl> <key.json>...
 ```
+
+## SMTP heartbeat and helpdesk
+
+ShopLab belongs to PPC. Preserve the customer ID as the string `02`. The other mappings are `01` Malama and `03` KMB. The internal server kmbhelp is at 192.168.36.55. Use the documented HTTPS name helpdesk.kmbcloud.at. An invalid certificate or missing partner secret leaves tickets queued.
+
+The user timer `shoplab-heartbeat.timer` checks every five minutes. The service sends another message once 23 hours and 45 minutes have elapsed since SMTP last accepted a submission. Failed attempts are retried on the next run. Check `systemctl --user status shoplab-heartbeat.timer` and `journalctl --user -u shoplab-heartbeat.service` as the service user. The server and SMTP relay must be available.
+
+In the receiving mailbox, match sender shoplab@ppc.at, recipient helpdesk@ppc.at, subject `[ShopLab][PPC-02] SMTP heartbeat` and header `X-PPC-Event: smtp-heartbeat`. Alert after 24 hours without a new message. Deduplicate by Message-ID. This checks only the test mail path.

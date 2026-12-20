@@ -1,10 +1,10 @@
-# ShopLab · Serverkonsole 0.8.12
+# ShopLab · Serverkonsole 0.8.13
 
 Co-Autor OpenAI Codex · 20.12.2026
 
 ## Zugang
 
-Am Server als root auf einer aktiven Linux-Textkonsole anmelden. SSH, Pseudoterminals, umgeleitete Ein- und Ausgabe sowie Hintergrundaufträge werden abgelehnt. Auf ppclmt2 mit folgendem Aufruf arbeiten. Die Funktion gilt für diese Shell.
+Als Administrator direkt oder per SSH mit Terminal anmelden. Für die Beispiele eine interaktive Root-Shell verwenden, etwa mit `sudo -i`. Das Programm prüft die Linux-Anmeldekennung, den Wechsel zum Dienstkonto, das steuernde Terminal, die Vordergrundgruppe und alle drei Standardkanäle. Der direkte Login als Dienstkonto, fehlende Anmeldekennung, Umleitungen und Hintergrundaufträge werden abgelehnt. Jede Aktion mit Eingabe bestätigen. Ein Terminal allein beweist keine menschliche Anwesenheit.
 
 ```sh
 shopctl() { runuser -u shopdeploy -- env HOME=/home/shopdeploy /home/shopdeploy/shoplab/bin/shopctl "$@"; }
@@ -69,7 +69,7 @@ shopctl delete-row customers 1
 
 ## Abnahme vor dem Regelbetrieb
 
-Die CLI wird auf der Linux-Textkonsole getestet. Aufruf über SSH sowie Weiterleitung in Dateien müssen abgewiesen werden. Einen Testbenutzer anlegen, den Code genau einmal einlösen, einen zweiten Schlüssel hinzufügen und den ersten widerrufen. Den Zugang sperren und eine bestehende Sitzung prüfen. Erst nach Identitätsprüfung entsperren. Für die automatisierten Tests nur eine Wegwerfdatenbank und simulierte Benachrichtigungsdienste verwenden.
+Lokal und mit SSH-Terminal testen. Aufrufe ohne Terminal und Umleitungen müssen abgewiesen werden. Einen Testbenutzer anlegen, den Code genau einmal einlösen, einen zweiten Schlüssel hinzufügen und den ersten widerrufen. Den Zugang sperren und eine bestehende Sitzung prüfen. Erst nach Identitätsprüfung entsperren. Für die automatisierten Tests nur eine Wegwerfdatenbank und simulierte Benachrichtigungsdienste verwenden.
 
 ## Weitere englische Befehle
 
@@ -79,3 +79,11 @@ ppc-signer generate-key <id> <purpose> <directory> | seal <key.json> <state> | s
 ppc-feed import <supplier> <file> | --version
 ppc-verify vectors <file.json> | chain <export.jsonl> | seals <directory> <export.jsonl> <key.json>...
 ```
+
+## SMTP-Lebenszeichen und Helpdesk
+
+Das Testsystem ShopLab gehört zu PPC. Die Kundennummer ist die Zeichenkette `02`. Die weiteren Zuordnungen sind `01` Malama und `03` KMB. Der interne Server kmbhelp hat die Adresse 192.168.36.55. Für die API gilt der dokumentierte HTTPS-Name helpdesk.kmbcloud.at. Bei falschem Zertifikat oder fehlendem Partnerschlüssel bleibt das Ticket in der Warteschlange.
+
+Der Benutzertimer `shoplab-heartbeat.timer` prüft alle fünf Minuten. Nach 23 Stunden und 45 Minuten seit der letzten erfolgreichen SMTP-Übergabe sendet der Dienst erneut. Bei einem Fehler wiederholt er den Versuch beim nächsten Lauf. Kontrollieren mit `systemctl --user status shoplab-heartbeat.timer` und `journalctl --user -u shoplab-heartbeat.service` im Dienstkonto. Ein laufender Server und erreichbares SMTP sind erforderlich.
+
+Für Grok auf dem Empfängerpostfach den Absender shoplab@ppc.at, Empfänger helpdesk@ppc.at, Betreff `[ShopLab][PPC-02] SMTP heartbeat` und Kopf `X-PPC-Event: smtp-heartbeat` abgleichen. Nach 24 Stunden ohne neue Nachricht warnen. Message-ID zur Duplikaterkennung verwenden. Der Test belegt weder Ticketanlage noch Zustellung anderer Nachrichten.

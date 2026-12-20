@@ -43,7 +43,15 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
-        Some("bootstrap") if args.len() == 4 && local_console() => {
+        Some("bootstrap") if args.len() == 4 && interactive_console() => {
+            eprintln!("Type the account ID to confirm bootstrap:");
+            let mut answer = String::new();
+            if std::io::stdin().read_line(&mut answer).is_err()
+                || answer.trim() != args[2]
+                || !interactive_console()
+            {
+                return ExitCode::FAILURE;
+            }
             let r = datenbank().and_then(|mut c| {
                 dienst::einrichten(&mut c, &args[2], &args[3], SystemUhr.jetzt())
             });
@@ -106,26 +114,57 @@ fn laufen() -> Result<(), String> {
     Ok(())
 }
 
-// Co-author: OpenAI Codex. Only a foreground Linux virtual console is eligible.
-fn local_console() -> bool {
-    let Ok(active) = std::fs::read_to_string("/sys/class/tty/tty0/active") else {
+// Co-author: OpenAI Codex. The controlling terminal and foreground process group
+// come from the kernel. SSH environment variables alone cannot prove interactivity.
+#[cfg(target_os = "linux")]
+fn interactive_console() -> bool {
+    use std::io::IsTerminal;
+    use std::os::unix::fs::MetadataExt;
+    if !(std::io::stdin().is_terminal()
+        && std::io::stdout().is_terminal()
+        && std::io::stderr().is_terminal())
+    {
         return false;
-    };
-    let name = active.trim();
-    let Some(n) = name.strip_prefix("tty").and_then(|v| v.parse::<u32>().ok()) else {
-        return false;
-    };
+    }
     let Ok(stat) = std::fs::read_to_string("/proc/self/stat") else {
         return false;
     };
-    let tty = stat
-        .rsplit_once(')')
-        .and_then(|(_, s)| s.split_whitespace().nth(4))
-        .and_then(|s| s.parse::<u32>().ok());
-    (1..=63).contains(&n)
-        && tty == Some(1024 + n)
-        && (0..3).all(|fd| {
-            std::fs::read_link(format!("/proc/self/fd/{fd}"))
-                .is_ok_and(|p| p == std::path::Path::new(&format!("/dev/{name}")))
+    let Some((_, tail)) = stat.rsplit_once(')') else {
+        return false;
+    };
+    let fields: Vec<_> = tail.split_whitespace().collect();
+    let Some(dev) = fields
+        .get(4)
+        .and_then(|v| v.parse::<u64>().ok())
+        .filter(|v| *v != 0)
+    else {
+        return false;
+    };
+    let Some(login) = std::fs::read_to_string("/proc/self/loginuid")
+        .ok()
+        .and_then(|s| s.trim().parse::<u32>().ok())
+    else {
+        return false;
+    };
+    let Some(uid) = std::fs::read_to_string("/proc/self/status")
+        .ok()
+        .and_then(|s| {
+            s.lines()
+                .find(|line| line.starts_with("Uid:"))
+                .and_then(|line| line.split_whitespace().nth(2)?.parse::<u32>().ok())
         })
+    else {
+        return false;
+    };
+    login != u32::MAX
+        && (login == 0 || login != uid)
+        && fields.get(2) == fields.get(5)
+        && (0..3).all(|fd| {
+            std::fs::metadata(format!("/proc/self/fd/{fd}")).is_ok_and(|m| m.rdev() == dev)
+        })
+}
+
+#[cfg(not(target_os = "linux"))]
+fn interactive_console() -> bool {
+    false
 }

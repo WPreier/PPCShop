@@ -68,7 +68,7 @@
  'Eine Datenzeile pro Datei. Hersteller und Gruppe müssen bereits bestehen.':'One row per file. Manufacturer and group must already exist.',
  'Muster herunterladen':'Download sample','CSV-Datei':'CSV file','Interne Artikelnummer':'Internal product number',
  'Hersteller-ID':'Manufacturer ID','Gruppen-ID':'Group ID','Grund':'Reason','Vorschau prüfen':'Check preview','Als Entwurf speichern':'Save draft',
- 'Zugänge werden ausschließlich an der lokalen Serverkonsole verwaltet.':'Only the local server console can manage access.'
+ 'Zugänge verwalten Administratoren interaktiv auf dem Server, lokal oder per SSH.':'Administrators manage access interactively on the server, locally or over SSH.'
  };
  if(en){
    document.documentElement.lang='en';

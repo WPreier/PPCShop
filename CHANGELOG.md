@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.13 – 2026-12-20
+
+Co-Autor OpenAI Codex. Interaktive Administration per SSH oder vor Ort, PPC-Kunde 02 und SMTP-Lebenszeichen.
+
 ## 0.8.12 (20.12.2026) · Konsolenprüfung
 
 Co-Autor OpenAI Codex. Zusätzliche Konsolenprüfung vor Kontoänderungen, englisches Betriebshandbuch und Prüfung auf fehlende Sprachfassungen.

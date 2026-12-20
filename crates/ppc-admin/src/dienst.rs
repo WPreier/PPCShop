@@ -1898,9 +1898,10 @@ impl Dienst {
         let a = match adresse {
             // HTTP requests cannot invoke the legacy account mutation handlers.
             None => antwort(403, &json!({"fehler": "Absender unbekannt"})),
-            Some(_) if !network_route(methode, &pfad) => {
-                antwort(403, &json!({"error":"Local console only"}))
-            }
+            Some(_) if !network_route(methode, &pfad) => antwort(
+                403,
+                &json!({"error":"Interactive administrator console required"}),
+            ),
             Some(_) if zu_gross => antwort(413, &json!({"fehler": "Anfrage zu groß"})),
             Some(adresse) => self.bearbeiten(
                 c,

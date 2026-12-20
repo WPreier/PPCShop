@@ -49,10 +49,20 @@ class ConsoleTest(unittest.TestCase):
                     exchange.check(exchange.encode(header,[["=123"]*len(header)]),header)
 
     def test_no_interactive_tty(self):
-        with patch.object(shopctl.Path,"read_text",return_value="tty1"), patch.object(shopctl.os,"ttyname",return_value="/dev/pts/2",create=True), patch.object(shopctl,"query") as db:
+        with patch.object(shopctl.os,"isatty",return_value=False), patch.object(shopctl,"query") as db:
             with self.assertRaises(SystemExit):
                 shopctl.change(SimpleNamespace())
             db.assert_not_called()
+
+    def test_terminal_policy(self):
+        for device in (1025,34816):
+            self.assertTrue(shopctl.eligible_terminal([device]*3,80,80,device,0,1002))
+            self.assertTrue(shopctl.eligible_terminal([device]*3,80,80,device,1001,1002))
+            self.assertFalse(shopctl.eligible_terminal([device]*3,80,80,device,1002,1002))
+            self.assertFalse(shopctl.eligible_terminal([device]*3,80,80,device,4294967295,1002))
+            self.assertFalse(shopctl.eligible_terminal([device]*3,80,81,device,0,1002))
+            self.assertFalse(shopctl.eligible_terminal([device,0,device],80,80,device,0,1002))
+            self.assertFalse(shopctl.eligible_terminal([device]*3,80,80,1,0,1002))
 
     def test_delivery(self):
         record=json.dumps({"id":1,"account":"probe"})

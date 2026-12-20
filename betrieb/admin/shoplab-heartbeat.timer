@@ -1,0 +1,9 @@
+# Co-author: OpenAI Codex
+[Unit]
+Description=Check ShopLab heartbeat and retry failed submissions
+[Timer]
+OnCalendar=*-*-* *:00/5:00 UTC
+AccuracySec=5s
+Persistent=true
+[Install]
+WantedBy=timers.target

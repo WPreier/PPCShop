@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""PPCShop local operator console. Co-author: OpenAI Codex."""
+"""PPCShop interactive operator console. Co-author: OpenAI Codex."""
 import argparse
 import importlib.util
 import hashlib
@@ -15,19 +15,25 @@ BASE = Path.home() / "shoplab"
 DB = "shoplab"
 
 
+def eligible_terminal(fds, foreground, group, controlling, login, effective):
+    # Linux audit login UID survives an authorized switch to the service account.
+    if login < 0 or login >= 4294967295 or (login == effective and login != 0):
+        return False
+    return (len(fds)==3 and controlling>0 and all(dev==controlling for dev in fds)
+            and foreground==group and group>0)
+
+
 def require_console():
-    # Reject redirected input/output, ssh, pseudo terminals and background jobs.
     try:
-        active = Path("/sys/class/tty/tty0/active").read_text().strip()
-        if (re.fullmatch(r"tty[1-9][0-9]?", active)
-                and all(os.ttyname(i) == "/dev/" + active for i in range(3))
-                and os.tcgetpgrp(0) == os.getpgrp()
-                and int(Path("/proc/self/stat").read_text().rsplit(")", 1)[1].split()[4])
-                == os.stat("/dev/" + active).st_rdev):
-            return
-    except (OSError, ValueError, IndexError):
+        if all(os.isatty(i) for i in range(3)):
+            stat=Path("/proc/self/stat").read_text().rsplit(")",1)[1].split()
+            login=int(Path("/proc/self/loginuid").read_text())
+            if eligible_terminal([os.fstat(i).st_rdev for i in range(3)],os.tcgetpgrp(0),
+                                 os.getpgrp(),int(stat[4]),login,os.geteuid()):
+                return login
+    except (OSError,ValueError,IndexError,AttributeError):
         pass
-    raise SystemExit("Local foreground Linux console required. No SSH or pipes.")
+    raise SystemExit("Authorized administrator and interactive foreground terminal required (local or SSH).")
 
 
 def pg(tool, *args, data=None, timeout=30):
@@ -59,7 +65,7 @@ REPORTS = {
 
 
 def change(a):
-    require_console()
+    operator=require_console()
     uid = literal(a.account)
     op = a.command
     if not re.fullmatch(r"[a-z][a-z0-9._-]{1,39}", a.account):
@@ -100,7 +106,7 @@ def change(a):
         sql.append(f"UPDATE admin.sitzung SET beendet_am=now(),beendet_grund='sperre' WHERE konto_id={uid} AND beendet_am IS NULL")
         for table in ("einrichtung","challenge"):
             sql.append(f"UPDATE admin.{table} SET verbraucht_am=now() WHERE konto_id={uid} AND verbraucht_am IS NULL")
-    sql += [f"INSERT INTO admin.console_event(account,action,reason) VALUES({uid},{literal(op)},{literal(a.reason)})", "COMMIT"]
+    sql += [f"INSERT INTO admin.console_event(account,action,reason) VALUES({uid},{literal(op+' uid='+str(operator))},{literal(a.reason)})", "COMMIT"]
     if input(f"Confirm {op} by typing the account ID: ") != a.account:
         raise SystemExit("Cancelled")
     query(";\n".join(sql))
@@ -174,6 +180,9 @@ def main():
     module.loader.exec_module(tools)
     tools.configure(cmds,BASE,pg)
     args=parser.parse_args()
+    require_console()
+    if input(f"Press Enter to run {args.command}, or type anything to cancel: "):
+        raise SystemExit("Cancelled")
     require_console()
     try:
         args.handler(args)

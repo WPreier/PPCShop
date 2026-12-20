@@ -2,6 +2,10 @@
 
 # Amendments
 
+## 0.8.13 – 2026-12-20
+
+Co-author OpenAI Codex. Interactive administration over SSH or local terminals, PPC customer 02 and SMTP heartbeat.
+
 ## 0.8.12 (20.12.2026) · Local console checks
 
 Co-author OpenAI Codex. Recheck the terminal before modifying accounts. Add lockout regression tests, an English operator guide and documentation parity checks.

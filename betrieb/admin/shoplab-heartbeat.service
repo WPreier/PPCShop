@@ -1,0 +1,9 @@
+# Co-author: OpenAI Codex
+[Unit]
+Description=PPC ShopLab SMTP heartbeat for PPC 02
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I %h/shoplab/bin/heartbeat.py
+UMask=0077
+NoNewPrivileges=yes
+TimeoutStartSec=40
