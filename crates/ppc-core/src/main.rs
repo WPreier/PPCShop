@@ -35,6 +35,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         "migrieren"
+        | "probe-mail"
         | "probe-jobs"
         | "zuruecknehmen"
         | "journal-export"
@@ -46,7 +47,7 @@ fn main() -> ExitCode {
         | "belege-archivieren" => mit_datenbank(&befehl),
         _ => {
             eprintln!(
-                "Usage: ppc-core probe-jobs | migrate | rollback | export-journal | calculate-prices <supplier> | price-deadlines | expire-reservations | open-items | create-document <document.json> [<pdf>] | archive-documents | task-types | --version"
+                "Usage: ppc-core probe-mail | probe-jobs | migrate | rollback | export-journal | calculate-prices <supplier> | price-deadlines | expire-reservations | open-items | create-document <document.json> [<pdf>] | archive-documents | task-types | --version"
             );
             ExitCode::from(2)
         }
@@ -65,6 +66,36 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
             return ExitCode::from(1);
         }
     };
+    if befehl == "probe-mail" {
+        use ppc_db::outbox;
+        for kind in ["confirmation", "invoice", "correction", "withdrawal"] {
+            let job = match outbox::claim(&mut c, &format!("lab.mail.{kind}")) {
+                Ok(Some(job)) => job,
+                Ok(None) => continue,
+                Err(_) => return ExitCode::FAILURE,
+            };
+            let receipt = run_mail_probe(&job, kind).unwrap_or_default();
+            let fields = [
+                "message_id",
+                "state",
+                "mail_sha256",
+                "request_sha256",
+                "attachment_sha256",
+            ]
+            .map(|k| receipt[k].as_str().unwrap_or_default());
+            if fields.contains(&"") {
+                let _ = outbox::finish(&mut c, &job, outbox::Outcome::Unknown);
+                eprintln!("Discard probe requires reconciliation");
+                return ExitCode::FAILURE;
+            }
+            return if matches!(outbox::record_mail_probe(&mut c, &job, fields), Ok(true)) {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            };
+        }
+        return ExitCode::SUCCESS;
+    }
     if befehl == "probe-jobs" {
         for _ in 0..50 {
             match ppc_db::outbox::probe_once(&mut c) {
@@ -250,4 +281,25 @@ fn belege(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
             ExitCode::from(1)
         }
     }
+}
+
+fn run_mail_probe(job: &ppc_db::outbox::Claim, kind: &str) -> Option<serde_json::Value> {
+    let script = std::env::current_exe()
+        .ok()?
+        .parent()?
+        .join("mail_probe.py");
+    let result = std::process::Command::new("/usr/bin/python3")
+        .env_clear()
+        .env("HOME", std::env::var_os("HOME")?)
+        .arg("-I")
+        .arg(script)
+        .arg(job.id.to_string())
+        .arg(kind)
+        .arg(job.revision.to_string())
+        .output()
+        .ok()?;
+    if !result.status.success() {
+        return None;
+    }
+    serde_json::from_slice(&result.stdout).ok()
 }

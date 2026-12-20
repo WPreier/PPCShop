@@ -1,12 +1,13 @@
 # Co-author: OpenAI Codex. ShopLab only, no outbound delivery.
 [Unit]
-Description=PPCShop local queue receiver (AP-11)
+Description=PPCShop local queue receiver (AP-11, AP-12)
 After=shoplab-admin.service
 
 [Service]
 Type=oneshot
 EnvironmentFile=%h/shoplab/secrets/admin.env
-ExecStart=%h/shoplab/bin/core-0814 probe-jobs
+ExecStart=%h/shoplab/bin/core-0815 probe-jobs
+ExecStart=%h/shoplab/bin/core-0815 probe-mail
 TimeoutStartSec=45
 NoNewPrivileges=yes
 UMask=0077

@@ -2,6 +2,10 @@
 
 # Amendments
 
+## 0.8.15 – 2026-12-21
+
+Co-author OpenAI Codex. AP-12 · M-Con discard test · M-Con HMAC v2 · HTTP 202/200 · SHA-256.
+
 ## 0.8.14 – 2026-12-21
 
 Co-author OpenAI Codex. AP-11 transactional outbox, lease recovery, local receiver, admin filters and audited releases.

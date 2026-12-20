@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.15 – 2026-12-21
+
+Co-author OpenAI Codex. AP-12 · Mailtest ohne Zustellung · M-Con HMAC v2 · HTTP 202/200 · SHA-256.
+
 ## 0.8.14 – 2026-12-21
 
 Co-Autor OpenAI Codex. AP-11 mit transaktionaler Warteschlange, Wiederanlauf, lokalem Testempfänger, Statusfiltern und protokollierter Wiederfreigabe.

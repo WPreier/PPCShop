@@ -515,7 +515,7 @@ impl Dienst {
                     return Err(f(400, "Invalid state"));
                 }
                 let rows=tx.query("SELECT id,purpose,revision,state,attempts,generation,error_code,
-                created_at,next_at,lease_until,expires_at,completed_at,event_id FROM outbox.job
+                created_at,next_at,lease_until,expires_at,completed_at,event_id, (SELECT row_to_json(m)::text FROM outbox.mail_probe m WHERE m.job_id=outbox.job.id) FROM outbox.job
                 WHERE ($1='all' OR state=$1)
                 ORDER BY (state IN ('failed','uncertain','expired')) DESC, (state='done'),created_at DESC,id LIMIT 101",&[&filter]).map_err(db)?;
                 let jobs:Vec<Value>=rows.iter().take(100).map(|r|json!({
@@ -524,12 +524,41 @@ impl Dienst {
                  "error":r.get::<_,Option<String>>(6),"created":r.get::<_,Timestamp>(7).to_string(),
                  "next":r.get::<_,Timestamp>(8).to_string(),"lease":r.get::<_,Option<Timestamp>>(9).map(|v|v.to_string()),
                  "expires":r.get::<_,Timestamp>(10).to_string(),"completed":r.get::<_,Option<Timestamp>>(11).map(|v|v.to_string()),
-                 "event":r.get::<_,Uuid>(12)
+                 "event":r.get::<_,Uuid>(12),"receipt":r.get::<_,Option<String>>(13).and_then(|v|serde_json::from_str::<Value>(&v).ok())
                 })).collect();
                 Ok((
                     200,
                     json!({"jobs":jobs,"more":rows.len()>100,"probes":lab_probes()}),
                 ))
+            }
+            ("POST", ["v1", "jobs", "mail-probe"]) if lab_probes() => {
+                let b = self.stufe(tx, &wer, Stufe::Aendern, a, jetzt)?;
+                #[derive(Deserialize)]
+                #[serde(deny_unknown_fields)]
+                struct Probe {
+                    kind: String,
+                }
+                let probe: Probe = koerper(a.koerper)?;
+                if !matches!(
+                    probe.kind.as_str(),
+                    "confirmation" | "invoice" | "correction" | "withdrawal"
+                ) {
+                    return Err(f(400, "Invalid template"));
+                }
+                let purpose = format!("lab.mail.{}", probe.kind);
+                let event = self.buchen(
+                    tx,
+                    &wer,
+                    Stufe::Aendern,
+                    "admin.job_probe",
+                    "ShopLab M-Con discard",
+                    b,
+                    None,
+                    json!({"purpose":purpose}),
+                    jetzt,
+                )?;
+                let id = ppc_db::outbox::enqueue(tx, event, &purpose, 1).map_err(db)?;
+                Ok((201, json!({"id":id})))
             }
             ("POST", ["v1", "jobs", "probe"]) if lab_probes() => {
                 let b = self.stufe(tx, &wer, Stufe::Aendern, a, jetzt)?;
@@ -2168,6 +2197,7 @@ fn network_route(method: &str, path: &str) -> bool {
                 | "/v1/passkey/registrierung/abschluss"
                 | "/v1/artikel/entwurf"
                 | "/v1/jobs/retry"
+                | "/v1/jobs/mail-probe"
                 | "/v1/jobs/probe"
         )
     )

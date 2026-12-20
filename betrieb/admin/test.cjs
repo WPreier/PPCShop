@@ -92,6 +92,23 @@ const path=require('node:path');
    await retry.locator('button').click();
    await refreshUntil('Erledigt');
    assert.match(await retry.innerText(),/Freigaben 1/);
+   const mail=endpoint.replace('artikel','jobs/mail-probe');
+   for(const body of [{kind:'paper'},{kind:'invoice',to:'other@example.invalid'}]){
+     assert.equal((await fetch(mail,{headers,method:'POST',body:JSON.stringify(body)})).status,400);
+   }
+   for(const kind of ['invoice','confirmation','correction','withdrawal']){
+     await p.selectOption('#mailKind',kind);
+     await p.click('#mailProbe');
+     await p.waitForSelector('#refreshJobs:enabled');
+   }
+   for(let i=0;i<100&&await p.getByText('Test ohne Zustellung · sent').count()<4;i++){
+     await p.waitForTimeout(950);
+     await p.click('#refreshJobs');
+     await p.waitForSelector('#refreshJobs:enabled');
+   }
+   const cards=p.locator('#jobsList article').filter({hasText:'M-Con'});
+   assert.equal(await p.getByText('Test ohne Zustellung · sent').count(),4, (await cards.allInnerTexts()).join(' '));
+   assert.equal(new Set(await p.getByText(/^Mail SHA-256 [a-f0-9]{64}$/).allTextContents()).size,4);
  }
  await p.click('#people');
  await p.getByText(/Shoplab ·/).waitFor();

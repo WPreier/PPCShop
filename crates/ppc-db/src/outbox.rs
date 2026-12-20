@@ -131,3 +131,18 @@ fn receive_probe(c: &mut Client, purpose: &str) -> Result<bool, Error> {
     finish(c, &job, Outcome::Accepted)?;
     Ok(true)
 }
+
+/// Store the verified receipt and close its live lease in one transaction.
+pub fn record_mail_probe(c: &mut Client, job: &Claim, fields: [&str; 5]) -> Result<bool, Error> {
+    let [mid, state, mail, request, attachment] = fields;
+    let mut tx = c.transaction()?;
+    if tx.execute("UPDATE outbox.job SET state=CASE WHEN $3 THEN 'done' ELSE 'uncertain' END,
+ completed_at=CASE WHEN $3 THEN clock_timestamp() END, error_code=CASE WHEN NOT $3 THEN 'unknown' END,
+ lease=NULL,lease_until=NULL WHERE id=$1 AND lease=$2 AND state='running'
+ AND purpose LIKE 'lab.mail.%' AND lease_until>clock_timestamp()",
+ &[&job.id,&job.lease,&matches!(state,"received"|"sent")])?!=1{return Ok(false)}
+    tx.execute("INSERT INTO outbox.mail_probe(job_id,message_id,state,mail_sha256,request_sha256,attachment_sha256)
+ VALUES($1,$2,$3,$4,$5,$6)",&[&job.id,&mid,&state,&mail,&request,&attachment])?;
+    tx.commit()?;
+    Ok(true)
+}

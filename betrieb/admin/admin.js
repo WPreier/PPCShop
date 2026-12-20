@@ -56,11 +56,15 @@
      const me=await api('ich');canRetry=me.hoechste_stufe>=2;el('jobs').hidden=true;
      el('users').hidden=true;el('products').hidden=false;
      el('status').textContent=me.name+t(' · Stufe ',' · Level ')+me.hoechste_stufe;
+     if(new URLSearchParams(location.search).get('view')==='queue'){el('products').hidden=true;el('jobs').hidden=false;await jobs();}
    });
  };
  const en=new URLSearchParams(location.search).get('lang')==='en';
  const t=(de,english)=>en?english:de;
+ const templates={confirmation:t('Bestellbestätigung','Order confirmation'),invoice:t('Rechnung','Invoice'),correction:t('Korrektur','Correction'),withdrawal:t('Rücktritt','Withdrawal')};
+ for(const [key,name] of Object.entries(templates))el('mailKind').add(new Option(name,key));
  const labels={
+ 'M-Con · Testvorlage':'M-Con · Test template','Mailtest ohne Zustellung':'Test mail without delivery',
  'Testauftrag mit Fehler starten':'Create a failing test job','Warteschlange':'Queue','Hintergrundaufträge':'Background jobs','Aktualisieren':'Refresh',
  'Offene Punkte zuerst. Unklare Zustellungen müssen vor einer Wiederholung abgeglichen werden.':'Open items first. Reconcile uncertain deliveries before retrying.',
  'PPC · INTERN':'PPC · INTERNAL','Kontokennung':'Account ID','Mit Passkey anmelden':'Sign in with a passkey',
@@ -109,14 +113,14 @@
  async function jobs(){
    const list=el('jobsList');
    list.replaceChildren();
-   el('jobProbe').hidden=true;
+   el('mailPanel').hidden=el('jobProbe').hidden=true;
    const data=await api('jobs?state='+el('jobState').value);
-   el('jobProbe').hidden=!canRetry||!data.probes;
+   el('mailPanel').hidden=el('jobProbe').hidden=!canRetry||!data.probes;
    el('status').textContent=data.jobs.length===1?t('1 Auftrag','1 job'):data.jobs.length+(data.more?'+':'')+t(' Aufträge',' jobs');
    if(!data.jobs.length)add(list,'p',t('Keine passenden Aufträge.','No matching jobs.'));
    for(const j of data.jobs){
      const card=add(list,'article','');
-     const purpose=j.purpose==='lab.retry_probe'?t('Wiederfreigabe · lokaler Test','Retry · local test'):j.purpose==='catalog.draft_probe'?t('Artikelentwurf · lokaler Test','Product draft · local test'):j.purpose;
+     const purpose=j.purpose.startsWith('lab.mail.')?'M-Con · '+templates[j.purpose.slice(9)]+' · discard':j.purpose==='lab.retry_probe'?t('Wiederfreigabe · lokaler Test','Retry · local test'):j.purpose==='catalog.draft_probe'?t('Artikelentwurf · lokaler Test','Product draft · local test'):j.purpose;
      add(card,'b',purpose+' · '+states[j.state]);
      add(card,'p',t('Versuche ','Attempts ')+j.attempts+'/5 · '+t('Freigaben ','Releases ')+j.generation);
      if(j.error)add(card,'p',errors[j.error]||j.error);
@@ -128,6 +132,13 @@
      add(details,'p','ID '+j.id+' · Revision '+j.revision);
      add(details,'p',t('Journalereignis ','Journal event ')+j.event);
      add(details,'p',t('Erstellt ','Created ')+date(j.created)+' · '+t('Frist ','Deadline ')+date(j.expires));
+     if(j.receipt){
+       const r=j.receipt;
+       add(card,'p',t('Test ohne Zustellung','Test without delivery')+' · '+r.state);
+       add(details,'p','M-Con ID '+r.message_id);
+       for(const [name,value] of [['Mail',r.mail_sha256],[t('Anhang','Attachment'),r.attachment_sha256],['JSON',r.request_sha256]])
+         add(details,'p',name+' SHA-256 '+value);
+     }
      if(j.state==='failed'&&canRetry){
        const form=add(card,'form','');
        const label=add(form,'label',t('Grund der erneuten Freigabe','Reason for release'));
@@ -148,6 +159,14 @@
    el('users').hidden=true;el('products').hidden=true;el('jobs').hidden=false;
    await jobs();
  });
+ el('mailProbe').onclick=()=>{
+   if(!confirm(t('Test nur an M-Con discard übergeben?','Submit test to M-Con discard only?')))return;
+   run(async()=>{
+     await api('jobs/mail-probe',{kind:el('mailKind').value});
+     el('jobState').value='all';
+     await jobs();
+   });
+ };
  el('jobProbe').onclick=()=>{
    if(!confirm(t('Lokalen Test mit beabsichtigtem Fehler anlegen?','Create a local test with an intentional failure?')))return;
    run(async()=>{

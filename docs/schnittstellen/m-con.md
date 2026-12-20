@@ -1,6 +1,6 @@
 # IF-11 · Übergabe von PPCShop an M-Con
 
-Co-Autor: OpenAI Codex · 16.12.2026 · AP-12, vor Phase 1 · Vertrag zur Umsetzung, noch kein Versandclient
+Co-Autor: OpenAI Codex · 21.12.2026 · [AP-12 Mailtest](../ap12.md) · Produktivanbindung offen
 
 Maßgeblich für die Gegenseite sind [M-Con 0.2.8](https://github.com/WPreier/M-Con/blob/66e6e14/docs/API.md) und die [Client-Konfiguration](https://github.com/WPreier/M-Con/blob/66e6e14/internal/config/config.go). Basisadresse, Rückmelde-URL, erlaubte Absender, Zeitfenster und Schlüsselkennung in der jeweiligen Umgebung hinterlegen. M-Con-Adminzugriff ist für PPCShop nicht erforderlich.
 
