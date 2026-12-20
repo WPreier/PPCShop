@@ -2,7 +2,7 @@
 
 Co-Autor: OpenAI Codex
 
-Debian 13, Benutzer shopdeploy, Verzeichnis ~/shoplab. Bestehende Dienste BMDHelp und Ollama bleiben getrennt. Nur für Testdaten. HTTPS auf der LAN-Adresse. Öffentliche Weiterleitung noch unbestätigt. Keine produktiven Bestellungen.
+Debian 13, Benutzer shopdeploy, Verzeichnis ~/shoplab. Bestehende Dienste BMDHelp und Ollama bleiben getrennt. Nur für Testdaten. HTTPS auf der LAN-Adresse. Weiterleitung vom Arbeitsplatz über die öffentliche IP geprüft. Keine produktiven Bestellungen.
 
 | Dienst | Stand | Interne Funktion |
 |---|---|---|
@@ -33,4 +33,10 @@ Der lokale Dump backup/shoplab-20261218.dump wurde in die separate Datenbank sho
 
 SeDat lädt fullchain.pem und privkey.pem aus ~/shoplab/secrets/tls/le-20261220/ mit Modus 0600. Keine Schlüssel in Git oder Drive. Der Webhook ist aufgeschoben. Vor dem 20.03.2027 manuell erneuern. Der tägliche shoplab-tls-check.timer prüft die Testseite und mindestens 30 Tage Restlaufzeit. Fehler stehen im Benutzerjournal, kein externer Alarm. Keine absichtlich falschen Host-Anfragen im Timer, da SeDat die Prüfadresse sperrt.
 
-Routerziel für öffentliches TCP 443 ist 192.168.191.130 Port 18443. Quelladressen erhalten. Bei internem Split-DNS den hohen Port verwenden, bis eine lokale Weiterleitung besteht. Keine Weiterleitung zu Seda, M-Con oder Admin. Derzeit nur statische Testseite. Besucherdienst, AP-11/12-Versand, echte Siegel, Replikation und externe Wiederherstellung bleiben offen.
+Routerziel für öffentliches TCP 443 ist 192.168.191.130 Port 18443. Quelladressen erhalten. Bei internem Split-DNS den hohen Port verwenden, bis eine lokale Weiterleitung besteht. Keine Weiterleitung zu Seda, M-Con oder Admin. Statische Simulation mit sechs Musterartikeln. Besucherdienst, AP-11/12-Versand, echte Siegel, Replikation und externe Wiederherstellung bleiben offen.
+
+## Shoplab-Testkatalog
+
+Co-Autor: OpenAI Codex. Aus betrieb/shoplab ausschließlich index.html und lab.js nach ~/shoplab/www übernehmen. Vorherigen Stand sichern und shoplab-seda neu starten. Ohne Anmeldedaten, dauerhafte Speicherung oder Übertragung von Bestellungen. Der Warenkorb lebt im Arbeitsspeicher der Seite. Testpreise und Steuerberechnung dienen nur der Vorschau.
+
+Browserprobe mit installiertem Edge und playwright-core im Node-Suchpfad über `node betrieb/shoplab-test.cjs https://shoplab.ppc.at/`. Für diese URL verwendet der Test die öffentliche IP direkt, mit normaler TLS-Prüfung. Getrennt im LAN über Port 18443 testen. Beide Wege am Arbeitsplatz mit 390 und 1366 Pixel Breite geprüft. Kein unabhängiger Test aus einem Fremdnetz.
