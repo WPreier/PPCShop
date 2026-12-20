@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.9 (20.12.2026) · Interne Administration
+
+Co-Autor: OpenAI Codex. Passkey-Registrierung und Anmeldung, Artikelliste und einzelne CSV-Entwürfe mit Vorschau. Die Admin-Oberfläche bleibt vom öffentlichen Shop getrennt.
+
 ## 0.8.8 (20.12.2026) · Shoplab
 
 Co-Autor: OpenAI Codex. Statischer Testkatalog, Warenkorb, Rechnungsvorschau, mobile und Desktop-Browserprobe, TLS-Betrieb und M-Con-Test mit Signaturversion 2. Keine echte Bestellung. Siehe [Betrieb](docs/shoplab.md).
