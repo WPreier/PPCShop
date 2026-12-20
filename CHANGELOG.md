@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.8 (20.12.2026) · Shoplab
+
+Co-Autor: OpenAI Codex. Statischer Testkatalog, Warenkorb, Rechnungsvorschau, mobile und Desktop-Browserprobe, TLS-Betrieb und M-Con-Test mit Signaturversion 2. Keine echte Bestellung. Siehe [Betrieb](docs/shoplab.md).
+
 ## 0.8.7 (17.12.2026) · PPC-Seals
 
 Co-Autor: OpenAI Codex. Interne Schnittstelle SD-10 und isolierter Vertragstest. Kein Echtversand. Mumo bei Verfügbarkeit und zulässigem EU-Einsatz möglich.
