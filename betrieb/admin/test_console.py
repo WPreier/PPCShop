@@ -13,6 +13,7 @@ import tempfile
 import unittest
 import exchange
 import alerts
+import shopctl
 
 
 class ConsoleTest(unittest.TestCase):
@@ -46,6 +47,12 @@ class ConsoleTest(unittest.TestCase):
                 run("delete-row",path.name,row=1)
                 with self.assertRaises(ValueError):
                     exchange.check(exchange.encode(header,[["=123"]*len(header)]),header)
+
+    def test_no_interactive_tty(self):
+        with patch.object(shopctl.Path,"read_text",return_value="tty1"), patch.object(shopctl.os,"ttyname",return_value="/dev/pts/2",create=True), patch.object(shopctl,"query") as db:
+            with self.assertRaises(SystemExit):
+                shopctl.change(SimpleNamespace())
+            db.assert_not_called()
 
     def test_delivery(self):
         record=json.dumps({"id":1,"account":"probe"})

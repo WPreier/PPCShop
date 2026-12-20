@@ -1,12 +1,10 @@
-> English machine translation for review · Co-author OpenAI Codex · [German source](../../docs/console.md)
+# ShopLab · Local operator console 0.8.12
 
-# ShopLab · Server console 0.8.11
+Co-author OpenAI Codex · 20 December 2026 · [Deutsch](../../docs/console.md)
 
-Co-author OpenAI Codex · 20.12.2026
+## Local access
 
-## Access
-
-Log on to the server as root on an active Linux text console. SSH, pseudoterminals, redirected input and output as well as background jobs are rejected. Work on ppclmt2 with the following call. The function applies to this shell.
+On ppclmt2, sign in as root at the active Linux virtual console. The application rejects SSH, pseudo-terminals, redirected streams and background jobs. Define the following helper for the current shell.
 
 ```sh
 shopctl() { runuser -u shopdeploy -- env HOME=/home/shopdeploy /home/shopdeploy/shoplab/bin/shopctl "$@"; }
@@ -16,9 +14,11 @@ shopctl keys
 shopctl issue wolfgang --device-bound --reason "Idem Key"
 ```
 
-Enter the identification number as confirmation. Use the uniquely displayed code within 15 minutes in the internal administration under "Set up passkey". The browser binds exactly one key. For iCloud the option `--device-bound` omitting. If a new code is used, the old one will be invalidated for this account. The verification of the backup flag alone does not prove any hardware origin.
+Check the account ID and type it again to confirm. Within 15 minutes, open the internal administration page and select **Set up a passkey**. Enter the single-use code and a key label. The browser binds one credential to the account that the operator selected. A new code invalidates any earlier code for that account. Omit `--device-bound` for iCloud. The backup eligibility flag alone does not establish hardware provenance.
 
-## Accounts
+## Account lifecycle
+
+Use disposable accounts for acceptance tests. The following commands illustrate separate operations.
 
 ```sh
 shopctl create anna --name "Anna Beispiel" --level 1 --reason "New colleague"
@@ -30,30 +30,31 @@ shopctl reset anna --reason "Replace all keys"
 shopctl delete anna --reason "Offboarding"
 ```
 
-Just examples. Do not change real accounts for test purposes. `create` I'm gonna write a code. `revoke` requires the complete fingerprint from `keys`. `reset` Recalls all passkeys, then if necessary `issue`. There is no separate TOTP procedure yet. `delete` permanently lock and replace the display name. The identification, revocation and test track are retained. Changes except code output terminate sessions and discard open codes and challenges. No last access will be restored automatically.
+- `create` also issues a registration code. Assign the lowest level the person needs.
+- `revoke` requires the full fingerprint from `keys`. It affects one passkey.
+- `reset` revokes all passkeys. Use `issue` to enroll a replacement. There is no separate TOTP factor.
+- `delete` permanently disables the account and replaces its display name. The identifier and audit history remain.
+- Changes to existing accounts other than code issuance end current sessions and invalidate pending codes and challenges. The application does not automatically restore the last account.
 
-## Monitoring
+## Monitoring and response
 
-`access`, `failures`, `sessions`, `activity`, `errors`, `alerts` show login events, rejections, sessions, console actions, service warnings and escalations. The source address can be the internal proxy. Rejections are evidence of a burglary.
+Run `access`, `failures`, `sessions`, `activity`, `errors` and `alerts` to inspect sign-ins, rejections, session history, console changes, service warnings and escalations. The address may identify the internal proxy. Failed sign-ins alone do not prove an intrusion.
 
-Three consecutive mistrials lock ten minutes. Success only resets the wrong attempts. The tenth barrier remains. Manual unlock resets both counters. The table admin.alert holds two independent dispatches. The shoplab-alerts timer runs minutely. Internal SMTP over 192.168.191.215 port 25 to helpdesk@ppc.at is unencrypted. No secrets in the text. For the ticket API, the protected file ~/shoplab/secrets/ticket.env requires the variables SHOPLAB_TICKET_HOST (HTTPS hostname), SHOPLAB_TICKET_CUSTOMER and SHOPLAB_TICKET_SECRET. Without this information, the ticket remains open. The shipping mark means acceptance by the service, no confirmation of delivery.
+Three consecutive failed attempts attributed to an account trigger a ten-minute lock. A successful sign-in clears the failure count but preserves the number of lock cycles. The tenth lock requires manual intervention. Verify identity before using `unlock`, which clears both counters.
 
-## Operation and limits
+The shoplab-alerts timer runs every minute. Mail and ticket acceptance are tracked separately in admin.alert. SMTP to 192.168.191.215 port 25 is unencrypted. Use helpdesk@ppc.at and never include secrets. Set SHOPLAB_TICKET_HOST (HTTPS host), SHOPLAB_TICKET_CUSTOMER and SHOPLAB_TICKET_SECRET in the protected file ~/shoplab/secrets/ticket.env. Until configured, tickets stay pending. SMTP acceptance does not prove delivery.
 
-`database` shows databases and sizes. `create-db lab_test` creates an empty test database. `backup` creates a compressed dump with content check. This does not replace a re-test. `optimize` Execute VACUUM ANALYZE. `certificates` displays certificate data, `files` the published files. No free SQL commands. The console needs the local Podman context of the operator. A system administrator with access to podman or database secrets can bypass the application. For stronger separation, deployment, database ownership and console account must be separated.
+## Database operations
 
-English commands for ppc-core from 0.8.11 with unchanged data contract
+- `database` lists databases and sizes. `create-db lab_test` creates an empty test database.
+- `backup` creates a compressed dump and checksum. Listing the archive is only a preliminary check.
+- `verify-backup lab_restore FILE` checks the digest and restores a backup created by this version to a new database. `clone-db lab_copy` copies the current database into a new one. Protect the copies as carefully as the original.
+- `check-db` runs pg_amcheck. `optimize` runs VACUUM ANALYZE. After review and backup, `reindex-db` can rebuild indexes concurrently. None of these operations repairs incorrect business records.
+- There is no free-form SQL prompt. The application requires access to the operator's Podman context. An administrator with database credentials or control of Podman can bypass the application. Stronger isolation requires separate deployment, database and console accounts.
 
-```text
-migrate  rollback  export-journal  calculate-prices  price-deadlines
-expire-reservations  open-items  create-document  archive-documents  task-types
-```
+## CSV staging
 
-Previous commands remain valid for existing jobs. Database repair and removal, general master data changes, file and certificate changes require own verified specialist operations.
-
-## CSV Work Area and Maintenance
-
-The ten profiles are called customer's, addresses, products, suppliers, stock, inventory, balances, prices, contracts and payments. The console reads and writes only simple filenames in ~/shoplab/exchange. The folder is private. The example checks records structurally. Replace pattern lines before import. The processing only changes the design, never booked business data.
+The profiles are customers, addresses, products, suppliers, stock, inventory, balances, prices, contracts and payments. Work in the private directory ~/shoplab/exchange. Pass a filename without directory components. Replace the sample rows before importing. Validation checks the structure. Edits affect only a draft and never post business transactions.
 
 ```sh
 shopctl template customers sample.csv
@@ -65,17 +66,21 @@ shopctl export customers checked.csv
 shopctl delete-row customers 1
 ```
 
-`check-db` calls pg_amcheck. Only after professional examination and securing can `reindex-db` Renew indices incidentally. No automatic repair of faulty business data. `clone-db lab_copy` copies the database to a new local test database. `verify-backup lab_restore DATEI` Checks the checksum of a backup generated with this version and restores it in a new database. Test copies also contain personal data and must be protected.
+## Certificates and content
 
-`check-cert shop` and `check-cert admin` Check chain, name, key assignment, file rights and residual runtime. `check-file www index.html` shows size and checksum. `export-file admin-web admin.js` creates a copy in the workspace. Images and PDF files are checked only on the basis of the file start. No release for publication.
+`certificates` prints certificate metadata. `check-cert shop` and `check-cert admin` verify the chain, hostname, matching key, permissions and remaining validity. `files` lists published files. `check-file www index.html` reports size and digest. `export-file admin-web admin.js` saves a copy in the exchange directory. Checking a PDF or image header is not sufficient to approve publication. Certificate replacement, publishing files, moving the live database and posting arbitrary master data require separate operations.
 
-## Acceptance checks before deployment
+## Acceptance checks
 
-The CLI is tested on the Linux text console. Calling via SSH and forwarding to files must be rejected. Create a test user, redeem the code exactly once, add a second key and revoke the first one. Lock the access and check an existing session. Unlock it after identity check. Use only one disposable database and simulated notification services for automated tests.
+Test at a physical Linux console. SSH and redirected output must fail. Create a test account, redeem its code once, register a second key and revoke the first. Lock the account and verify that an existing session terminates. Verify identity before unlocking. Use an isolated database and simulated notification endpoints for automated tests.
 
-## Additional English commands
+## English system commands
+
+Existing scripts can continue using legacy aliases. The initial local setup command is `ppc-admin bootstrap`. Run the HTTP service with `ppc-admin serve`.
 
 ```text
+ppc-core migrate | rollback | export-journal | calculate-prices | price-deadlines
+ppc-core expire-reservations | open-items | create-document | archive-documents | task-types
 ppc-ledger seal <directory> | export-seals <directory> | seal-page <directory> <index.html> | published <file> <siegel_repo|worm> <target> | timestamp <directory> | store-worm <directory>
 ppc-signer generate-key <id> <purpose> <directory> | seal <key.json> <state> | serve <address> <clients.json> <state> <key.json>... | secret
 ppc-feed import <supplier> <file> | --version

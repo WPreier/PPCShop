@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.12 (20.12.2026) · Konsolenprüfung
+
+Co-Autor OpenAI Codex. Zusätzliche Konsolenprüfung vor Kontoänderungen, englisches Betriebshandbuch und Prüfung auf fehlende Sprachfassungen.
+
 ## 0.8.11 (20.12.2026) · Lokale Konsole
 
 Co-Autor OpenAI Codex. Migration 0011, Kontenverwaltung, Sperren und Benachrichtigungen. Admin DE/EN, Shop mit 24 Sprachen, hell und dunkel. Englische Dokumentation als maschineller Entwurf.

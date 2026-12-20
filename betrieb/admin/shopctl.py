@@ -59,6 +59,7 @@ REPORTS = {
 
 
 def change(a):
+    require_console()
     uid = literal(a.account)
     op = a.command
     if not re.fullmatch(r"[a-z][a-z0-9._-]{1,39}", a.account):
@@ -109,6 +110,7 @@ def change(a):
 
 
 def maintenance(a):
+    require_console()
     if a.command == "errors":
         subprocess.run(["journalctl","--user","-u","shoplab-admin","-p","warning","-n","80","--no-pager"],check=True)
     elif a.command == "certificates":

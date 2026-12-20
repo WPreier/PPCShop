@@ -4,7 +4,7 @@
 
 Co-author: OpenAI Codex · 16.12.2026 · AP-12, before phase 1 · Contract for implementation, not yet a shipping client
 
-The opposite side is determined by [M-Con 0.2.8](https://github.com/WPreier/M-Con/blob/66e6e14/docs/API.md) and the [client configuration]](https://github.com/WPreier/M-Con/blob/66e6e14/internal/config/config.go). Base address, feedback URL, allowed sender, time window and key identifier in the respective environment. M-Con admin access is not required for PPCShop.
+The opposite side is determined by [M-Con 0.2.8](https://github.com/WPreier/M-Con/blob/66e6e14/docs/API.md) and the [client configuration](https://github.com/WPreier/M-Con/blob/66e6e14/internal/config/config.go). Base address, feedback URL, allowed sender, time window and key identifier in the respective environment. M-Con admin access is not required for PPCShop.
 
 ## Shipping and status
 

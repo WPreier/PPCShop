@@ -787,3 +787,53 @@ fn ppc_verify_sieht_keine_token() {
     u.c.batch_execute("SELECT * FROM admin.konto, admin.passkey, admin.anmeldung")
         .unwrap();
 }
+
+#[test]
+fn three_failures_ten_minutes_ten_cycles() {
+    let mut u = umgebung!();
+    let now = u.uhr.jetzt();
+    let code = dienst::einrichten(&mut u.c, "probe", "Test", now).unwrap();
+    let mut key = Authenticator::es256(false);
+    assert_eq!(u.registrieren(&code, &key, "Test").status, 201);
+    for cycle in 1..=10 {
+        for _ in 0..3 {
+            let options = u.rufen(
+                "POST",
+                "/v1/anmeldung/start",
+                &[],
+                &json!({"konto":"probe"}),
+            );
+            assert_eq!(options.status, 200);
+            let mut assertion = key.signieren(&options.json());
+            assertion["signatur"] = json!("AAAA");
+            assert_eq!(
+                u.rufen("POST", "/v1/anmeldung/abschluss", &[], &assertion)
+                    .status,
+                401
+            );
+        }
+        u.vor(SignedDuration::from_secs(599));
+        assert_eq!(
+            u.rufen(
+                "POST",
+                "/v1/anmeldung/start",
+                &[],
+                &json!({"konto":"probe"})
+            )
+            .status,
+            429
+        );
+        u.vor(SignedDuration::from_secs(1));
+        assert_eq!(
+            u.eine::<bool>("SELECT gesperrt FROM admin.konto"),
+            cycle == 10
+        );
+    }
+    u.c.batch_execute("RESET ROLE").unwrap();
+    assert_eq!(
+        u.eine::<i64>(
+            "SELECT count(*) FROM admin.alert WHERE mail_sent IS NULL AND ticket_sent IS NULL"
+        ),
+        1
+    );
+}

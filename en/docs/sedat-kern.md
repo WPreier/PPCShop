@@ -2,7 +2,7 @@
 
 # sedat core: finding of 9.12.2026
 
-See shopplan chap. 02 and 41 `sedat-kern` as **versioned common Crate from the sedat repository** (TLS with aws-lc-rs, ACME DNS-01, limits, barriers, audit log, Prometheus; with Landlock and seccomp according to chapter 14). The Commission has examined [WPreier/sedat]](https://github.com/WPreier/sedat) on stand `fbd58b3` (Version 0.2.14, 8.12.2026).
+See shopplan chap. 02 and 41 `sedat-kern` as **versioned common Crate from the sedat repository** (TLS with aws-lc-rs, ACME DNS-01, limits, barriers, audit log, Prometheus; with Landlock and seccomp according to chapter 14). The Commission has examined [WPreier/sedat](https://github.com/WPreier/sedat) on stand `fbd58b3` (Version 0.2.14, 8.12.2026).
 
 ## What is there?
 

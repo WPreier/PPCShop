@@ -8,7 +8,7 @@ Situation at 9.12.2026, PPCShop 0.3.0. These three interfaces are: **Contracts f
 |---|---|---|---|---|
 | SD-01 | [Signing service log v1](signierdienst.md) | `ppc-signer dienst` on the signier VM | `signier-sim` (ShopTest) | Kap. 06, O-32 |
 | SD-02 | [Time stamp RFC 3161](zeitstempel.md) | qualified trust service providers (eIDAS) | `tsa-sim` (ShopTest) | Kap. 06, O-21, V-39 |
-| SD-03 | [WORM S3 Object Lock File]](worm.md) | Object memory with Object Lock COMPLIANCE | `worm-sim` (ShopTest) | Kap. 40, O-09, V-08 |
+| SD-03 | [WORM S3 Object Lock File](worm.md) | Object memory with Object Lock COMPLIANCE | `worm-sim` (ShopTest) | Kap. 40, O-09, V-08 |
 | SD-04 to SD-09 | [CRADiPa: product data, packing space/EPR, messages, passport, seal, MCP](cradipa.md) | `cradipa-edge` (CRADiPa, open) | none: real CRADiPa on fixed commit (`ci/cradipa-test.sh`) | Chapters 50, O-104 to O-106 |
 
 Examination by both sides: `ci/sim-test.sh` (needs a clone of ShopTest, environment `SHOPTEST`). The test is on the simulator, picks up the time stamp, deposits in the WORK, checks with `ppc-verify` and plays a fault (false signature, foreign TSA key, forgotten lock). PCCShop uses AWS-LC, the simulators and `ppc-verify` RustCrypto: two independent implementations are testing each other.

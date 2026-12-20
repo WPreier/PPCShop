@@ -1,4 +1,4 @@
-# ShopLab · Serverkonsole 0.8.11
+# ShopLab · Serverkonsole 0.8.12
 
 Co-Autor OpenAI Codex · 20.12.2026
 
@@ -40,7 +40,7 @@ Drei aufeinanderfolgende zuordenbare Fehlversuche sperren zehn Minuten. Erfolg s
 
 `database` zeigt Datenbanken und Größen. `create-db lab_test` erzeugt eine leere Testdatenbank. `backup` erzeugt einen komprimierten Dump mit Inhaltsprüfung. Das ersetzt keine Wiederherstellungsprobe. `optimize` führt VACUUM ANALYZE aus. `certificates` zeigt Zertifikatsdaten, `files` die veröffentlichten Dateien. Keine freien SQL-Befehle. Die Konsole benötigt den lokalen Podman-Kontext des Betreibers. Ein Systemadministrator mit Zugriff auf Podman oder Datenbankgeheimnisse kann die Anwendung umgehen. Für stärkere Trennung müssen Deployment, Datenbankbesitz und Konsolenkonto getrennt werden.
 
-Englische Befehle für ppc-core ab 0.8.11 mit unverändertem Datenvertrag
+Englische Befehle für ppc-core ab 0.8.12 mit unverändertem Datenvertrag
 
 ```text
 migrate  rollback  export-journal  calculate-prices  price-deadlines

@@ -2,9 +2,13 @@
 
 # Amendments
 
+## 0.8.12 (20.12.2026) · Local console checks
+
+Co-author OpenAI Codex. Recheck the terminal before modifying accounts. Add lockout regression tests, an English operator guide and documentation parity checks.
+
 ## 0.8.11 (20.12.2026) · Local console
 
-Co-author OpenAI Codex. Migration 0011, Account Management, Locking and Notifications. Admin DE/EN, shop with 24 languages, light and dark. English documentation as a machine design.
+Co-author OpenAI Codex. Migration 0011, Account Management, Locking and Notifications. Admin DE/EN, shop with 24 languages, light and dark. English documentation as a machine translation for review.
 
 ## 0.8.10 (20.12.2026) · Accounts and passkeys
 
@@ -16,7 +20,7 @@ Co-author: OpenAI Codex. Passkey registration and registration, item list and in
 
 ## 0.8.8 (20.12.2026) · Shoplab
 
-Co-author: OpenAI Codex. Static test catalog, shopping cart, invoice preview, mobile and desktop browser sample, TLS operation and M-Con test with signature version 2. No real order. See [holding]](docs/shoplab.md).
+Co-author: OpenAI Codex. Static test catalog, shopping cart, invoice preview, mobile and desktop browser sample, TLS operation and M-Con test with signature version 2. No real order. See [holding](docs/shoplab.md).
 
 ## 0.8.7 (17.12.2026) · PPC Seals
 

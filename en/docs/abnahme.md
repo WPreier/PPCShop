@@ -4,7 +4,7 @@
 
 First version: OpenAI Codex, 16.12.2026 (to 0.8.1). Revised: Claude, 16.12.2026 (0.8.3, 0.8.4), Google Antigravity (Gemini), 16.12.2026 (Plan 1.0.35), according to Wolfgang Preier's specifications of 16.12.2026: **no manual test protocols, an automatic test checks everything itself and reports only deviations.**
 
-References: [ShopPlan 51]](https://github.com/WPreier/ShopPlan/blob/main/docs/51-abnahme.md), [52](https://github.com/WPreier/ShopPlan/blob/main/docs/52-beratung-terminplan.md) (total automatic test), [53](https://github.com/WPreier/ShopPlan/blob/main/docs/53-vertriebsphasen.md) (distribution phases) and [54](https://github.com/WPreier/ShopPlan/blob/main/docs/54-tiefenpruefung-benchmark-ki-plan.md) (Deep exam, solo AI review gate). These are orders for the upcoming PRs. Existing module tests alone do not complete an order.
+References: [ShopPlan 51](https://github.com/WPreier/ShopPlan/blob/main/docs/51-abnahme.md), [52](https://github.com/WPreier/ShopPlan/blob/main/docs/52-beratung-terminplan.md) (total automatic test), [53](https://github.com/WPreier/ShopPlan/blob/main/docs/53-vertriebsphasen.md) (distribution phases) and [54](https://github.com/WPreier/ShopPlan/blob/main/docs/54-tiefenpruefung-benchmark-ki-plan.md) (Deep exam, solo AI review gate). These are orders for the upcoming PRs. Existing module tests alone do not complete an order.
 
 ## Rule for each PR
 
@@ -17,7 +17,7 @@ References: [ShopPlan 51]](https://github.com/WPreier/ShopPlan/blob/main/docs/51
 
 ## Orders before the first customer order (phase 1)
 
-[Chapter 55](https://github.com/WPreier/ShopPlan/blob/main/docs/55-technik-phase-1.md) and [Chapter 56](https://github.com/WPreier/ShopPlan/blob/main/docs/56-konsistenz.md) add AP-10 before AP-5 and AP-6, AP-8 for DB limits, AP-9 for feed aging, AP-11 to AP-14 for queue, [M-Con]](schnittstellen/m-con.md), Peppol and acquisition as well as AP-15 to AP-18 for webway. H1/H2 before AP-18.
+[Chapter 55](https://github.com/WPreier/ShopPlan/blob/main/docs/55-technik-phase-1.md) and [Chapter 56](https://github.com/WPreier/ShopPlan/blob/main/docs/56-konsistenz.md) add AP-10 before AP-5 and AP-6, AP-8 for DB limits, AP-9 for feed aging, AP-11 to AP-14 for queue, [M-Con](schnittstellen/m-con.md), Peppol and acquisition as well as AP-15 to AP-18 for webway. H1/H2 before AP-18.
 
 | Block in the repository | What the next PR should automatically prove |
 |---|---|
@@ -33,7 +33,7 @@ No payment code in the repository yet. For modules 12a and 12b: Phase 1 only inv
 
 ## Contract gap SD-06
 
-The [contract with CRADiPa]](schnittstellen/cradipa.md) only knows `final_report14d` (weak spot) The completion of a serious security incident (one month after notification) is missing. Wolfgang Preier confirmed the CRA reporting readiness on 17.12.2026 as done. O-43, SD-06 and automatic sample P-01 remain independent evidence. Until then, do not send new enum values to the previous service and expand the contract together with CRADiPa versioned.
+The [contract with CRADiPa](schnittstellen/cradipa.md) only knows `final_report14d` (weak spot) The completion of a serious security incident (one month after notification) is missing. Wolfgang Preier confirmed the CRA reporting readiness on 17.12.2026 as done. O-43, SD-06 and automatic sample P-01 remain independent evidence. Until then, do not send new enum values to the previous service and expand the contract together with CRADiPa versioned.
 
 Co-author: OpenAI Codex
 
