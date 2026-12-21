@@ -11,7 +11,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(__dirname+'/shoplab
  if(!url.startsWith('file:')){
    const live=await p.goto(new URL('/catalog.json',url).href);
    assert.equal(live.status(),200);
-   for(const item of await live.json())assert.deepEqual(Object.keys(item).sort(),['description','gross','group','groups','image','maker','name','number','specs','variant']);
+   for(const item of await live.json())assert.deepEqual(Object.keys(item).sort(),['description','features','gross','group','groups','image','maker','name','number','specs','variant']);
  }
  await p.route('**/catalog.json',r=>r.fulfill({json:[]}));
  await p.goto(url);
@@ -41,12 +41,12 @@ const url=process.argv[2]||require('node:url').pathToFileURL(__dirname+'/shoplab
  await p.unroute('**/catalog.json');
  await p.route('https://store.example.test/**',r=>{
    const path=new URL(r.request().url()).pathname;
-   if(path==='/catalog.json')return r.fulfill({json:[{name:'<b>USB</b>',number:'A-123456',maker:'Lab',group:'USB',groups:['USB','Test'],description:'<i>spec</i>',variant:'Red',specs:'2 m',gross:1440,image:''}]});
+   if(path==='/catalog.json')return r.fulfill({json:[{name:'<b>USB</b>',number:'A-123456',maker:'Lab',group:'USB',groups:['USB','Test'],features:{RAM_GB:'16'},description:'<i>spec</i>',variant:'Red',specs:'2 m',gross:1440,image:''}]});
    if(!['/','/lab.js'].includes(path))return r.abort();
    return r.fulfill({path:__dirname+'/shoplab/'+(path==='/'?'index.html':'lab.js')});
  });
  await p.goto('https://store.example.test/?sku=A-123456');
- await p.waitForSelector('[data-sheet]');await p.selectOption('#group','Test');
+ await p.waitForSelector('[data-sheet]');await p.selectOption('#group','Test');await p.selectOption('#facets','RAM_GB = 16');
  assert.equal(await p.locator('article').count(),1);
  assert.equal(await p.locator('article b, article i').count(),0);
  await p.selectOption('#language','en');

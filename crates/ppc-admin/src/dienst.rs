@@ -770,7 +770,7 @@ impl Dienst {
             .query_opt(
                 "SELECT s.id, s.konto_id, k.hoechste_stufe, s.freigabe_bis, s.zuletzt_aktiv,
                         s.ablauf_absolut, s.beendet_am IS NOT NULL, k.gesperrt,
-                        p.widerrufen_am IS NOT NULL
+                        p.widerrufen_am IS NOT NULL,s.remembered
                    FROM admin.sitzung s JOIN admin.konto k ON k.id = s.konto_id
                    JOIN admin.passkey p ON p.credential_id = s.credential_id
                   WHERE s.token_sha256 = $1 FOR UPDATE OF s",
@@ -790,7 +790,13 @@ impl Dienst {
             Some("widerruf")
         } else if jetzt >= ablauf {
             Some("ablauf")
-        } else if jetzt.duration_since(zuletzt) >= stufe::LEERLAUF {
+        } else if jetzt.duration_since(zuletzt)
+            >= if r.get::<_, bool>(9) {
+                stufe::TRUSTED_IDLE
+            } else {
+                stufe::LEERLAUF
+            }
+        {
             Some("leerlauf")
         } else {
             None
@@ -1123,10 +1129,13 @@ impl Dienst {
         let (konto, cid, _, _) = self.assertion(tx, &x, "anmeldung", None, jetzt)?;
         let token = self.zufall(32);
         let id = Uuid::new_v4();
+        let remember = lab_probes()
+            && a.kopf("X-PPC-Admin") == Some("1")
+            && a.kopf("X-PPC-Remember") == Some("1");
         tx.execute(
             "INSERT INTO admin.sitzung (id, token_sha256, konto_id, credential_id, adresse,
-                                        angelegt, zuletzt_aktiv, ablauf_absolut)
-             VALUES ($1, $2, $3, $4, $5, $6, $6, $7)",
+                                        angelegt, zuletzt_aktiv, ablauf_absolut,remembered)
+             VALUES ($1, $2, $3, $4, $5, $6, $6, $7,$8)",
             &[
                 &id,
                 &sha(&token),
@@ -1135,6 +1144,7 @@ impl Dienst {
                 &a.adresse,
                 &jetzt,
                 &(jetzt + stufe::SITZUNG_MAX),
+                &remember,
             ],
         )
         .map_err(db)?;
@@ -1150,7 +1160,7 @@ impl Dienst {
                 "token": b64::encode(&token),
                 "sitzung_id": id,
                 "konto": konto,
-                "leerlauf_s": stufe::LEERLAUF.as_secs(),
+                "remembered":remember,"leerlauf_s": (if remember{stufe::TRUSTED_IDLE}else{stufe::LEERLAUF}).as_secs(),
                 "ablauf_absolut": (jetzt + stufe::SITZUNG_MAX).to_string(),
             }),
         ))
@@ -2158,7 +2168,12 @@ impl Dienst {
                 && let Some(value) = value.as_str()
             {
                 cookie = Some(format!(
-                    "__Host-ppc-admin={value}; Secure; HttpOnly; SameSite=Strict; Path=/"
+                    "__Host-ppc-admin={value}; Secure; HttpOnly; SameSite=Strict; Path=/{}",
+                    if data["remembered"] == true {
+                        format!("; Max-Age={}", stufe::SITZUNG_MAX.as_secs())
+                    } else {
+                        String::new()
+                    }
                 ));
                 a.koerper = data.to_string();
             } else {

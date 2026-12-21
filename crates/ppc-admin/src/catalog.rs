@@ -13,6 +13,12 @@ struct Product {
     #[serde(default)]
     extra: Vec<String>,
     mpn: String,
+    #[serde(default)]
+    batch: String,
+    #[serde(default)]
+    features: Attrs,
+    #[serde(default)]
+    resolved: Attrs,
     gtin: String,
     description: String,
     specs: String,
@@ -72,6 +78,9 @@ struct Master {
     kind: String,
     #[serde(default)]
     parents: Vec<String>,
+    #[serde(default)]
+    defaults: Attrs,
+    rule: Option<Rule>,
     id: String,
     name: String,
     country: String,
@@ -142,6 +151,7 @@ impl Dienst {
             .map(|r| json!([r.get::<_, String>(0), r.get::<_, String>(1)]))
             .collect(),
         );
+        result["settings"]=tx.query_one("SELECT coalesce(jsonb_object_agg(id,jsonb_build_object('defaults',lab_defaults,'rule',lab_rule)),'{}') FROM katalog.artikelgruppe",&[]).map_err(db)?.get(0);
         result["items"]=Value::Array(tx.query("SELECT a.artikelnummer,a.name,coalesce(v.state,'draft'),coalesce(v.revision,0),v.gross,coalesce(v.data-'image',jsonb_build_object('number',a.artikelnummer,'name',a.name,'maker',a.hersteller_id,'group',a.gruppe_id,'mpn',a.mpn,'gtin',a.gtin,'description',a.beschreibung)),coalesce(length(v.data->>'image')>0,false)
  FROM katalog.artikel a LEFT JOIN LATERAL (SELECT * FROM katalog.lab_revision WHERE number=a.artikelnummer ORDER BY revision DESC LIMIT 1) v ON true ORDER BY a.geaendert DESC,a.artikelnummer LIMIT 1000",&[]).map_err(db)?.iter().map(|r|json!({"number":r.get::<_,String>(0),"name":r.get::<_,String>(1),"state":r.get::<_,String>(2),"revision":r.get::<_,i32>(3),"gross":r.get::<_,Option<i64>>(4),"data":r.get::<_,Value>(5),"photo":r.get::<_,bool>(6)})).collect());
         Ok((200, result))
@@ -198,6 +208,31 @@ impl Dienst {
                     tx.execute("DELETE FROM katalog.group_parent WHERE child=$1", &[&m.id])
                         .map_err(db)?;
                 }
+                if !attributes(&m.defaults) {
+                    return Err(f(400, "Invalid defaults"));
+                }
+                if let Some(rule) = &m.rule
+                    && (rule.key.is_empty() != rule.value.is_empty()
+                        || rule.key.len() > 60
+                        || rule.value.len() > 160
+                        || !(0..=100_000_000).contains(&rule.ceiling)
+                        || (rule.key.is_empty() && rule.ceiling == 0 && !rule.available)
+                        || (rule.minimum
+                            && (rule.value.len() > 12
+                                || rule.value.is_empty()
+                                || !rule.value.bytes().all(|x| x.is_ascii_digit()))))
+                {
+                    return Err(f(400, "Invalid filter"));
+                }
+                tx.execute(
+                    "UPDATE katalog.artikelgruppe SET lab_defaults=$2,lab_rule=$3 WHERE id=$1",
+                    &[
+                        &m.id,
+                        &json!(m.defaults),
+                        &m.rule.as_ref().map(|r| json!(r)),
+                    ],
+                )
+                .map_err(db)?;
                 for (i, parent) in m.parents.iter().enumerate() {
                     tx.execute(
                         "INSERT INTO katalog.group_parent(child,parent,main) VALUES($1,$2,$3)",
@@ -214,7 +249,7 @@ impl Dienst {
                 &m.reason,
                 approval,
                 None,
-                json!({"kind":m.kind,"id":m.id,"parents":m.parents}),
+                json!({"kind":m.kind,"id":m.id,"parents":m.parents,"rule":m.rule,"defaults":m.defaults}),
                 now,
             )?;
             return Ok((201, json!({"id":m.id})));
@@ -265,10 +300,20 @@ impl Dienst {
         let mut level = Stufe::Aendern;
         let mut approval = approval;
         let (state, data, gross) = if action == "save" {
-            let p = change.product.ok_or_else(|| f(400, "Missing product"))?;
+            let mut p = change.product.ok_or_else(|| f(400, "Missing product"))?;
             if &p.number != nr {
                 return Err(f(400, "Number mismatch"));
             }
+            p.mpn = p.mpn.trim().to_string();
+            p.batch = p.batch.trim().to_string();
+            if p.mpn.is_empty()
+                || p.batch.chars().count() > 80
+                || p.batch.chars().any(char::is_control)
+            {
+                return Err(f(400, "Check MPN and batch"));
+            }
+            let batch = (!p.batch.is_empty()).then_some(p.batch.as_str());
+            p.resolved = resolve(tx, &p)?;
             let article = p.article()?;
             if p.extra.len() > 64 || p.extra.contains(&p.group) {
                 return Err(f(400, "Invalid memberships"));
@@ -285,11 +330,11 @@ impl Dienst {
                 {
                     return Err(f(409, "Not managed here"));
                 }
-                tx.execute("UPDATE katalog.artikel SET hersteller_id=$2,gruppe_id=$3,gtin=$4,mpn=$5,name=$6,beschreibung=$7,geaendert=$8 WHERE artikelnummer=$1",&[nr,&p.maker,&p.group,&article.gtin,&article.mpn,&p.name,&p.description,&now]).map_err(|_|f(409,"Check article references"))?;
+                tx.execute("UPDATE katalog.artikel SET hersteller_id=$2,gruppe_id=$3,gtin=$4,mpn=$5,name=$6,beschreibung=$7,geaendert=$8,source_id=$9,batch=$10 WHERE artikelnummer=$1",&[nr,&p.maker,&p.group,&article.gtin,&article.mpn,&p.name,&p.description,&now,&p.supplier,&batch]).map_err(|_|f(409,"Check article references"))?;
                 store::status_setzen(tx, nr, "entwurf", &actor, &z)
                     .map_err(|_| f(409, "Status"))?;
             } else {
-                store::artikel_anlegen(tx, &article, &actor, &z)
+                store::insert_sourced(tx, &article, &actor, &z, Some(&p.supplier), batch)
                     .map_err(|_| f(409, "Check article references"))?;
             }
             tx.execute("DELETE FROM katalog.extra_group WHERE sku=$1", &[nr])
@@ -317,6 +362,9 @@ impl Dienst {
                     approval = self.stufe(tx, wer, level, a, now)?;
                     let p: Product = serde_json::from_value(data.clone())
                         .map_err(|_| f(409, "Invalid draft"))?;
+                    if p.mpn.trim().is_empty() || p.resolved != resolve(tx, &p)? {
+                        return Err(f(409, "Refresh draft"));
+                    }
                     let quote = store::lab_quote(tx, nr, &p.supplier, Betrag(p.cost))
                         .map_err(|_| f(409, "Check supplier"))?;
                     if row.get::<_, String>(1) != "draft"
@@ -346,4 +394,38 @@ impl Dienst {
             json!({"number":nr,"revision":revision,"state":state,"gross":gross}),
         ))
     }
+}
+
+type Attrs = std::collections::BTreeMap<String, String>;
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Rule {
+    key: String,
+    value: String,
+    minimum: bool,
+    ceiling: i64,
+    available: bool,
+}
+fn attributes(map: &Attrs) -> bool {
+    map.len() <= 32
+        && map.iter().all(|(k, v)| {
+            !k.trim().is_empty()
+                && k.len() <= 60
+                && !k.contains('=')
+                && !v.trim().is_empty()
+                && v.len() <= 160
+                && !k.chars().chain(v.chars()).any(char::is_control)
+        })
+}
+fn resolve(tx: &mut Transaction<'_>, p: &Product) -> Result<Attrs, F> {
+    let mut out = Attrs::new();
+    for r in tx.query("WITH RECURSIVE tree(id,n) AS (SELECT $1::text,0 UNION ALL SELECT parent,n+1 FROM katalog.group_parent JOIN tree ON child=id WHERE main) SELECT lab_defaults FROM tree JOIN katalog.artikelgruppe USING(id) ORDER BY n DESC",&[&p.group]).map_err(db)?{
+   let attrs:Attrs=serde_json::from_value(r.get(0)).map_err(|_|f(409,"Defaults"))?;
+   out.extend(attrs);
+ }
+    out.extend(p.features.clone());
+    if !attributes(&out) {
+        return Err(f(400, "Check attributes"));
+    }
+    Ok(out)
 }

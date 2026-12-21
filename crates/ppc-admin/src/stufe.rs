@@ -1,3 +1,4 @@
+// Co-author: OpenAI Codex
 //! The four admin levels (ShopPlan chapter 41 section 4, O-82) and the deadlines of the service.
 //!
 //! | Stufe | Schutz |
@@ -9,7 +10,8 @@
 
 use jiff::SignedDuration;
 
-/// Idle of a session (Ch. 41: 30 min).
+/// Optional ShopLab idle timeout for an explicitly trusted browser.
+pub const TRUSTED_IDLE: SignedDuration = SignedDuration::from_hours(2);
 pub const LEERLAUF: SignedDuration = SignedDuration::from_mins(30);
 /// Maximum duration of a meeting, even at work (interpretation A-ADM-03: 12 h).
 pub const SITZUNG_MAX: SignedDuration = SignedDuration::from_hours(12);

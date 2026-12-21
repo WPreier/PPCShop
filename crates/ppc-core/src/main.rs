@@ -69,7 +69,12 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
     };
     // Co-author: OpenAI Codex. Project latest public fields only.
     if befehl == "export-showcase" {
-        let Ok(rows)=c.query("SELECT jsonb_build_object('number',v.number,'name',v.data->>'name','maker',h.name,'group',g.path,'groups',(WITH RECURSIVE memberships(id) AS ((SELECT a.gruppe_id UNION SELECT group_id FROM katalog.extra_group WHERE sku=v.number) UNION SELECT parent FROM katalog.group_parent JOIN memberships ON child=memberships.id) SELECT jsonb_agg(DISTINCT path ORDER BY path) FROM katalog.paths JOIN memberships USING(id)),'description',v.data->>'description','specs',v.data->>'specs','variant',v.data->>'variant','image',v.data->>'image','gross',v.gross)
+        let Ok(rows)=c.query("SELECT jsonb_build_object('number',v.number,'name',v.data->>'name','maker',h.name,'group',g.path,'features',coalesce(v.data->'resolved','{}'::jsonb),'groups',(WITH RECURSIVE memberships(id) AS ((SELECT a.gruppe_id UNION SELECT group_id FROM katalog.extra_group WHERE sku=v.number UNION SELECT id FROM katalog.artikelgruppe WHERE lab_rule IS NOT NULL
+ AND ((lab_rule->>'ceiling')::bigint=0 OR v.gross<=(lab_rule->>'ceiling')::bigint)
+ AND (NOT (lab_rule->>'available')::boolean OR (v.data->>'quantity')::integer>0)
+ AND CASE WHEN lab_rule->>'key'='' THEN true WHEN (lab_rule->>'minimum')::boolean THEN
+ CASE WHEN (v.data->'resolved'->>(lab_rule->>'key')) ~ '^[0-9]{1,12}$' THEN (v.data->'resolved'->>(lab_rule->>'key'))::bigint >= (lab_rule->>'value')::bigint ELSE false END
+ ELSE v.data->'resolved'->>(lab_rule->>'key')=lab_rule->>'value' END) UNION SELECT parent FROM katalog.group_parent JOIN memberships ON child=memberships.id) SELECT jsonb_agg(DISTINCT path ORDER BY path) FROM katalog.paths JOIN memberships USING(id)),'description',v.data->>'description','specs',v.data->>'specs','variant',v.data->>'variant','image',v.data->>'image','gross',v.gross)
  FROM (SELECT DISTINCT ON(number) * FROM katalog.lab_revision ORDER BY number,revision DESC) v
  JOIN katalog.artikel a ON a.artikelnummer=v.number JOIN katalog.hersteller h ON h.id=a.hersteller_id JOIN katalog.paths g ON g.id=a.gruppe_id JOIN preis.aktuell p ON p.artikelnummer=v.number
  WHERE a.hersteller_id=v.data->>'maker' AND a.gruppe_id=v.data->>'group' AND v.state='active' AND a.status='aktiv' AND p.bestellbar AND p.ust_bp=2000 AND p.brutto_cent=v.gross ORDER BY v.number",&[])else{return ExitCode::FAILURE};

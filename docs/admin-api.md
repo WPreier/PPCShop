@@ -2,7 +2,7 @@
 
 ## Browsersitzung · 0.8.18 · Co-author OpenAI Codex
 
-Der Browser verwendet X-PPC-Admin: 1 und ein auf den Host begrenztes Sitzungscookie (__Host-ppc-admin, Secure, HttpOnly, SameSite=Strict, Path=/). Er erhält kein Bearer-Token im JSON. Beim Neuladen prüft GET /api/v1/ich die laufende Sitzung und stellt den ausgewählten Bereich wieder her. Ungespeicherte Eingaben bleiben nicht erhalten. Nach 30 Minuten Inaktivität oder spätestens nach zwölf Stunden ist eine erneute Anmeldung erforderlich. Auf geteilten Geräten abmelden. Separate API-Clients können weiterhin Bearer-Token verwenden.
+Der Browser verwendet X-PPC-Admin: 1 und ein auf den Host begrenztes Sitzungscookie (__Host-ppc-admin, Secure, HttpOnly, SameSite=Strict, Path=/). Er erhält kein Bearer-Token im JSON. Beim Neuladen prüft GET /api/v1/ich die laufende Sitzung und stellt den ausgewählten Bereich wieder her. Ungespeicherte Eingaben bleiben nicht erhalten. Standardmäßig nach 30 Minuten Inaktivität oder spätestens nach zwölf Stunden ist eine erneute Anmeldung erforderlich. Auf geteilten Geräten abmelden. Separate API-Clients können weiterhin Bearer-Token verwenden.
 
 ## Entscheidung vom 20.12.2026 · Co-Autor OpenAI Codex
 
@@ -27,7 +27,7 @@ Stand 11.12.2026, Arbeitspaket AP-3 (Modulwoche 5, Teil a). ShopPlan Kap. 13 (Si
 
 | Stufe | Beispiele | Was der Dienst verlangt | Journal |
 |---|---|---|---|
-| 1 Lesen | `GET /v1/ich`, `/v1/konten`, `/v1/vorgaenge` | Sitzung (Passkey), Leerlauf 30 min, höchstens 12 h; oder Maschine mit Protokoll v1 | – |
+| 1 Lesen | `GET /v1/ich`, `/v1/konten`, `/v1/vorgaenge` | Sitzung (Passkey), Leerlauf 30 min (ShopLab optional 120 min), höchstens 12 h; oder Maschine mit Protokoll v1 | – |
 | 2 Ändern | Anzeigename, Vorgang abbrechen | Sitzung | ADMIN_AKTION, Bestätigung `keine` |
 | 3 Kritisch | Konto sperren, Passkey widerrufen | **Einzelbestätigung** mit Passkey für genau diese Anfrage (Kopf `PPC-Bestaetigung`) **oder** offene **Freigabesitzung** (≤ 15 min) | ADMIN_AKTION, `passkey` bzw. `freigabesitzung` |
 | 4 Höchste | neues Konto, weiterer Passkey, Entsperren, Stufe ändern | Vorgang anlegen in der Freigabesitzung → Bestätigung am **zweiten Gerät** mit **Hardware-Schlüssel** eines Kontos der Stufe 4 → Ausführung frühestens **24 h** danach, wieder in einer Freigabesitzung | ADMIN_AKTION, `transaktionsbestaetigung` |
@@ -272,3 +272,5 @@ paths:
       requestBody: {content: {application/json: {schema: {$ref: "#/components/schemas/Aktion"}}}}
       responses: {"200": {description: ok}, "403": {$ref: "#/components/responses/Fehler"}}
 ```
+
+Co-author OpenAI Codex. ShopLab 0.8.23 ordnet Artikel nach Hersteller, Lieferant, Herstellerartikelnummer und optionaler Charge eindeutig zu. Gruppen vererben öffentliche Merkmale über den Hauptpfad und unterstützen automatische Zuordnungen. Die Admin-Anmeldung bietet optional ein Cookie für den eigenen PC mit zwei Stunden Leerlauf und zwölf Stunden Höchstdauer.

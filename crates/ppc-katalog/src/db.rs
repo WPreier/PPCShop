@@ -163,13 +163,25 @@ pub fn artikel_anlegen<C: GenericClient>(
     actor: &str,
     z: &Zeit,
 ) -> Result<Uuid, String> {
+    insert_sourced(c, a, actor, z, None, None)
+}
+
+/// Write supplier and batch in the same statement as the SKU.
+pub fn insert_sourced<C: GenericClient>(
+    c: &mut C,
+    a: &Artikel,
+    actor: &str,
+    z: &Zeit,
+    source: Option<&str>,
+    batch: Option<&str>,
+) -> Result<Uuid, String> {
     a.pruefen().map_err(|f| f.join("; "))?;
     let bp = |b: Option<Bp>| b.map(|x| i32::try_from(x.0).unwrap_or(i32::MAX));
     c.execute(
         "INSERT INTO katalog.artikel (artikelnummer, gtin, hersteller_id, mpn, name, beschreibung,
              gruppe_id, aufschlag_bp, produktrabatt_bp, mindestaufschlag_bp, zoll_e4, paketabgabe_e4,
-             angelegt, geaendert)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13)",
+             angelegt, geaendert,source_id,batch)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13,$14,$15)",
         &[
             &a.artikelnummer,
             &a.gtin,
@@ -183,7 +195,7 @@ pub fn artikel_anlegen<C: GenericClient>(
             &bp(a.mindestaufschlag),
             &a.zoll.0,
             &a.paketabgabe.0,
-            &z.jetzt,
+            &z.jetzt,&source,&batch,
         ],
     )
     .map_err(db)?;
@@ -462,7 +474,7 @@ pub fn zuordnungen_vorschlagen<C: GenericClient>(
            FROM einkauf.angebot a
            JOIN katalog.artikel k ON (a.gtin IS NOT NULL AND k.gtin = a.gtin)
                                   OR (a.mpn IS NOT NULL AND k.mpn = a.mpn)
-          WHERE a.lieferant_id = $1
+          WHERE a.lieferant_id = $1 AND (k.source_id IS NULL OR k.source_id=a.lieferant_id)
           GROUP BY a.lieferant_id, a.haendlernummer
          HAVING count(DISTINCT k.artikelnummer) = 1
          ON CONFLICT DO NOTHING",

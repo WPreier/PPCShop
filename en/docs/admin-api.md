@@ -4,7 +4,7 @@
 
 ## Browser session · 0.8.18 · Co-author OpenAI Codex
 
-The browser uses X-PPC-Admin: 1 and a host-only session cookie (__Host-ppc-admin, Secure, HttpOnly, SameSite=Strict, Path=/). It receives no bearer token in JSON. Reload validates the current session via GET /api/v1/ich and restores the selected section. Unsaved fields are not restored. Idle timeout 30 minutes, maximum 12 hours. Sign out on shared devices. The API still supports separate clients using bearer tokens.
+The browser uses X-PPC-Admin: 1 and a host-only session cookie (__Host-ppc-admin, Secure, HttpOnly, SameSite=Strict, Path=/). It receives no bearer token in JSON. Reload validates the current session via GET /api/v1/ich and restores the selected section. Unsaved fields are not restored. Default idle timeout 30 minutes, maximum 12 hours. Sign out on shared devices. The API still supports separate clients using bearer tokens.
 
 ## Decision of 20.12.2026 · Co-author OpenAI Codex
 
@@ -29,7 +29,7 @@ As of 11.12.2026, Work Package AP-3 (module week 5, part a). ShopPlan, chapter 1
 
 | Stage | Examples | What the Service Asks | Journal |
 |---|---|---|---|
-| 1 Read | `GET /v1/ich`, `/v1/konten`, `/v1/vorgaenge` | Passkey session, idle 30 min, maximum 12 h; or machine with log v1 | – |
+| 1 Read | `GET /v1/ich`, `/v1/konten`, `/v1/vorgaenge` | Passkey session, idle 30 min (ShopLab opt-in 120 min), maximum 12 h; or machine with log v1 | – |
 | 2 Amend | Display name, Cancel process | 2nd meeting | ADMIN_ACTION, confirmation `keine` |
 | 3 Critical | Lock account, revoke passkey | **Individual confirmation** with passkey for this exact request (head `PPC-Bestaetigung`) **or** open **Release session** (≤ 15 min) | ADMIN_AKTION, `passkey` ==References== `freigabesitzung` |
 | 4 Maximum | new account, further passkey, unlock, change level | Create process in the sharing session → Confirmation on **second device** with **Hardware Keys** a Level 4 account → execution at the earliest **24 h** After that, again in a release session | ADMIN_AKTION, `transaktionsbestaetigung` |
@@ -274,3 +274,5 @@ paths:
       requestBody: {content: {application/json: {schema: {$ref: "#/components/schemas/Aktion"}}}}
       responses: {"200": {description: ok}, "403": {$ref: "#/components/responses/Fehler"}}
 ```
+
+Co-author OpenAI Codex. ShopLab 0.8.23 uniquely identifies SKUs by manufacturer, supplier, manufacturer part number and optional batch. Groups inherit public attributes via the primary path and support rule-based memberships. Administrators may opt into a private-PC cookie with two hours of idle time and a twelve-hour hard limit.

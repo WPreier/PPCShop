@@ -407,6 +407,7 @@ fn a25_a26_ablauf_mit_schutzregel() {
 
     // Empty 0010 (admin access) and 0009 (stocks) go back first, then 0008 refuses to dismantle due
     // to the storage data.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 18);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 17);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 16);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 15);
@@ -801,4 +802,44 @@ fn kom_01_kom_02_mit_datenbank() {
         .get(0);
     assert_eq!(n, 2);
     assert_eq!(anzahl(&mut d.client, "ARTIKEL_GEAENDERT"), 8);
+}
+
+// Co-author: OpenAI Codex. Same product, reference and GTIN, different supply keys.
+#[test]
+fn supplier_batch_key() {
+    let mut d = db!();
+    stammdaten(&mut d);
+    let z = zeit(0);
+    d.als("ppc_core", |tx| {
+        for (sku, supplier, batch) in [
+            ("A-000001", "api", None),
+            ("A-000002", "api", Some("001")),
+            ("A-000003", "teuer", None),
+        ] {
+            db::insert_sourced(
+                tx,
+                &artikel(sku, Some("4043619838691"), "X1"),
+                "w",
+                &z,
+                Some(supplier),
+                batch,
+            )
+            .unwrap();
+        }
+    });
+    for batch in [None, Some("001")] {
+        let mut tx = d.client.transaction().unwrap();
+        assert!(
+            db::insert_sourced(
+                &mut tx,
+                &artikel("A-000004", None, "X1"),
+                "w",
+                &z,
+                Some("api"),
+                batch
+            )
+            .is_err()
+        );
+        tx.rollback().unwrap();
+    }
 }

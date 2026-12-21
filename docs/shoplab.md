@@ -41,7 +41,7 @@ Co-Autor: OpenAI Codex. Aus betrieb/shoplab ausschließlich index.html und lab.j
 
 Browserprobe mit installiertem Edge und playwright-core im Node-Suchpfad über `node betrieb/shoplab-test.cjs https://shoplab.ppc.at/`. Für diese URL verwendet der Test die öffentliche IP direkt, mit normaler TLS-Prüfung. Getrennt im LAN über Port 18443 testen. Beide Wege am Arbeitsplatz mit 390 und 1366 Pixel Breite geprüft. Kein unabhängiger Test aus einem Fremdnetz.
 
-## Interne Administration · 0.8.22
+## Interne Administration · 0.8.23
 
 Eigener Listener https://admin.shoplab.ppc.at:19443/ ohne öffentliche Weiterleitung. SeDat prüft die Quelladresse für Oberfläche und API getrennt. Die Liste enthält zunächst nur den Arbeitsplatz. Bei Adressänderung beide Einträge in conf/admin-sedat.toml prüfen. Eigene Benutzer-Units shoplab-internal-sedat und shoplab-internal-seda. Keine Testskripte im Webroot. Der Browser ruft /api/v1 auf, SeDat entfernt /api. Die Rust-API hört weiter nur auf Loopback. RP-ID admin.shoplab.ppc.at und Origin einschließlich Port 19443 müssen übereinstimmen.
 
@@ -51,16 +51,16 @@ Eigener Listener https://admin.shoplab.ppc.at:19443/ ohne öffentliche Weiterlei
 
 [AP-12 · Mailtest ohne Zustellung](ap12.md)
 
-## Artikelpflege und Veröffentlichung · 0.8.22
+## Artikelpflege und Veröffentlichung · 0.8.23
 
-Co-author OpenAI Codex. PPCShop 0.8.22 führt ein zentrales Nummernregister für Lieferanten, Hersteller, Warengruppen, Artikel und Kundenreferenzen ein. Eine Hauptgruppe bestimmt die Kalkulation. Weitere Zuordnungen und mehrere Eltern ermöglichen alternative Navigationswege ohne Artikelkopien. AP-14 ergänzt später die Kundendaten.
+Co-author OpenAI Codex. PPCShop 0.8.23 führt ein zentrales Nummernregister für Lieferanten, Hersteller, Warengruppen, Artikel und Kundenreferenzen ein. Eine Hauptgruppe bestimmt die Kalkulation. Weitere Zuordnungen und mehrere Eltern ermöglichen alternative Navigationswege ohne Artikelkopien. AP-14 ergänzt später die Kundendaten.
 
 [Shop im Büronetz](https://shoplab.ppc.at:18443/) über Port 18443 öffnen. Öffentlich gilt HTTPS-Port 443.
 
 Co-author OpenAI Codex. [Artikelpflege](https://admin.shoplab.ppc.at:19443/?view=manage) im freigeschalteten Netz öffnen. [Öffentlicher Testshop](https://shoplab.ppc.at/). Keine Aufträge oder Zahlungen. Nur veröffentlichbare Testdaten verwenden.
 
 1. Ab Stufe 2 unter **Stammdaten** Hersteller, Warengruppe und Lieferant anlegen. Neue Gruppen rechnen auf Cent mit 20 % USt. Bestehende Gruppen können auf …9,90 oder …,90 runden. Beispiel mit 10 Euro EK netto, 20 % Aufschlag, 10 % Mindestaufschlag und Cent-Rundung ergibt 14,40 Euro brutto ohne Nebenkosten.
-2. Artikel anlegen, kopieren oder das CSV-Muster herunterladen. UTF-8, Semikolon, maximal 500 Datenzeilen und 1 MB. Spalten zuordnen und jeweils eine Zeile zur Prüfung öffnen. Stammdaten per Registernummer referenzieren. Die Vorschau schreibt nichts. Jede Variante erhält eine eigene Nummer A-123456 und mindestens MPN oder GTIN. Ein JPEG oder PNG wird im Browser als JPEG auf 400 × 400 Pixel eingepasst. Keine personenbezogenen Daten in Bilder oder Texte aufnehmen.
+2. Artikel anlegen, kopieren oder das CSV-Muster herunterladen. UTF-8, Semikolon, maximal 500 Datenzeilen und 1 MB. Spalten zuordnen und jeweils eine Zeile zur Prüfung öffnen. Stammdaten per Registernummer referenzieren. Die Vorschau schreibt nichts. Jede Variante erhält eine eigene Nummer A-123456 und eine MPN und optional eine GTIN. Ein JPEG oder PNG wird im Browser als JPEG auf 400 × 400 Pixel eingepasst. Keine personenbezogenen Daten in Bilder oder Texte aufnehmen.
 3. Begründung eingeben, Entwurf speichern und Preis prüfen. Speichern entfernt eine bisherige Freigabe. Bei Testbestand ab eins kann Stufe 3 die externe Verfügbarkeit für fehlende Lagerregeln bestätigen und die gespeicherte Version samt Preis mit Passkey freigeben. Änderungen in einem zweiten Fenster führen bei veralteter Version zu HTTP 409. Neu laden und vergleichen.
 4. Nach etwa 15 Sekunden den Shop neu laden. Mit Artikelnummer suchen, Sprache und Darstellung wechseln, PDF über den Druckdialog speichern und Warenkorb simulieren. Danach sperren und erneut laden. Zum Entsperren als Entwurf speichern und neu freigeben. Archivieren ist endgültig, der Verlauf bleibt erhalten.
 
@@ -73,3 +73,12 @@ Grenzen des Tests sind 1.000 Artikel in der Adminliste, 100 Verlaufseinträge je
 Unter **Artikelpflege → Nummernregister** nach Name, Nummer oder bisherigem Schlüssel suchen. Migration 0017 registriert Bestand und Neuzugänge in derselben Transaktion wie die jeweilige Änderung. Neue interne Nummern beginnen bei 10001. l- bezeichnet Lieferanten, h- Hersteller, w- Warengruppen und k- Kundenreferenzen. Die gemeinsame Folge darf Lücken haben. Eine leere Artikelnummer vergibt eine freie Nummer von A-000001 bis A-999999. Bestehende Artikelnummern bleiben gültig. Für Kundenreferenzen eindeutige externe Kennungen verwenden. Sie erzeugen keinen Zugang. Belegnummern bleiben separat.
 
 Zwei gleichnamige Lieferanten anlegen und die Nummern vergleichen. Zwei Obergruppen und eine Untergruppe mit einem Hauptpfad und einem zusätzlichen Elternteil anlegen. Die Untergruppe beim Artikel als Hauptgruppe wählen und bei Bedarf weitere Gruppen ergänzen. Mehrfachauswahl mit Strg oder Cmd. Nur die Hauptgruppe des Artikels bestimmt die Kalkulation. Nach Freigabe erfasst der Shopfilter alle Zuordnungen und deren Vorfahren. Angezeigt wird der Hauptpfad. Unter **Hierarchie bearbeiten** einen Nachfahren als Obergruppe versuchen. Die Änderung muss scheitern. Vor einer Änderung der Eltern aktive Artikel im betroffenen Teilbaum zurückziehen, danach prüfen und wieder freigeben.
+
+Co-author OpenAI Codex. ShopLab 0.8.23 ordnet Artikel nach Hersteller, Lieferant, Herstellerartikelnummer und optionaler Charge eindeutig zu. Gruppen vererben öffentliche Merkmale über den Hauptpfad und unterstützen automatische Zuordnungen. Die Admin-Anmeldung bietet optional ein Cookie für den eigenen PC mit zwei Stunden Leerlauf und zwölf Stunden Höchstdauer.
+
+### Anmeldung, Chargen und automatische Gruppen
+
+- Am eigenen PC beim nächsten Login das Kästchen unter der Kontokennung auswählen. Ein bestehender Login wird dadurch nicht rückwirkend verlängert. Der Host-Cookie bleibt höchstens zwölf Stunden ab Anmeldung bestehen. Der Server beendet die Sitzung nach zwei Stunden Leerlauf, standardmäßig nach 30 Minuten. Eingabe, Klick und Scrollen in der sichtbaren Administration melden Aktivität höchstens alle fünf Minuten. Bei Abmeldung wird das Cookie gelöscht. Die artikelbezogene Passkey-Freigabe bleibt erforderlich.
+- Im Editor und seinem CSV-Muster gibt es die optionale Spalte **batch**. MPN und Charge werden außen getrimmt und unterscheiden Groß- und Kleinschreibung. Zweimal dieselbe Kombination ohne Charge ergibt einen Konflikt, auch bei archivierten Artikeln. Lieferant oder Charge wechseln und als eigene Artikelnummer speichern. Die gleiche GTIN ist für dieselbe Hersteller-MPN-Kombination zulässig. Der alte CSV-Schnellentwurf ohne Lieferant ist nur eine Vorstufe. Vor Freigabe im Editor vervollständigen. Es gibt noch keine chargenweise Lagerbewegung.
+- Unter **Hierarchie bearbeiten** vererbbare öffentliche Merkmale eintragen, etwa **RAM_GB=16**. Eine Zeile pro Schlüssel. Die nähere Hauptgruppe überschreibt ihre Vorfahren, der Artikel überschreibt die Gruppe. Nebenpfade liefern keine Vorgaben. Entwurf neu speichern und die aufgelösten Werte vor der Freigabe prüfen. Keine vertraulichen Angaben eintragen.
+- Für eine automatische Warengruppe z. B. **RAM_GB**, **Mindestens**, **16** und **600,00** Euro Höchstpreis einstellen. Der nächste Export berücksichtigt alle passenden veröffentlichten Artikel. Der Preis ist inklusive, der Zahlenvergleich akzeptiert nichtnegative ganze Zahlen. Die Option zur Verfügbarkeit wertet nur die Testmenge aus. Im Shop lässt sich jeweils ein Merkmal mit Gruppe und Textsuche kombinieren.

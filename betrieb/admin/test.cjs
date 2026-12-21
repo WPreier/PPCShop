@@ -20,7 +20,7 @@ const path=require('node:path');
    const pathApi=u.pathname.slice(4)+u.search;
    const headers={'content-type':'application/json'};
    const browserHeaders=await req.allHeaders();
-   for(const name of ['ppc-bestaetigung','x-ppc-admin','cookie','origin','sec-fetch-site']){
+   for(const name of ['ppc-bestaetigung','x-ppc-admin','x-ppc-remember','cookie','origin','sec-fetch-site']){
      if(browserHeaders[name])headers[name]=browserHeaders[name];
    }
    if(pathApi==='/v1/ich'&&headers.cookie)session=headers.cookie.split('__Host-ppc-admin=')[1].split(';')[0];
@@ -219,6 +219,11 @@ const path=require('node:path');
    const addMaster=async(kind,name)=>{
      await p.selectOption('#mKind',kind);await p.fill('#mName',name);
      if(kind==='maker')await p.fill('#mCountry','TW');
+     if(name==='Mini-PC')await p.fill('#mDefaults','RAM_GB=16');
+     if(name==='Fast'){
+       await p.check('#mAuto');await p.fill('#mKey','RAM_GB');await p.selectOption('#mMode','min');
+       await p.fill('#mValue','8');await p.fill('#mPrice','15,00');await p.check('#mAvailable');
+     }
      const response=p.waitForResponse(r=>r.url().endsWith('/catalog/master'));
      await p.click('#mSave');
      const result=await response;assert.equal(result.status(),201);
@@ -228,6 +233,7 @@ const path=require('node:path');
    };
    await addMaster('maker','Asus');
    const mini=await addMaster('group','Mini-PC');
+   await addMaster('group','Fast');
    const s1=await addMaster('supplier','Cyberport');
    const s2=await addMaster('supplier','Cyberport');
    assert.notEqual(s1,s2);
@@ -253,6 +259,7 @@ const path=require('node:path');
    await p.setInputFiles('#pCsv',{name:'test.csv',mimeType:'text/csv',buffer:Buffer.from('number;name;maker;group;mpn;supplier;ek;quantity\nA-123456;"USB; Lab";probe;'+usb+';MK456;'+s1+';10,00;3\n')});
    await p.selectOption('#mapcost','6');await p.click('#pImport');
    await p.selectOption('#pExtra','kabel');
+   await p.fill('#pFeatures','CPU=Intel');await p.fill('#pgtin','4043619838691');
    const png=await p.locator('#manage').screenshot();
    await p.setInputFiles('#pImage',{name:'sample.png',mimeType:'image/png',buffer:png});
    await p.waitForSelector('#studio img:visible');
@@ -268,8 +275,13 @@ const path=require('node:path');
    await p.fill('#pReason','Test archive');await p.click('#pArchive');
    await p.getByText(/^A-123456 · Archiviert · v4/).waitFor();
    await p.click('#pBack');await p.click('#copyA-123456');
-   await p.fill('#pmpn','MK457');await p.fill('#pReason','Auto SKU');
+   await p.fill('#pReason','Auto SKU');
+   await p.fill('#pnumber','A-999999');
+   await p.click('#pSave');await p.getByText(/^Konflikt./).waitFor();
+   await p.fill('#pnumber','');await p.fill('#pbatch','LOT-1');
    await p.click('#pSave');await p.getByText(/^A-000001 · Entwurf · v1/).waitFor();
+   await p.click('#pBack');await p.click('#copyA-123456');await p.fill('#pReason','Supplier 2');
+   await p.selectOption('#psupplier',s2);await p.click('#pSave');await p.getByText(/^A-000002 · Entwurf · v1/).waitFor();
  }
  await p.click('#people');
  await p.getByText(/Shoplab ·/).waitFor();
@@ -284,6 +296,13 @@ const path=require('node:path');
  await p.reload();
  await p.waitForSelector('#login button:enabled');
  assert(await p.locator('#session').isHidden());
+ await p.fill('#account','probe');await p.check('#remember');await p.click('#login button');
+ await p.waitForSelector('#session:visible');
+ const trusted=(await p.context().cookies()).find(c=>c.name==='__Host-ppc-admin');
+ assert(trusted?.httpOnly&&trusted.secure&&trusted.sameSite==='Strict'&&Math.abs(trusted.expires-Date.now()/1000-43200)<120);
+ await p.reload();await p.waitForSelector('#session:visible');
+ await p.click('#logout');await p.waitForSelector('#login button:enabled');
+ assert.equal((await p.context().cookies()).length,0);
  console.log('Passkey, Artikel, Warteschlange, Konten und Zugriffsschutz OK');
  } finally {await browser.close();}
 })().catch(e=>{console.error(e.message);process.exitCode=1});
