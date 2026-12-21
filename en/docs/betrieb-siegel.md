@@ -54,4 +54,4 @@ The unit is hardened (`ProtectSystem=strict`, no rights, only the two folders ca
 
 * Contracts with the real suppliers (V-39 timestamp, O-09 object storage); until then, the ShopTest simulators are the opposite side.
 * TLS to signage.
-* Page `www.ppcshop.online/siegel/` delivers the first sedat service (week 5); until then it is in the repository `ppcshop-siegel` Readable.
+* Page `www.ppcshop.at/siegel/` delivers the first sedat service (week 5); until then it is in the repository `ppcshop-siegel` Readable.

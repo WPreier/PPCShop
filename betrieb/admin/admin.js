@@ -2,14 +2,14 @@
 'use strict';
 (() => {
  const el = id => document.getElementById(id);
- let token;
+
  const enc = bytes => btoa(Array.from(new Uint8Array(bytes), x => String.fromCharCode(x)).join(''))
    .replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
  async function api(path, body) {
    const headers = {'Content-Type':'application/json'};
-   if (token) headers.Authorization = 'Bearer ' + token;
+   headers['X-PPC-Admin']='1';
    const response = await fetch('/api/v1/'+path,{method:body?'POST':'GET',headers,
-     body:JSON.stringify(body),cache:'no-store',credentials:'omit',mode:'same-origin',
+     body:JSON.stringify(body),cache:'no-store',credentials:'same-origin',mode:'same-origin',
      redirect:'error',signal:AbortSignal.timeout(15000)});
    if (!response.ok) {
      const err=new Error('API');err.status=response.status;throw err;
@@ -23,6 +23,7 @@
    el('status').textContent=t('Bitte warten …','Please wait …');
    try {await fn();}
    catch (e) {
+     if(e.status===401&&!el('session').hidden){releaseSamples();clearUsers();el('jobsList').replaceChildren();clearPreview();el('draft').reset();el('items').replaceChildren();el('session').hidden=true;el('access').hidden=false;canRetry=false;}
      el('status').textContent=({
        400:t('Eingaben prüfen.','Check your input.'),401:t('Zugang oder Sitzung ungültig.','Invalid login or session.'),
        403:t('Keine Berechtigung.','Access denied.'),409:!el('jobs').hidden?t('Auftragsstatus geändert. Bitte aktualisieren.','Job status changed. Refresh the list.'):t('Konflikt. Artikeldaten prüfen.','Conflict. Check product data.'),
@@ -48,17 +49,19 @@
    run(async()=>{
      const {challenge_id,publicKey}=await api('anmeldung/start',{konto:el('account').value.trim()});
      const {response,rawId}=await navigator.credentials.get({publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(publicKey)});
-     const data=await api('anmeldung/abschluss',{challenge_id,credential_id:enc(rawId),
+     await api('anmeldung/abschluss',{challenge_id,credential_id:enc(rawId),
        client_data_json:enc(response.clientDataJSON),authenticator_data:enc(response.authenticatorData),signatur:enc(response.signature)});
-     if(!data.token) throw new Error('Sitzung');
-     token=data.token;
-     el('access').hidden=true;el('session').hidden=false;
-     const me=await api('ich');canRetry=me.hoechste_stufe>=2;el('jobs').hidden=true;
-     el('users').hidden=true;el('products').hidden=false;
-     el('status').textContent=me.name+t(' · Stufe ',' · Level ')+me.hoechste_stufe;
-     if(new URLSearchParams(location.search).get('view')==='queue'){el('products').hidden=true;el('jobs').hidden=false;await jobs();}
+     await resume();
    });
  };
+ async function resume(){
+     const me=await api('ich');el('access').hidden=true;el('session').hidden=false;canRetry=me.hoechste_stufe>=2;el('jobs').hidden=true;
+     el('users').hidden=true;el('products').hidden=false;
+     el('status').textContent=me.name+t(' · Stufe ',' · Level ')+me.hoechste_stufe;
+     const view=new URLSearchParams(location.search).get('view');
+     if(view==='people'){await people();}
+     if(view==='queue'){el('products').hidden=true;el('jobs').hidden=false;await jobs();}
+ }
  const en=new URLSearchParams(location.search).get('lang')==='en';
  const t=(de,english)=>en?english:de;
  const templates={confirmation:t('Bestellbestätigung','Order confirmation'),invoice:t('Rechnung','Invoice'),correction:t('Korrektur','Correction'),withdrawal:t('Rücktritt','Withdrawal')};
@@ -212,7 +215,13 @@
      }
    }
  }
+ function rememberView(view){
+   const url=new URL(location.href);
+   url.searchParams.set('view',view);
+   history.replaceState(null,'',url);
+ }
  el('queue').onclick=()=>run(async()=>{
+   rememberView('queue');
    el('users').hidden=true;el('products').hidden=true;el('jobs').hidden=false;
    await jobs();
  });
@@ -251,8 +260,9 @@
  el('refreshJobs').onclick=()=>run(jobs);
  el('jobState').onchange=()=>run(jobs);
  function clearUsers(){el('accounts').replaceChildren();}
- el('catalog').onclick=()=>{el('jobs').hidden=true;el('users').hidden=true;el('products').hidden=false;el('status').textContent=t('Artikel','Products');};
- el('people').onclick=()=>run(async()=>{el('jobs').hidden=true;
+ el('catalog').onclick=()=>{rememberView('catalog');el('jobs').hidden=true;el('users').hidden=true;el('products').hidden=false;el('status').textContent=t('Artikel','Products');};
+ el('people').onclick=()=>run(people);
+ async function people(){rememberView('people');el('jobs').hidden=true;
    el('products').hidden=true;el('users').hidden=false;
    clearUsers();
    const {konten}=await api('konten');
@@ -272,7 +282,7 @@
      el('accounts').append(card);
    }
    el('status').textContent=konten.length+t(' Konten',' accounts');
- });
+ }
  let pending;
  function clearPreview(){
    pending=undefined;
@@ -322,7 +332,13 @@
  el('logout').onclick=()=>run(async()=>{
    releaseSamples();clearUsers();el('jobsList').replaceChildren();el('jobState').value='all';canRetry=false;
    try{await api('abmeldung',{});}finally{
-   clearPreview();el('draft').reset();el('items').replaceChildren();token=undefined;el('session').hidden=true;el('access').hidden=false;}
+   clearPreview();el('draft').reset();el('items').replaceChildren();el('session').hidden=true;el('access').hidden=false;}
    el('status').textContent=t('Abgemeldet.','Signed out.');
+ });
+ run(async()=>{
+   try{await resume();}catch(e){
+     if(e.status!==401)throw e;
+     el('status').textContent='';
+   }
  });
 })();

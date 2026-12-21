@@ -1,6 +1,6 @@
 # Häufige Fragen (FAQ) des Shops
 
-Die FAQ sind Teil des Shops: Sie liegen hier im Repository, werden mit jeder Version ausgeliefert und unter `www.ppcshop.online/hilfe/faq/` angezeigt. Die lokale KI-Beratung (ShopPlan Kap. 34) beantwortet Fragen aus denselben Texten.
+Die FAQ sind Teil des Shops: Sie liegen hier im Repository, werden mit jeder Version ausgeliefert und unter `www.ppcshop.at/hilfe/faq/` angezeigt. Die lokale KI-Beratung (ShopPlan Kap. 34) beantwortet Fragen aus denselben Texten.
 
 Regeln:
 
@@ -14,3 +14,5 @@ Regeln:
 | [zahlung-referenz.md](zahlung-referenz.md) | Belegnummern, Zahlungsreferenz und ihre Prüfziffer |
 
 Lizenz: CC0 1.0 (gemeinfrei), wie alles unter `oeffentlich/`.
+
+<!-- Co-author: OpenAI Codex -->

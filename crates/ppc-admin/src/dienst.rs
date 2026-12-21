@@ -2007,7 +2007,7 @@ impl Dienst {
             _ => "ANDERS",
         };
         let pfad = r.url().to_string();
-        let koepfe: Vec<(String, String)> = r
+        let mut koepfe: Vec<(String, String)> = r
             .headers()
             .iter()
             .map(|h| {
@@ -2017,6 +2017,34 @@ impl Dienst {
                 )
             })
             .collect();
+        // Browser sessions use a host-only cookie. Require a non-simple header
+        // and reject foreign origins before consulting ambient credentials.
+        let browser = koepfe
+            .iter()
+            .any(|(n, v)| n.eq_ignore_ascii_case("X-PPC-Admin") && v == "1");
+        if browser {
+            let unsafe_context = koepfe.iter().any(|(n, v)| {
+                n.eq_ignore_ascii_case("Authorization")
+                    || (n.eq_ignore_ascii_case("Origin") && !self.e.partei.origins.contains(v))
+                    || (n.eq_ignore_ascii_case("Sec-Fetch-Site") && v != "same-origin")
+            });
+            if unsafe_context {
+                let _ = r.respond(Response::from_string("{}").with_status_code(403));
+                return;
+            }
+            let tokens: Vec<_> = koepfe
+                .iter()
+                .filter(|(n, _)| n.eq_ignore_ascii_case("Cookie"))
+                .flat_map(|(_, v)| v.split(';'))
+                .filter_map(|s| s.trim().strip_prefix("__Host-ppc-admin="))
+                .collect();
+            if let [value] = tokens.as_slice()
+                && value.len() == 43
+            {
+                let auth = format!("Bearer {value}");
+                koepfe.push(("Authorization".to_owned(), auth));
+            }
+        }
         let adresse = r.remote_addr().map(|a| a.ip());
         let mut k = Vec::new();
         let zu_gross = r
@@ -2025,7 +2053,7 @@ impl Dienst {
             .read_to_end(&mut k)
             .is_err()
             || k.len() > KOERPER_MAX;
-        let a = match adresse {
+        let mut a = match adresse {
             // HTTP requests cannot invoke the legacy account mutation handlers.
             None => antwort(403, &json!({"fehler": "Absender unbekannt"})),
             Some(_) if !network_route(methode, &pfad) => antwort(
@@ -2044,7 +2072,31 @@ impl Dienst {
                 },
             ),
         };
+        let mut cookie = None;
+        if browser && pfad == "/v1/anmeldung/abschluss" && a.status == 200 {
+            if let Ok(mut data) = serde_json::from_str::<Value>(&a.koerper)
+                && let Some(value) = data.as_object_mut().and_then(|map| map.remove("token"))
+                && let Some(value) = value.as_str()
+            {
+                cookie = Some(format!(
+                    "__Host-ppc-admin={value}; Secure; HttpOnly; SameSite=Strict; Path=/"
+                ));
+                a.koerper = data.to_string();
+            } else {
+                a = antwort(500, &json!({}));
+            }
+        } else if browser && (pfad == "/v1/abmeldung" || (a.status == 401 && pfad == "/v1/ich")) {
+            cookie = Some(
+                "__Host-ppc-admin=; Max-Age=0; Secure; HttpOnly; SameSite=Strict; Path=/"
+                    .to_string(),
+            );
+        }
         let mut resp = Response::from_string(a.koerper).with_status_code(a.status);
+        if let Some(value) = cookie
+            && let Ok(h) = Header::from_bytes("Set-Cookie", value)
+        {
+            resp.add_header(h);
+        }
         for (n, w) in [
             ("Content-Type", "application/json; charset=utf-8"),
             ("Cache-Control", "no-store"),

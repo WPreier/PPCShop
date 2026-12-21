@@ -168,24 +168,28 @@ pub fn bauen(
     }
 
     let einleitung = match b.art {
-        Art::Rechnung => "Wir danken für Ihren Auftrag und verrechnen wie folgt:".into(),
+        Art::Rechnung => {
+            "Vielen Dank für Ihren Auftrag. Wir berechnen Ihnen folgende Leistungen.".into()
+        }
         Art::Gutschrift => {
             let r = b
                 .bezug
                 .first()
                 .map(|r| format!(" zur Rechnung {} vom {}", r.nummer, datum(r.datum)))
                 .unwrap_or_default();
-            format!("Wir schreiben Ihnen{r} gut:")
+            format!("Wir erstatten Ihnen{r} den folgenden Betrag.")
         }
         Art::Lieferschein => "Wir liefern Ihnen:".into(),
         Art::Auftragsbestaetigung => {
-            "Wir danken für Ihre Bestellung und bestätigen den Auftrag wie folgt:".into()
+            "Vielen Dank für Ihre Bestellung. Wir bestätigen Ihnen folgende Artikel und Preise."
+                .into()
         }
         Art::Angebot => "Wir bieten Ihnen freibleibend an:".into(),
         Art::Mahnung => {
             let st = b.mahnung.as_ref().map_or(1, |m| m.stufe);
             if st <= 1 {
-                "Bei der Durchsicht unserer Buchhaltung ist uns aufgefallen, dass folgende Beträge noch offen sind. Sicher ist das nur übersehen worden:".into()
+                "Für die folgenden Rechnungen haben wir noch keinen Zahlungseingang verbucht."
+                    .into()
             } else {
                 format!(
                     "{}. Mahnung: Leider haben wir trotz unserer Erinnerung noch keine Zahlung erhalten. Bitte überweisen Sie den offenen Betrag umgehend:",
@@ -323,13 +327,13 @@ pub fn bauen(
             match z.zahlart {
                 Zahlart::Ueberweisung => {
                     zahlung.push(format!(
-                        "Bitte überweisen Sie auf: {}, IBAN {}{}",
+                        "Empfänger: {} · IBAN {}{}",
                         p.name,
                         v.iban,
-                        if v.bic.is_empty() {
+                        if b.payment_bic().is_empty() {
                             String::new()
                         } else {
-                            format!(", BIC {}", v.bic)
+                            format!(", BIC {}", b.payment_bic())
                         }
                     ));
                 }
@@ -390,12 +394,14 @@ pub fn bauen(
     }
     spalte2.extend(v.fuss.iter().cloned());
     let mut spalte3 = Vec::new();
-    if !v.bank.is_empty() {
-        spalte3.push(v.bank.clone());
-    }
-    spalte3.push(format!("IBAN {}", v.iban));
-    if !v.bic.is_empty() {
-        spalte3.push(format!("BIC {}", v.bic));
+    if b.art != Art::Auftragsbestaetigung {
+        if !v.bank.is_empty() {
+            spalte3.push(v.bank.clone());
+        }
+        spalte3.push(format!("IBAN {}", v.iban));
+        if !b.payment_bic().is_empty() {
+            spalte3.push(format!("BIC {}", b.payment_bic()));
+        }
     }
     if let Some(m) = &p.email {
         spalte3.push(m.clone());
@@ -425,8 +431,16 @@ pub fn bauen(
         zahlbar,
         vermerke,
         zahlung,
-        zahlungsreferenz: referenz,
-        zahlungsreferenz_gruppiert: gruppiert,
+        zahlungsreferenz: if b.art == Art::Auftragsbestaetigung {
+            String::new()
+        } else {
+            referenz
+        },
+        zahlungsreferenz_gruppiert: if b.art == Art::Auftragsbestaetigung {
+            String::new()
+        } else {
+            gruppiert
+        },
         zahlcode,
         zahlhinweis: b.art.mit_zahlcode() && s.zahlbar > 0,
         posten,

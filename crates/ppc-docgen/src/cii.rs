@@ -229,9 +229,9 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
                 x.auf("ram:PayeePartyCreditorFinancialAccount", &[]);
                 x.text("ram:IBANID", &[], &b.verkaeufer.iban.replace(' ', ""));
                 x.zu();
-                if !b.verkaeufer.bic.is_empty() {
+                if !b.payment_bic().is_empty() {
                     x.auf("ram:PayeeSpecifiedCreditorFinancialInstitution", &[]);
-                    x.text("ram:BICID", &[], &b.verkaeufer.bic);
+                    x.text("ram:BICID", &[], b.payment_bic());
                     x.zu();
                 }
             }

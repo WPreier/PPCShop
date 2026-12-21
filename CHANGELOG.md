@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.18 – 2026-12-21
+
+Co-author OpenAI Codex. Browsersitzung beim Neuladen, Belegvorlage 2, Inlandszahlungen und korrigierte Shopdomain.
+
 ## 0.8.17 – 2026-12-21
 
 Co-author OpenAI Codex. AP-12 · Geprüfte PDF-Vorschau, Download und zweisprachige Musterbestätigung für den Rücktritt.

@@ -92,7 +92,7 @@ fn bel_02_alle_belegarten_entstehen_als_pdf_a3() {
         assert!(s.contains("<pdfaid:part>3</pdfaid:part>"));
         assert!(s.contains("<pdfaid:conformance>B</pdfaid:conformance>"));
         assert_eq!(a.pdf.name, format!("{}.pdf", b.nummer));
-        assert!(a.vorlage.starts_with("beleg-1@"));
+        assert!(a.vorlage.starts_with("beleg-2@"));
         if b.art.ist_rechnung() {
             assert!(s.contains("<fx:ConformanceLevel>EN 16931</fx:ConformanceLevel>"));
             assert!(s.contains("<pdfaSchema:prefix>fx</pdfaSchema:prefix>"));
@@ -195,7 +195,7 @@ fn bel_06_pdf_text_und_xml_zeigen_dieselben_werte() {
 }
 
 #[test]
-fn zahlungsreferenz_auf_jedem_beleg() {
+fn payment_reference_excludes_order_confirmation() {
     for b in beispiel::alle() {
         let a = erzeugen(&b).unwrap();
         let flach: String = text_von(&a)
@@ -207,7 +207,24 @@ fn zahlungsreferenz_auf_jedem_beleg() {
             .parse::<ppc_beleg::Belegnummer>()
             .unwrap()
             .zahlungsreferenz_gruppiert();
-        assert!(flach.contains(&g), "{}: {g}", b.nummer);
+        if b.art == Art::Auftragsbestaetigung {
+            assert!(!flach.contains(&g));
+            for term in [
+                "IBAN",
+                "BIC",
+                "Skonto",
+                "Überweisung",
+                "Zahlung",
+                "Zahlen mit Code",
+                "Banking-App",
+                "Zu zahlen",
+            ] {
+                assert!(!flach.contains(term), "{term}");
+            }
+            assert!(flach.contains("Auftragssumme"));
+        } else {
+            assert!(flach.contains(&g), "{}: {g}", b.nummer);
+        }
     }
 }
 
@@ -406,4 +423,25 @@ fn mahnstufe_bestimmt_den_titel() {
         t2.contains("Mahnung-Nr.") && !t2.contains("Zahlungserinnerung"),
         "{t2}"
     );
+}
+
+#[test]
+fn domestic_payment_rules() {
+    let mut b = beispiel::rechnung();
+    b.nummer = "RE-2027-000001".into();
+    let a = erzeugen(&b).unwrap();
+    assert!(!a.text.contains("BIC"));
+    assert!(a.text.contains("rechnung@ppcshop.at"));
+    for f in &a.xml {
+        assert!(!String::from_utf8_lossy(&f.inhalt).contains("BKAUATWW"));
+    }
+    let z = b.zahlung.as_mut().unwrap();
+    z.skonto.as_mut().unwrap().bis = z.faellig;
+    assert!(erzeugen(&b).is_ok());
+    b.zahlung.as_mut().unwrap().skonto.as_mut().unwrap().bis = date(2027, 2, 15);
+    assert!(matches!(erzeugen(&b), Err(Fehler::Pflicht(_))));
+    let mut au = beispiel::auftragsbestaetigung();
+    au.nummer = "AU-2027-000001".into();
+    au.zahlung = beispiel::rechnung().zahlung;
+    assert!(matches!(erzeugen(&au), Err(Fehler::Pflicht(_))));
 }

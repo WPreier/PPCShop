@@ -17,9 +17,9 @@ use uuid::Uuid;
 
 use crate::antworten::{Ampel, Entscheidung, Meldestufe, PpwrBewertung};
 
-/// Namespace of the derived event UUIDs (UUID v5 of `ppcshop.online/cradipa`).
+/// Frozen UUID namespace. Domain changes must preserve event idempotency.
 fn namensraum() -> Uuid {
-    Uuid::new_v5(&Uuid::NAMESPACE_URL, b"https://ppcshop.online/cradipa")
+    Uuid::from_u128(0x983eebcac1e750d78de60d605242cacd)
 }
 
 /// a final booking request without database reference; `ppc_db::journal::Antrag` is formed from

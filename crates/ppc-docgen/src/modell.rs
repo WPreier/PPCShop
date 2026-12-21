@@ -88,10 +88,7 @@ impl Art {
 
     /// Does the receipt have an EPC QR code for paying?
     pub fn mit_zahlcode(self) -> bool {
-        matches!(
-            self,
-            Art::Rechnung | Art::Mahnung | Art::Auftragsbestaetigung
-        )
+        matches!(self, Art::Rechnung | Art::Mahnung)
     }
 
     pub fn aus_kreis(kreis: &str) -> Option<Art> {
@@ -392,6 +389,17 @@ impl Beleg {
             gueltig_bis: None,
             hinweise: Vec::new(),
             waehrung: eur(),
+        }
+    }
+}
+
+impl Beleg {
+    /// Domestic Austrian documents omit the BIC, including electronic payment data.
+    pub fn payment_bic(&self) -> &str {
+        if self.verkaeufer.partei.land == "AT" && self.kaeufer.land == "AT" {
+            ""
+        } else {
+            &self.verkaeufer.bic
         }
     }
 }

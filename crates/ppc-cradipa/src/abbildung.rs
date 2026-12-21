@@ -13,7 +13,7 @@ use crate::cce::{
 };
 
 /// Origin of public addresses (GS1 Digital Link on the shop domain).
-pub const SHOP_BASIS: &str = "https://ppcshop.online";
+pub const SHOP_BASIS: &str = "https://ppcshop.at";
 
 /// A packaging component, as the shop manages it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -247,7 +247,7 @@ mod tests {
         assert_eq!(j["id"], "urn:cradipa:cce:ppcshop:4043619838691");
         assert_eq!(
             j["product_identity"]["gs1_digital_link"],
-            "https://ppcshop.online/01/04043619838691"
+            "https://ppcshop.at/01/04043619838691"
         );
         assert_eq!(
             j["ppwr_packaging"]["sales_packaging_components"][0]["recycled_content_pct"],

@@ -202,6 +202,12 @@ pub fn pruefen(b: &Beleg, s: &Summen) -> Vec<Mangel> {
         fehlt("bezug", "Gutschrift braucht die Originalrechnung (Kap. 12)");
     }
     if let Some(z) = &b.zahlung {
+        if b.art == Art::Auftragsbestaetigung {
+            fehlt(
+                "zahlung",
+                "Auftragsbestätigungen enthalten keine Zahlungsdaten",
+            );
+        }
         if z.faellig < b.datum {
             fehlt("zahlung.faellig", "Fälligkeit vor dem Ausstellungsdatum");
         }
@@ -209,11 +215,11 @@ pub fn pruefen(b: &Beleg, s: &Summen) -> Vec<Mangel> {
             fehlt("zahlung.bezahlt", "nicht negativ");
         }
         if let Some(sk) = z.skonto
-            && (sk.bis < b.datum || sk.prozent == 0 || sk.prozent >= 10_000)
+            && (sk.bis < b.datum || sk.bis > z.faellig || sk.prozent == 0 || sk.prozent >= 10_000)
         {
             fehlt(
                 "zahlung.skonto",
-                "Skonto: Datum ab Ausstellung, Satz über 0 und unter 100 %",
+                "Skonto: Datum zwischen Ausstellung und Fälligkeit, Satz über 0 und unter 100 %",
             );
         }
         if z.zahlart == crate::modell::Zahlart::Lastschrift

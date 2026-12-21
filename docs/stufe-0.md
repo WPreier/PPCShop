@@ -2,7 +2,7 @@
 
 [AP-10 und CSV-Vorlagen](ap10.md) · Co-Autor: OpenAI Codex
 
-Aktuelle Version 0.8.17 · [Abnahmeaufträge](abnahme.md) · Stand je Modulwoche: Abschnitt „Offen in Stufe 0“ unten und ShopPlan Kap. 17 „Stand der Umsetzung“
+Aktuelle Version 0.8.18 · [Abnahmeaufträge](abnahme.md) · Stand je Modulwoche: Abschnitt „Offen in Stufe 0“ unten und ShopPlan Kap. 17 „Stand der Umsetzung“
 
 Historischer Ausgangsstand 0.3.0 (Modulwoche 1 ohne Staging und Let's Encrypt; Modulwoche 2 Siegel, Nummernkreise mit 6 Stellen und Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite /siegel/, Zeitstempel, WORM und Signierdienst im Netz gegen Simulatoren; echte Anbieter offen).
 
@@ -66,7 +66,7 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 | Signierdienst auf eigener VM (O-32) | `ppc-signer dienst` (Protokoll v1, HMAC je Client, Zweck je Client, idempotent); `ppc-ledger` mit `PPC_SIGNER_URL`; Vertrag [SD-01](schnittstellen/signierdienst.md) | `crates/ppc-signer/tests/netz.rs`, `ci/sim-test.sh` gegen `signier-sim` |
 
 **Offen in Woche 2:**
-* Seite unter `www.ppcshop.online/siegel/` ausliefern (mit dem ersten sedat-Dienst, Woche 5); `ppcshop-siegel` ist angelegt.
+* Seite unter `www.ppcshop.at/siegel/` ausliefern (mit dem ersten sedat-Dienst, Woche 5); `ppcshop-siegel` ist angelegt.
 * Echte Anbieter: Vertrauensdiensteanbieter (V-39) und EU-Objektspeicher als gesperrte Kopie neben lokalem MinIO (O-09); Signier-VM aufsetzen mit Clevis/Tang (Betrieb).
 * Migrationen selbst als ADMIN_AKTION buchen (Kap. 05, Kap. 16).
 * Nummernformat mit der Steuerberatung bestätigen (O-40).

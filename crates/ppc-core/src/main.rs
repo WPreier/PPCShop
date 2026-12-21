@@ -321,10 +321,40 @@ fn run_mail_probe(
                 _ => return None,
             };
             let mut sample = beispiel::alle().into_iter().find(|b| b.art == art)?;
-            sample
-                .hinweise
-                .insert(0, format!("SHOPLAB TEST - NICHT BEZAHLEN - {}", job.id));
-            pdf = Some(ppc_docgen::erzeugen(&sample).ok()?.pdf);
+            sample.hinweise.insert(
+                0,
+                if art == Art::Auftragsbestaetigung {
+                    format!("SHOPLAB · MUSTER · {}", job.id)
+                } else {
+                    format!("SHOPLAB · TESTBELEG · NICHT BEZAHLEN · {}", job.id)
+                },
+            );
+            if art != Art::Auftragsbestaetigung {
+                let path = std::path::PathBuf::from(std::env::var_os("HOME")?)
+                    .join("shoplab/secrets/sample-iban");
+                let account = std::fs::read_to_string(path).ok()?;
+                let iban = account.trim();
+                let digits = iban.strip_prefix("AT")?;
+                if digits.len() != 18
+                    || !digits.bytes().all(|c| c.is_ascii_digit())
+                    || !digits[2..].starts_with("20205")
+                {
+                    return None;
+                }
+                let check = format!("{}1029{}", &digits[2..], &digits[..2]);
+                if check.parse::<u128>().ok()? % 97 != 1 {
+                    return None;
+                }
+                sample.verkaeufer.iban = iban
+                    .as_bytes()
+                    .chunks(4)
+                    .map(|p| String::from_utf8_lossy(p))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                sample.verkaeufer.bank = "Sparkasse Baden".into();
+                sample.verkaeufer.bic.clear();
+            }
+            pdf = Some(ppc_docgen::render_sample(&sample).ok()?.pdf);
         }
         cmd = Command::new("/usr/bin/unshare");
         cmd.args(["-Urnpf", "--kill-child", "/usr/bin/python3", "-I"])

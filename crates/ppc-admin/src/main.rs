@@ -11,8 +11,8 @@
 //! | Variable | Default | Purpose |
 //! |---|---|---|
 //! | `PPC_ADMIN_ADRESSE` | `127.0.0.1:8095` | Listen address |
-//! | `PPC_ADMIN_RP_ID` | `admin.ppcshop.online` | WebAuthn-RP-ID |
-//! | `PPC_ADMIN_ORIGINS` | `https://admin.ppcshop.online` | Allowed origins, comma-separated |
+//! | `PPC_ADMIN_RP_ID` | `admin.ppcshop.at` | WebAuthn-RP-ID |
+//! | `PPC_ADMIN_ORIGINS` | `https://admin.ppcshop.at` | Allowed origins, comma-separated |
 //! | `PPC_ADMIN_NETZE` | `127.0.0.1/32,::1/128` | Office networks, comma-separated CIDR |
 //! | `PPC_ADMIN_CLIENTS` | – | Read-only machine clients (JSON, protocol v1) |
 //!
@@ -96,8 +96,8 @@ fn laufen() -> Result<(), String> {
     };
     let e = Einstellung {
         partei: Partei {
-            rp_id: umgebung("PPC_ADMIN_RP_ID", "admin.ppcshop.online"),
-            origins: umgebung("PPC_ADMIN_ORIGINS", "https://admin.ppcshop.online")
+            rp_id: umgebung("PPC_ADMIN_RP_ID", "admin.ppcshop.at"),
+            origins: umgebung("PPC_ADMIN_ORIGINS", "https://admin.ppcshop.at")
                 .split(',')
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty())

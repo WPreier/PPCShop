@@ -71,7 +71,7 @@ Illustration Shop → CCE (Implementation `ppc_cradipa::abbildung`):
 | CCE | Shop |
 |---|---|
 | `id` | `urn:cradipa:cce:ppcshop:{gtin}` |
-| `product_identity.gs1_digital_link` | `https://ppcshop.online/01/{gtin14}` |
+| `product_identity.gs1_digital_link` | `https://ppcshop.at/01/{gtin14}` |
 | `product_identity.granularity` | `model` (serial numbers remain in the shop) |
 | `product_identity.shop_role` | Roll Off `hersteller.modell` |
 | Masses, dimensions | full gram and millimeter in the shop, in envelope as number |

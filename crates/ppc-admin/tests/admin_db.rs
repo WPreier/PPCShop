@@ -25,8 +25,8 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-const RP: &str = "admin.ppcshop.online";
-const ORIGIN: &str = "https://admin.ppcshop.online";
+const RP: &str = "admin.ppcshop.at";
+const ORIGIN: &str = "https://admin.ppcshop.at";
 const BUERO: &str = "10.0.10.20";
 
 struct Geteilt(Arc<TestUhr>);

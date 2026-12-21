@@ -52,4 +52,6 @@ Die Einheit ist gehärtet (`ProtectSystem=strict`, keine Rechte, nur die zwei Or
 
 * Verträge mit den echten Anbietern (V-39 Zeitstempel, O-09 Objektspeicher); bis dahin sind die ShopTest-Simulatoren die Gegenseite.
 * TLS zum Signierdienst.
-* Die Seite `www.ppcshop.online/siegel/` liefert der erste sedat-Dienst aus (Woche 5); bis dahin ist sie im Repository `ppcshop-siegel` lesbar.
+* Die Seite `www.ppcshop.at/siegel/` liefert der erste sedat-Dienst aus (Woche 5); bis dahin ist sie im Repository `ppcshop-siegel` lesbar.
+
+<!-- Co-author: OpenAI Codex -->

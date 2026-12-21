@@ -26,9 +26,9 @@ const FLAG_ED: u8 = 0x80;
 /// What the Service knows about itself.
 #[derive(Debug, Clone)]
 pub struct Partei {
-    /// RP-ID, z. B. `admin.ppcshop.online`.
+    /// RP-ID, z. B. `admin.ppcshop.at`.
     pub rp_id: String,
-    /// Zulässige Origins, z. B. `https://admin.ppcshop.online`.
+    /// Zulässige Origins, z. B. `https://admin.ppcshop.at`.
     pub origins: Vec<String>,
 }
 
@@ -345,8 +345,8 @@ mod tests {
 
     fn partei() -> Partei {
         Partei {
-            rp_id: "admin.ppcshop.online".into(),
-            origins: vec!["https://admin.ppcshop.online".into()],
+            rp_id: "admin.ppcshop.at".into(),
+            origins: vec!["https://admin.ppcshop.at".into()],
         }
     }
 
@@ -360,24 +360,24 @@ mod tests {
     #[test]
     fn auth_daten_regeln() {
         let p = partei();
-        let a = auth_daten(&ad(0x05, "admin.ppcshop.online"), &p).unwrap();
+        let a = auth_daten(&ad(0x05, "admin.ppcshop.at"), &p).unwrap();
         assert_eq!(a.zaehler, 7);
         assert!(!a.sicherbar());
         assert!(
-            auth_daten(&ad(0x1d, "admin.ppcshop.online"), &p)
+            auth_daten(&ad(0x1d, "admin.ppcshop.at"), &p)
                 .unwrap()
                 .sicherbar()
         );
         for (flags, rp, warum) in [
-            (0x05, "ppcshop.online", "rpIdHash"),
-            (0x04, "admin.ppcshop.online", "UP"),
-            (0x01, "admin.ppcshop.online", "UV"),
-            (0x15, "admin.ppcshop.online", "BS ohne BE"),
-            (0x45, "admin.ppcshop.online", "AT ohne Daten"),
+            (0x05, "ppcshop.at", "rpIdHash"),
+            (0x04, "admin.ppcshop.at", "UP"),
+            (0x01, "admin.ppcshop.at", "UV"),
+            (0x15, "admin.ppcshop.at", "BS ohne BE"),
+            (0x45, "admin.ppcshop.at", "AT ohne Daten"),
         ] {
             assert!(auth_daten(&ad(flags, rp), &p).is_err(), "{warum}");
         }
-        let mut lang = ad(0x05, "admin.ppcshop.online");
+        let mut lang = ad(0x05, "admin.ppcshop.at");
         lang.push(0);
         assert!(auth_daten(&lang, &p).is_err(), "Rest");
         assert!(auth_daten(&[0; 36], &p).is_err());
@@ -390,7 +390,7 @@ mod tests {
         let gut = |typ: &str, origin: &str, co: bool| json_cd(typ, &b64::encode(&ch), origin, co);
         assert!(
             client_daten(
-                &gut("webauthn.get", "https://admin.ppcshop.online", false),
+                &gut("webauthn.get", "https://admin.ppcshop.at", false),
                 "webauthn.get",
                 &ch,
                 &p
@@ -399,7 +399,7 @@ mod tests {
         );
         assert!(
             client_daten(
-                &gut("webauthn.create", "https://admin.ppcshop.online", false),
+                &gut("webauthn.create", "https://admin.ppcshop.at", false),
                 "webauthn.get",
                 &ch,
                 &p
@@ -417,7 +417,7 @@ mod tests {
         );
         assert!(
             client_daten(
-                &gut("webauthn.get", "https://admin.ppcshop.online", true),
+                &gut("webauthn.get", "https://admin.ppcshop.at", true),
                 "webauthn.get",
                 &ch,
                 &p
@@ -426,7 +426,7 @@ mod tests {
         );
         assert!(
             client_daten(
-                &gut("webauthn.get", "https://admin.ppcshop.online", false),
+                &gut("webauthn.get", "https://admin.ppcshop.at", false),
                 "webauthn.get",
                 &[8u8; 32],
                 &p
@@ -491,7 +491,7 @@ mod tests {
     fn zufaellige_auth_daten_brechen_nie() {
         let p = partei();
         let mut x: u64 = 42;
-        let basis = ad(0x45, "admin.ppcshop.online");
+        let basis = ad(0x45, "admin.ppcshop.at");
         for _ in 0..5000 {
             let mut d = basis.clone();
             for _ in 0..(x % 120) {

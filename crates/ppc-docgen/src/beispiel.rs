@@ -17,16 +17,16 @@ pub fn verkaeufer() -> Verkaeufer {
             ort: "Pilgersdorf".into(),
             land: "AT".into(),
             uid: Some("ATU44653709".into()),
-            email: Some("rechnung@ppcshop.online".into()),
+            email: Some("rechnung@ppcshop.at".into()),
             kennung: None,
             peppol: Some("9915:ATU44653709".into()),
         },
         // Example IBAN from the bank's documents, not the company account.
         iban: "AT61 1904 3002 3457 3201".into(),
         bic: "BKAUATWW".into(),
-        bank: "Beispielbank".into(),
+        bank: String::new(),
         telefon: String::new(),
-        web: "ppcshop.online".into(),
+        web: "ppcshop.at".into(),
         fuss: vec![
             "Einzelunternehmen".into(),
             "Gewerbebehörde BH Oberpullendorf".into(),
@@ -122,7 +122,7 @@ pub fn rechnung() -> Beleg {
     );
     p1.seriennummern = vec!["G6NUC14A0001".into(), "G6NUC14A0002".into()];
     p1.rabatt = 2_596;
-    p1.rabatt_grund = "Zahlart-Rabatt Überweisung 2 %".into();
+    p1.rabatt_grund = "Rabatt 2 %".into();
     let p2 = pos(2, "PPC-KAB-HDMI2", "HDMI-Kabel 2 m, 8K", 3000, 1_290);
     let mut p3 = pos(
         3,
@@ -150,7 +150,8 @@ pub fn rechnung() -> Beleg {
         bezahlt: 0,
     });
     b.hinweise = vec![
-        "Gewährleistung nach den gesetzlichen Bestimmungen. Es gelten unsere AGB (ppcshop.online/agb).".into(),
+        "Gewährleistung nach den gesetzlichen Bestimmungen. Es gelten unsere AGB (ppcshop.at/agb)."
+            .into(),
     ];
     b
 }
@@ -253,7 +254,11 @@ pub fn auftragsbestaetigung() -> Beleg {
     b.kunden_referenz = Some("Bestellung 4711".into());
     b.leistungsdatum = Some(date(2027, 1, 14));
     b.positionen = rechnung().positionen;
-    b.zahlung = rechnung().zahlung;
+    for p in &mut b.positionen {
+        if p.rabatt != 0 {
+            p.rabatt_grund = "Rabatt".into();
+        }
+    }
     b.hinweise = vec!["Voraussichtliche Lieferung am 14.01.2027.".into()];
     b
 }

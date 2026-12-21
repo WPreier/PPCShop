@@ -4,6 +4,10 @@
 
 Module week 3, Work package AP-2 (ShopPlan chap. 08, 12, 17, 40; tests BEL-01, BEL-02, BEL-06, preliminary stage BEL-07/08). Implementation: `crates/ppc-docgen`, template `vorlagen/belege/beleg.typ`, Migration 0009, audit `ci/belege-pruefen.sh`.
 
+## Template 2 · 0.8.18 · Co-author OpenAI Codex
+
+PPCShop uses ppcshop.at and rechnung@ppcshop.at. ShopLab test invoices and credit notes use the Sparkasse Baden IBAN from the private file ~/shoplab/secrets/sample-iban (0600). A missing or invalid value stops the test. Never commit this file. Public fixtures use a synthetic example. Austrian domestic documents omit the BIC, including the electronic payment fields. The discount date must be between issue and due date inclusive. An order confirmation shows the order total without payment data, reference or bank details. ShopLab sample PDFs never include a payment QR code.
+
 ## Procedure
 
 1. The shop builds up from order, demand or delivery **Model of evidence** `beleg/1` (`ppc_docgen::modell::Beleg`, JSON). Amounts are whole cents, quantities thousandths, tax rates hundredths of a percent. There are no floating point numbers.
@@ -22,11 +26,11 @@ The stored model is returned at any time **same PDF, byte for byte** (fixed font
 | RE | Invoice | Invoice | RECHNUNG_ERSTELLT | ebInterface 6.1 + Factur-X (CII EN 16931) | ja (EPC-QR) |
 | GU | Credit | Credit | GUTSCHRIFT_ERSTELLT | ebInterface 6.1 + Factur-X | No (payment by PPC) |
 | LS | Delivery note | Delivery note | DELIVERY CERTIFICATE (new) | – | No, no prices |
-| AU | Order confirmation | Order confirmation | CONTRACTING REQUEST (new) | – | Yes with advance payment |
+| AU | Order confirmation | Order confirmation | CONTRACTING REQUEST (new) | – | No |
 | MA | Warning | The following are the following: Warning | MAHNUNG_ERSTELLT | – | ja |
 | AN | Offer | Offer | ANGEBOT_ERSTELLT | – | No |
 
-Die **Payment reference** (MOD 97-10, [Payment reference.md](zahlungsreferenz.md)) is on each document grouped into groups of four. On RE, AU and MA it is also available in the EPC QR code (transfer with the banking app) and in XML.
+[Payment reference](zahlungsreferenz.md) is not displayed on order confirmations.
 
 **Peppol (UBL 2.1, BIS Billing 3.0)** is produced separately for invoice and credit (`ubl::erzeugen`) and not embedded. It's going to the access point later.
 
@@ -50,7 +54,7 @@ The PDF is **PDF/A-3b** and contains as associated files (`AFRelationship /Alter
 
 ## Database (migration 0009)
 
-* `beleg.beleg`: number, type, circle, year, date, recipient, net/tax/gross/payable, payment reference, reference, model (jsonb), template (`beleg-1@<hash>`), Journal Event. CHECKs: Circle fits the type, year to number, gross = net + tax, credit only with reference; trigger checks the payment reference against `beleg.zahlungsreferenz(nummer)`.
+* `beleg.beleg`: number, type, circle, year, date, recipient, net/tax/gross/payable, payment reference, reference, model (jsonb), template (`beleg-2@<hash>`), Journal Event. CHECKs: Circle fits the type, year to number, gross = net + tax, credit only with reference; trigger checks the payment reference against `beleg.zahlungsreferenz(nummer)`.
 * `beleg.datei`: Content (bytea) with `CHECK (sha256 = sha256(inhalt))`, PDF starts with `%PDF-`.
 * `beleg.archiv`: WORM key, version, lockdown period.
 * All three are **Invariable** (no UPDATE, DELETE, TRUNCATE, also for `postgres`). `ppc_core` SELECT and INSERT may: `ppc_verify` only SELECT.
@@ -86,7 +90,7 @@ Wolfgang Preier confirmed all ten interpretations on 16.12.2026 at 00:52.
 
 1. **Design:** Instead of a logo, the word mark "PPC" stands on the top right with "Penguin Power Communication". A logo file is not in the repository and can be replaced later. accent color dark blue `#1f4e79`, font source Sans 3 (OFL 1.1, embedded in the program), address field according to DIN 5008 (window envelope), footer with company details, bank and UID in three columns.
 2. **Event types:** Instead of a joint BELEG_STALLS, each type of evidence has its own event (the four from migration 0001 plus two new ones). This makes the type catalog clear for testing.
-3. **Payment reference on each document**, the payment request (amount, QR code) but only on account, reminder and order confirmation with open amount.
+3. Payment QR codes are restricted to open invoices and reminders paid by bank transfer outside sample mode.
 4. **UID of the recipient** from € 10,000 gross obligation (§ 11 para. 1 Z 2 UStG) and always at ig. Delivery and reverse charge. Tax-free transactions (category E) only with a reason for exemption in the model.
 5. **Warning:** Interest and other interest excluding VAT (indemnity). Stage 1 means "payment reminder", from stage 2 "remind".
 6. **Peppol:** UBL only if a customer's order mark (BuyerReference) and a Peppol or E-mail endpoint are known; UBL is not embedded, only CII and ebInterface.

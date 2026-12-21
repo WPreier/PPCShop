@@ -2,6 +2,10 @@
 
 Modulwoche 3, Arbeitspaket AP-2 (ShopPlan Kap. 08, 12, 17, 40; Tests BEL-01, BEL-02, BEL-06, Vorstufe BEL-07/08). Umsetzung: `crates/ppc-docgen`, Vorlage `vorlagen/belege/beleg.typ`, Migration 0009, Prüfung `ci/belege-pruefen.sh`.
 
+## Vorlage 2 · 0.8.18 · Co-author OpenAI Codex
+
+Für PPCShop gelten ppcshop.at und rechnung@ppcshop.at. Testrechnungen und Gutschriften auf ShopLab verwenden die Sparkasse Baden mit der IBAN aus der privaten Datei ~/shoplab/secrets/sample-iban (0600). Bei fehlendem oder ungültigem Wert stoppt der Test. Die Datei gehört nicht ins Repository. Öffentliche Testdaten verwenden eine Muster-IBAN. Innerhalb Österreichs entfällt der BIC auch in den elektronischen Zahlungsdaten. Das Skontodatum muss zwischen Ausstellung und Fälligkeit einschließlich liegen. Auftragsbestätigungen zeigen die Auftragssumme ohne Zahlungsdaten, Zahlungsreferenz oder Bankverbindung. ShopLab-Muster enthalten keinen Zahlungs-QR-Code.
+
 ## Ablauf
 
 1. Der Shop baut aus Auftrag, Forderung oder Lieferung ein **Belegmodell** `beleg/1` (`ppc_docgen::modell::Beleg`, JSON). Beträge sind ganze Cent, Mengen Tausendstel, Steuersätze Hundertstel-Prozent. Gleitkommazahlen gibt es nicht.
@@ -20,11 +24,11 @@ Aus dem gespeicherten Modell entsteht jederzeit wieder **dasselbe PDF, Byte für
 | RE | Rechnung | Rechnung | RECHNUNG_ERSTELLT | ebInterface 6.1 + Factur-X (CII EN 16931) | ja (EPC-QR) |
 | GU | Gutschrift | Gutschrift | GUTSCHRIFT_ERSTELLT | ebInterface 6.1 + Factur-X | nein (Auszahlung durch PPC) |
 | LS | Lieferschein | Lieferschein | LIEFERSCHEIN_ERSTELLT (neu) | – | nein, ohne Preise |
-| AU | Auftragsbestätigung | Auftragsbestätigung | AUFTRAGSBESTAETIGUNG_ERSTELLT (neu) | – | ja bei Vorauszahlung |
+| AU | Auftragsbestätigung | Auftragsbestätigung | AUFTRAGSBESTAETIGUNG_ERSTELLT (neu) | – | nein |
 | MA | Mahnung | Zahlungserinnerung (Stufe 1) bzw. Mahnung | MAHNUNG_ERSTELLT | – | ja |
 | AN | Angebot | Angebot | ANGEBOT_ERSTELLT | – | nein |
 
-Die **Zahlungsreferenz** (MOD 97-10, [zahlungsreferenz.md](zahlungsreferenz.md)) steht auf jedem Beleg, gruppiert in Vierergruppen. Auf RE, AU und MA steht sie zusätzlich im EPC-QR-Code (Überweisung mit der Banking-App) und im XML.
+Die [Zahlungsreferenz](zahlungsreferenz.md) entfällt auf der Auftragsbestätigung.
 
 **Peppol (UBL 2.1, BIS Billing 3.0)** wird für Rechnung und Gutschrift getrennt erzeugt (`ubl::erzeugen`) und nicht eingebettet. Es geht später an den Zugangspunkt.
 
@@ -48,7 +52,7 @@ Das PDF ist **PDF/A-3b** und enthält als zugehörige Dateien (`AFRelationship /
 
 ## Datenbank (Migration 0009)
 
-* `beleg.beleg`: Nummer, Art, Kreis, Jahr, Datum, Empfänger, Netto/Steuer/Brutto/Zahlbar, Zahlungsreferenz, Bezug, Modell (jsonb), Vorlage (`beleg-1@<hash>`), Journal-Ereignis. CHECKs: Kreis passt zur Art, Jahr zur Nummer, Brutto = Netto + Steuer, Gutschrift nur mit Bezug; Trigger prüft die Zahlungsreferenz gegen `beleg.zahlungsreferenz(nummer)`.
+* `beleg.beleg`: Nummer, Art, Kreis, Jahr, Datum, Empfänger, Netto/Steuer/Brutto/Zahlbar, Zahlungsreferenz, Bezug, Modell (jsonb), Vorlage (`beleg-2@<hash>`), Journal-Ereignis. CHECKs: Kreis passt zur Art, Jahr zur Nummer, Brutto = Netto + Steuer, Gutschrift nur mit Bezug; Trigger prüft die Zahlungsreferenz gegen `beleg.zahlungsreferenz(nummer)`.
 * `beleg.datei`: Inhalt (bytea) mit `CHECK (sha256 = sha256(inhalt))`, PDF beginnt mit `%PDF-`.
 * `beleg.archiv`: WORM-Schlüssel, Version, Sperrfrist.
 * Alle drei sind **unveränderlich** (kein UPDATE, DELETE, TRUNCATE, auch nicht für `postgres`). `ppc_core` darf SELECT und INSERT, `ppc_verify` nur SELECT.
@@ -84,7 +88,7 @@ Alle zehn Auslegungen hat Wolfgang Preier am 16.12.2026 um 00:52 bestätigt.
 
 1. **Gestaltung:** Statt eines Logos steht oben rechts die Wortmarke „PPC“ mit „Penguin Power Communication“. Eine Logo-Datei liegt nicht im Repository und kann später ersetzt werden. Akzentfarbe Dunkelblau `#1f4e79`, Schrift Source Sans 3 (OFL 1.1, im Programm eingebettet), Anschriftfeld nach DIN 5008 (Fensterkuvert), Fußzeile mit Firmenangaben, Bank und UID in drei Spalten.
 2. **Ereignistypen:** Statt eines gemeinsamen BELEG_ERSTELLT hat jede Belegart ihr eigenes Ereignis (die vier aus Migration 0001 plus zwei neue). So bleibt der Typenkatalog eindeutig für die Prüfung.
-3. **Zahlungsreferenz auf jedem Beleg**, die Zahlungsaufforderung (Betrag, QR-Code) aber nur auf Rechnung, Mahnung und Auftragsbestätigung mit offenem Betrag.
+3. Zahlungs-QR-Codes sind außerhalb des Mustermodus auf offene Rechnungen und Mahnungen mit Überweisung beschränkt.
 4. **UID des Empfängers** ab 10.000 € brutto Pflicht (§ 11 Abs. 1 Z 2 UStG) und immer bei ig. Lieferung und Reverse Charge. Steuerfreie Umsätze (Kategorie E) erst mit Befreiungsgrund im Modell.
 5. **Mahnung:** Mahnspesen und Zinsen ohne Umsatzsteuer (Schadenersatz). Stufe 1 heißt „Zahlungserinnerung“, ab Stufe 2 „Mahnung“.
 6. **Peppol:** UBL nur, wenn ein Bestellzeichen des Kunden (BuyerReference) und ein Peppol- oder E-Mail-Endpunkt bekannt sind; UBL wird nicht eingebettet, nur CII und ebInterface.

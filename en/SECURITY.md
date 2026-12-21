@@ -4,7 +4,7 @@
 
 ## Report vulnerabilities
 
-Please report vulnerabilities confidentially **security@ppcshop.online** (Address and encryption keys are finally set before start 1, see `oeffentlich/.well-known/security.txt`). Please, not as a public issue.
+Please report vulnerabilities confidentially **security@ppcshop.at** (Address and encryption keys are finally set before start 1, see `oeffentlich/.well-known/security.txt`). Please, not as a public issue.
 
 * Confirmation of receipt within 2 working days.
 * Coordinated disclosure: publication after correction, in consultation with the notifying person; thanks if requested.

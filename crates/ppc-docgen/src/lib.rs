@@ -172,7 +172,7 @@ pub fn zahlungstext(b: &Beleg, s: &Summen) -> String {
     let mut t = format!("Zahlbar bis {} ohne Abzug.", d(z.faellig));
     if let Some(sk) = &s.skonto {
         t = format!(
-            "Zahlbar bis {} mit {} % Skonto ({} €, zu zahlen {} €), bis {} ohne Abzug.",
+            "Bei Zahlung bis {} erhalten Sie {} % Skonto ({} €). Bitte überweisen Sie dann {} €. Ohne Skonto ist der volle Betrag bis {} fällig.",
             d(sk.bis),
             rechnen::prozent_text(sk.prozent),
             rechnen::euro(sk.betrag),
@@ -188,6 +188,14 @@ pub fn zahlungstext(b: &Beleg, s: &Summen) -> String {
 /// `b.nummer` must be set (see [`ablage::ablegen`] that gives the number and then calls this
 /// function).
 pub fn erzeugen(b: &Beleg) -> Result<Ausgabe, Fehler> {
+    render_document(b, true)
+}
+
+/// Lab samples must never contain a scannable payment instruction.
+pub fn render_sample(b: &Beleg) -> Result<Ausgabe, Fehler> {
+    render_document(b, false)
+}
+fn render_document(b: &Beleg, payment_code: bool) -> Result<Ausgabe, Fehler> {
     let summen = rechnen(b).map_err(|_| Fehler::Rechnen)?;
     let maengel = pflicht::pruefen(b, &summen);
     if !maengel.is_empty() {
@@ -209,7 +217,8 @@ pub fn erzeugen(b: &Beleg) -> Result<Ausgabe, Fehler> {
         ));
     }
     let referenz = zahlungsreferenz(&b.nummer).unwrap_or_default();
-    let code = (b.art.mit_zahlcode()
+    let code = (payment_code
+        && b.art.mit_zahlcode()
         && b.zahlung
             .as_ref()
             .is_some_and(|z| z.zahlart == modell::Zahlart::Ueberweisung))
@@ -217,7 +226,7 @@ pub fn erzeugen(b: &Beleg) -> Result<Ausgabe, Fehler> {
         epc::inhalt(
             &b.verkaeufer.partei.name,
             &b.verkaeufer.iban,
-            &b.verkaeufer.bic,
+            b.payment_bic(),
             summen.zahlbar,
             &referenz,
         )
@@ -255,7 +264,10 @@ pub fn erzeugen(b: &Beleg) -> Result<Ausgabe, Fehler> {
         .parse::<ppc_beleg::Belegnummer>()
         .map(|n| n.zahlungsreferenz_gruppiert())
         .unwrap_or_default();
-    let mut pflicht = vec![b.nummer.clone(), gruppiert];
+    let mut pflicht = vec![b.nummer.clone()];
+    if b.art != Art::Auftragsbestaetigung {
+        pflicht.push(gruppiert);
+    }
     if b.art.mit_preisen() {
         pflicht.push(format!("{} €", rechnen::euro(summen.zahlbar)));
     }

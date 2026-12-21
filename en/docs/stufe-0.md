@@ -4,7 +4,7 @@
 
 [AP-10 and CSV templates](ap10.md) · Co-author: OpenAI Codex
 
-Current version 0.8.17 · [Acceptance checks](abnahme.md) · Status per module week: Section "Open in level 0-down and ShopPlan chap. 17 "Stand of implementation"
+Current version 0.8.18 · [Acceptance checks](abnahme.md) · Status per module week: Section "Open in level 0-down and ShopPlan chap. 17 "Stand of implementation"
 
 Historical starting point 0.3.0 (Module week 1 without staging and Let's Encrypt; Module week 2 seals, number circles with 6 digits and payment reference, exports, admin actions, daily run, page / seal/, time stamp, WORLD and sign service on the net against simulators; real providers open).
 
@@ -68,7 +68,7 @@ Level 0 acceptance criteria according to chapter 17: Hash vectors passed; test i
 | Signing service on own VM (O-32) | `ppc-signer dienst` (Protocol v1, HMAC per client, purpose per client, idempotent); `ppc-ledger` with `PPC_SIGNER_URL`; Contract [SD-01](schnittstellen/signierdienst.md) | `crates/ppc-signer/tests/netz.rs`, `ci/sim-test.sh` against `signier-sim` |
 
 **Open at week 2:**
-* Page `www.ppcshop.online/siegel/` deliver (with the first sedat service, week 5); `ppcshop-siegel` is set.
+* Page `www.ppcshop.at/siegel/` deliver (with the first sedat service, week 5); `ppcshop-siegel` is set.
 * Real providers: Trust service providers (V-39) and EU object storage as blocked copy next to local MinIO (O-09); set up signer VM with Clevis/Tang (operation).
 * Book migrations as ADMIN_ACTION (Ch. 05, chap. 16).
 * Confirm number format with the tax advice (O-40).

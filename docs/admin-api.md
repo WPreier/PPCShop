@@ -1,5 +1,9 @@
 # Admin-API (`ppc-admin`)
 
+## Browsersitzung · 0.8.18 · Co-author OpenAI Codex
+
+Der Browser verwendet X-PPC-Admin: 1 und ein auf den Host begrenztes Sitzungscookie (__Host-ppc-admin, Secure, HttpOnly, SameSite=Strict, Path=/). Er erhält kein Bearer-Token im JSON. Beim Neuladen prüft GET /api/v1/ich die laufende Sitzung und stellt den ausgewählten Bereich wieder her. Ungespeicherte Eingaben bleiben nicht erhalten. Nach 30 Minuten Inaktivität oder spätestens nach zwölf Stunden ist eine erneute Anmeldung erforderlich. Auf geteilten Geräten abmelden. Separate API-Clients können weiterhin Bearer-Token verwenden.
+
 ## Entscheidung vom 20.12.2026 · Co-Autor OpenAI Codex
 
 Administratoren verwalten Zugänge interaktiv an der Serverkonsole oder per SSH mit Terminal. Dafür ist der berechtigte Wechsel zum Dienstkonto erforderlich. Die Weboberfläche bleibt für die Kontenverwaltung schreibgeschützt. Nur die Bindung eines vorher genehmigten Passkeys per Einmalcode bleibt im Browser möglich. Die dritte Fehlanmeldung sperrt zehn Minuten. Die zehnte Sperre bleibt bis zur manuellen Freigabe bestehen und erzeugt eine Mail- und Ticketaufgabe. [Betriebsanleitung](https://github.com/WPreier/PPCShop/blob/main/docs/console.md). Ältere Webfreigaben für Konten und Passkeys sind historisch. Die übrigen Fachfreigaben bleiben getrennt zu behandeln.
@@ -85,8 +89,8 @@ PPC_DATABASE_URL=… ppc-admin einrichten wolfgang "Wolfgang Preier"
 | Variable | Vorgabe | Bedeutung |
 |---|---|---|
 | `PPC_ADMIN_ADRESSE` | `127.0.0.1:8095` | Adresse und Port |
-| `PPC_ADMIN_RP_ID` | `admin.ppcshop.online` | WebAuthn-RP-ID |
-| `PPC_ADMIN_ORIGINS` | `https://admin.ppcshop.online` | zulässige Origins (Komma); die Admin-App setzt diesen Origin in `clientDataJSON` |
+| `PPC_ADMIN_RP_ID` | `admin.ppcshop.at` | WebAuthn-RP-ID |
+| `PPC_ADMIN_ORIGINS` | `https://admin.ppcshop.at` | zulässige Origins (Komma); die Admin-App setzt diesen Origin in `clientDataJSON` |
 | `PPC_ADMIN_NETZE` | `127.0.0.1/32,::1/128` | Büronetz in CIDR (Komma) |
 | `PPC_ADMIN_CLIENTS` | – | JSON `{"clients":[{"id":"admin-mcp","geheimnis_hex":"…"}]}` |
 
@@ -105,7 +109,7 @@ info:
   version: "1"
   description: Nur aus dem Büronetz (O-30). Binärwerte base64url ohne Auffüllung.
 servers:
-  - url: https://admin.ppcshop.online
+  - url: https://admin.ppcshop.at
 components:
   securitySchemes:
     sitzung: {type: http, scheme: bearer, description: Token aus /v1/anmeldung/abschluss}

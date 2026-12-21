@@ -2,6 +2,10 @@
 
 # Admin API (`ppc-admin`)
 
+## Browser session · 0.8.18 · Co-author OpenAI Codex
+
+The browser uses X-PPC-Admin: 1 and a host-only session cookie (__Host-ppc-admin, Secure, HttpOnly, SameSite=Strict, Path=/). It receives no bearer token in JSON. Reload validates the current session via GET /api/v1/ich and restores the selected section. Unsaved fields are not restored. Idle timeout 30 minutes, maximum 12 hours. Sign out on shared devices. The API still supports separate clients using bearer tokens.
+
 ## Decision of 20.12.2026 · Co-author OpenAI Codex
 
 Administrators manage access interactively on the server, locally or through an SSH terminal. An authorized switch to the service account is required. The browser may bind a passkey only with a single-use code issued by the console. Three consecutive failed sign-ins trigger a ten-minute lock. The tenth lock requires manual intervention and queues an email and a helpdesk ticket. See the [operator guide](https://github.com/WPreier/PPCShop/blob/main/en/docs/console.md). Previous web approvals for accounts and passkeys are historical. Other business approvals remain separate.
@@ -87,8 +91,8 @@ PPC_DATABASE_URL=… ppc-admin einrichten wolfgang "Wolfgang Preier"
 | Variable | Default | Meaning |
 |---|---|---|
 | `PPC_ADMIN_ADRESSE` | `127.0.0.1:8095` | Address and port |
-| `PPC_ADMIN_RP_ID` | `admin.ppcshop.online` | WebAutn-RP-ID |
-| `PPC_ADMIN_ORIGINS` | `https://admin.ppcshop.online` | allowed Origins (comma); the Admin app sets this Origin in `clientDataJSON` |
+| `PPC_ADMIN_RP_ID` | `admin.ppcshop.at` | WebAutn-RP-ID |
+| `PPC_ADMIN_ORIGINS` | `https://admin.ppcshop.at` | allowed Origins (comma); the Admin app sets this Origin in `clientDataJSON` |
 | `PPC_ADMIN_NETZE` | `127.0.0.1/32,::1/128` | Office network in CIDR (Comma) |
 | `PPC_ADMIN_CLIENTS` | – | JSON `{"clients":[{"id":"admin-mcp","geheimnis_hex":"…"}]}` |
 
@@ -107,7 +111,7 @@ info:
   version: "1"
   description: Nur aus dem Büronetz (O-30). Binärwerte base64url ohne Auffüllung.
 servers:
-  - url: https://admin.ppcshop.online
+  - url: https://admin.ppcshop.at
 components:
   securitySchemes:
     sitzung: {type: http, scheme: bearer, description: Token aus /v1/anmeldung/abschluss}

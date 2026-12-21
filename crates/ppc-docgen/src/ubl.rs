@@ -205,9 +205,9 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> Result<String, UblFehler> {
                 x.auf("cac:PayeeFinancialAccount", &[]);
                 x.text("cbc:ID", &[], &b.verkaeufer.iban.replace(' ', ""));
                 x.text("cbc:Name", &[], &b.verkaeufer.partei.name);
-                if !b.verkaeufer.bic.is_empty() {
+                if !b.payment_bic().is_empty() {
                     x.auf("cac:FinancialInstitutionBranch", &[]);
-                    x.text("cbc:ID", &[], &b.verkaeufer.bic);
+                    x.text("cbc:ID", &[], b.payment_bic());
                     x.zu();
                 }
                 x.zu();

@@ -69,7 +69,7 @@ Abbildung Shop → CCE (Umsetzung `ppc_cradipa::abbildung`):
 | CCE | Shop |
 |---|---|
 | `id` | `urn:cradipa:cce:ppcshop:{gtin}` |
-| `product_identity.gs1_digital_link` | `https://ppcshop.online/01/{gtin14}` |
+| `product_identity.gs1_digital_link` | `https://ppcshop.at/01/{gtin14}` |
 | `product_identity.granularity` | `model` (Seriennummern bleiben im Shop) |
 | `product_identity.shop_role` | Rolle aus `hersteller.modell` |
 | Massen, Maße | ganze Gramm und Millimeter im Shop, im Umschlag als Zahl |

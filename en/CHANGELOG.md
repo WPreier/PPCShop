@@ -2,6 +2,10 @@
 
 # Amendments
 
+## 0.8.18 – 2026-12-21
+
+Co-author OpenAI Codex. Browser session restoration, template 2, domestic payment rules and corrected shop domain.
+
 ## 0.8.17 – 2026-12-21
 
 Co-author OpenAI Codex. AP-12 · Verified PDF preview, download and bilingual sample withdrawal acknowledgement.

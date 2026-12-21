@@ -25,7 +25,7 @@ use typst_pdf::{PdfOptions, PdfStandard, PdfStandards};
 pub const VORLAGE: &str = include_str!("../../../vorlagen/belege/beleg.typ");
 /// Version of the template; is increased with each visible change (unlocking a new version with
 /// passkey, cap. 12, comes with the admin API).
-pub const VORLAGE_FASSUNG: u32 = 1;
+pub const VORLAGE_FASSUNG: u32 = 2;
 
 static SCHRIFTEN: [&[u8]; 3] = [
     include_bytes!("../../../vorlagen/schriften/SourceSans3-Regular.otf"),
@@ -33,7 +33,7 @@ static SCHRIFTEN: [&[u8]; 3] = [
     include_bytes!("../../../vorlagen/schriften/SourceSans3-It.otf"),
 ];
 
-/// Kennung der Vorlage im Beleg: `beleg-1@<12 Hex-Zeichen SHA-256>`.
+/// Kennung der Vorlage im Beleg: `beleg-2@<12 Hex-Zeichen SHA-256>`.
 pub fn vorlage_kennung() -> String {
     use sha2::{Digest, Sha256};
     let h = Sha256::digest(VORLAGE.as_bytes());

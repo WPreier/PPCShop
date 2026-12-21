@@ -198,7 +198,9 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
                     x.auf("UniversalBankTransaction", &[]);
                     x.auf("BeneficiaryAccount", &[]);
                     x.text_wenn("BankName", Some(&b.verkaeufer.bank));
-                    x.text_wenn("BIC", Some(&b.verkaeufer.bic));
+                    if !b.payment_bic().is_empty() {
+                        x.text("BIC", &[], b.payment_bic());
+                    }
                     x.text("IBAN", &[], &b.verkaeufer.iban.replace(' ', ""));
                     x.text("BankAccountOwner", &[], &v.name);
                     x.zu();

@@ -2,7 +2,7 @@
 
 # Frequently asked questions (FAQ) of the shop
 
-The FAQ is part of the shop: You are here in the repository, are delivered with each version and can be found at `www.ppcshop.online/hilfe/faq/` displayed. Local AI consultation (ShopPlan, chap. 34) answers questions from the same texts.
+The FAQ is part of the shop: You are here in the repository, are delivered with each version and can be found at `www.ppcshop.at/hilfe/faq/` displayed. Local AI consultation (ShopPlan, chap. 34) answers questions from the same texts.
 
 Rules:
 
