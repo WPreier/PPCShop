@@ -223,7 +223,7 @@
    master.open=!!missing.length;
    add(master,'summary',t('Stammdaten anlegen und prüfen','Create and review master data'));
    const form=add(master,'form','');
-   const kind=field(form,'mKind',t('Typ','Type'),{...names,customer:types.customer});
+   const kind=field(form,'mKind',t('Typ','Type'),data.legacy?{...names,customer:types.customer}:names);
    if(missing.length)kind.value=missing[0];
    const box=grid(form);
    const name=field(box,'mName','Name');
@@ -429,11 +429,110 @@
  const productLabels={number:t('Artikelnummer · A-123456','SKU · A-123456'),name:'Name',maker:t('Hersteller','Manufacturer'),group:t('Hauptwarengruppe','Primary group'),mpn:t('Herstellerartikelnummer (MPN)','Manufacturer part number (MPN)'),batch:t('Chargennummer (optional)','Batch number (optional)'),gtin:'GTIN',description:t('Beschreibung','Description'),specs:t('Technische Daten','Specifications'),variant:t('Variante','Variant'),supplier:t('Lieferant','Supplier'),cost:t('EK netto · EUR','Net cost · EUR'),quantity:t('Externer Testbestand','External test units')};
  el('customers').textContent=t('Kunden','Customers');
  el('customers').onclick=()=>run(()=>customerPage());
- async function customerPage(message=''){
+ const directStates={draft:t('Entwurf','Draft'),approved:t('Rechnung freigegeben','Invoice approved'),locked:t('Gesperrt','Locked')};
+ async function directPage(data,selected){
+   const customer=data.list.find(c=>c.id===selected);
+   add(panel,'h2',t('Direktkunden','Direct customers')+' · '+data.list.length);
+   add(panel,'p',t('Testbetrieb · Nur erfundene Daten mit .invalid verwenden. Keine Einladung oder echte Bestellung.','Simulation · Use fictional data ending in .invalid. No invitations or real orders.'));
+   if(!selected){
+     action(panel,'newDirect',t('Kunden anlegen','New customer'),()=>customerPage('','new'));
+     const q=field(panel,'directSearch',t('Nummer, Name, UID oder Kontakt','Number, name, VAT ID or contact'));
+     const list=add(panel,'div','');
+     q.oninput=()=>{
+       list.replaceChildren();
+       for(const c of data.list){
+         const p=c.data;
+         if(![c.id,p.name,p.uid,...p.contacts.flatMap(x=>[x.name,x.email])].join(' ').toLowerCase().includes(q.value.toLowerCase()))continue;
+         const card=add(list,'article','');
+         add(card,'strong',c.id+' · '+directStates[c.state]);
+         add(card,'h3',p.name);
+         add(card,'p',p.contacts[0].email+' · '+p.terms+t(' Tage',' days')+' · '+priceLabel(Number(p.limit)));
+         action(card,'edit-'+c.id,t('Öffnen','Open'),()=>customerPage('',c.id));
+       }
+       if(!list.children.length)add(list,'p',t('Keine passenden Direktkunden.','No matching customers.'));
+     };q.oninput();return;
+   }
+   if(selected!=='new'&&!customer)throw {status:409};
+   const p=customer?.data||{terms:14,discount:0,early:0,days:0,limit:'0',contacts:[{}],addresses:[{kind:'billing',country:'AT'}],rates:[]};
+   action(panel,'dBack',t('← Kundenliste','← Customer list'),()=>customerPage());
+   add(panel,'h3',customer?customer.id+' · '+directStates[customer.state]+' · v'+customer.revision:t('Neue Kundennummer beim Speichern','Customer number assigned on save'));
+   const fields=add(panel,'fieldset','');
+   const input=(parent,id,label,value,options)=>{
+     const x=field(parent,id,label,options);x.value=value??'';return x;
+   };
+   const head=grid(fields);
+   const name=input(head,'dName',t('Firma oder Name','Company or name'),p.name);
+   const uid=input(head,'dUid',t('UID (optional)','VAT ID (optional)'),p.uid);
+   function repeat(key,title,button,schema,max){
+     add(fields,'h3',title);
+     const area=add(fields,'div','');let seq=0;
+     function append(row){
+       const box=add(area,'article','');const g=grid(box);
+       const inputs={};
+       for(const [k,label,options] of schema)inputs[k]=input(g,key+seq+k,label,row[k],options);
+       box.read=()=>Object.fromEntries(Object.entries(inputs).map(([k,x])=>[k,x.value.trim()]));
+       const del=add(box,'button',t('Entfernen','Remove'));del.onclick=()=>{box.remove();fields.dispatchEvent(new Event('input'));};
+       seq++;
+     }
+     p[key].forEach(append);
+     const plus=add(fields,'button',button);plus.id='add'+key;plus.onclick=()=>{
+       if(area.children.length<max){append({kind:'shipping',country:'AT'});fields.dispatchEvent(new Event('input'));}
+     };
+     return ()=>Array.from(area.children,box=>box.read());
+   }
+   const contacts=repeat('contacts',t('Ansprechpartner','Contacts'),t('Kontakt hinzufügen','Add contact'),[['name','Name'],['email','E-Mail · .invalid']],12);
+   const addresses=repeat('addresses',t('Adressen','Addresses'),t('Adresse hinzufügen','Add address'),[
+     ['kind',t('Verwendung','Use'),{billing:t('Rechnung','Billing'),shipping:t('Lieferung','Shipping')}],['street',t('Straße und Hausnummer','Street address')],['zip',t('PLZ','Postal code')],['city',t('Ort','City')],['country',t('Land · AT, DE …','Country · AT, DE …')]],12);
+   add(fields,'h3',t('Konditionen für Rechnungskauf','Invoice terms'));
+   const terms=grid(fields);
+   const days=input(terms,'dTerms',t('Zahlungsziel in Tagen','Payment term in days'),p.terms);
+   const limit=input(terms,'dLimit',t('Kreditlimit brutto EUR','Gross credit limit EUR'),Number(p.limit)/100);
+   const discount=input(terms,'dDiscount',t('Rabatt %','Discount %'),p.discount/100);
+   const early=input(terms,'dEarly',t('Skonto %','Early payment discount %'),p.early/100);
+   const until=input(terms,'dDays',t('Skontofrist in Tagen','Discount period in days'),p.days);
+   const rates=repeat('rates',t('Individuelle Nettopreise','Individual net prices'),t('Artikelpreis hinzufügen','Add product price'),[['sku',t('Artikelnummer','SKU')],['net','EUR']],50);
+   p.rates.forEach((v,i)=>{el('rates'+i+'net').value=Number(v.net)/100;});
+   add(panel,'p',t('Speichern setzt den Kunden auf Entwurf. Die Testfreigabe gilt nur für die bestätigte Version und erfordert ein positives Limit.','Saving returns the customer to draft. Test approval requires a positive limit and covers only the confirmed version.'));
+   const why=field(panel,'dWhy',t('Begründung','Reason'));
+   const feedback=add(panel,'p','');feedback.id='dFeedback';feedback.setAttribute('role','status');
+   const controls=add(panel,'nav','');
+   fields.oninput=()=>{controls.hidden=true;};
+   async function change(op){
+     const error=message=>{feedback.textContent=el('status').textContent=message;feedback.scrollIntoView({block:'nearest'});};
+     if(!why.value.trim())return error(t('Bitte eine Begründung angeben.','Enter a reason.'));
+     const payload={id:customer?.id||'',base:customer?.revision||0,reason:why.value.trim()};
+     try{
+       if(op==='save'){
+         const profile={name:name.value.trim(),uid:uid.value.trim().toUpperCase(),contacts:contacts(),addresses:addresses(),terms:decimal(days.value,0),limit:String(decimal(limit.value,2)),discount:decimal(discount.value,2),early:decimal(early.value,2),days:decimal(until.value,0),rates:rates().map(r=>({...r,net:String(decimal(r.net,2))}))};
+         if(!profile.contacts.length||profile.contacts.some(c=>!c.name||!c.email.toLowerCase().endsWith('.invalid')))return error(t('Mindestens einen Kontakt mit Name und .invalid-Adresse angeben.','Provide at least one named contact with an .invalid address.'));
+         if(!profile.addresses.some(a=>a.kind==='billing'))return error(t('Eine Rechnungsadresse ist erforderlich.','A billing address is required.'));
+         for(const address of profile.addresses)address.country=address.country.toUpperCase();
+         if(profile.days>profile.terms||Boolean(profile.early)!==Boolean(profile.days))return error(t('Skonto und Frist gemeinsam angeben. Die Frist darf das Zahlungsziel nicht überschreiten.','Enter both discount and period. The period cannot exceed the payment term.'));
+         payload.profile=profile;
+       }
+       const result=op==='release'?await approve(payload,'customers/release'):await api('customers/'+op,payload);
+       await customerPage(t('Gespeichert · ','Saved · ')+result.id+' · '+directStates[result.state],result.id);
+     }catch(e){
+       if(e.status===409)return error(t('Konflikt. E-Mail, UID, Limit und aktuelle Version prüfen.','Conflict. Check email, VAT ID, limit and current version.'));
+       if(e.status===400)return error(t('Bitte Name, Adressen, Konditionen und Artikelnummern prüfen.','Check name, addresses, terms and SKUs.'));
+       throw e;
+     }
+   }
+   action(panel,'dSave',t('Als Entwurf speichern','Save draft'),()=>change('save'));
+   if(customer){
+     if(canPublish&&customer.state==='draft'&&p.limit!=='0')action(controls,'dRelease',t('Rechnung mit Passkey freigeben','Approve invoices with passkey'),()=>change('release'));
+     if(customer.state!=='locked')action(controls,'dLock',t('Sperren','Lock'),()=>change('lock'));
+     add(panel,'h3',t('Verlauf · letzte 100 Vorgänge im Shop','History · last 100 shop changes'));
+     for(const v of data.history.filter(v=>v.id===customer.id))add(panel,'p','v'+v.revision+' · '+directStates[v.state]+' · '+v.date+' · '+v.actor+' · '+v.reason);
+   }
+   panel.scrollIntoView();
+ }
+ async function customerPage(message='',selected=''){
    rememberView('customers');
    for(const name of ['jobs','users','products'])el(name).hidden=true;
    panel.replaceChildren();panel.hidden=false;
    const data=await api('customers');
+   if(data.direct){el('status').textContent=message||t('Direktkunden · Testbetrieb','Direct customers · Simulation');return directPage(data,selected);}
    const labels={customers:t('Kunden','Customers'),addresses:t('Adressen','Addresses'),balances:t('Offene Posten','Open items'),contracts:t('Verträge','Contracts')};
    const names={customers:'kunden',addresses:'adressen',balances:'offene-posten',contracts:'vertraege'};
    const sums=amounts=>Object.entries(amounts).map(([currency,value])=>currency+' '+(BigInt(value)/100n).toString()+t(',','.')+value.padStart(3,'0').slice(-2)).join(' · ')||'—';

@@ -11,6 +11,7 @@ const path=require('node:path');
  await c.send('WebAuthn.addVirtualAuthenticator',{options:{protocol:'ctap2',transport:'usb',
    hasResidentKey:true,hasUserVerification:true,isUserVerified:true,automaticPresenceSimulation:true}});
  let session, draft;
+ const legacy=process.env.SHOPLAB_TEST_LEGACY==='1';
  const origin='https://admin.example.test';
  await p.route('**/*',async r=>{
    const req=r.request(),u=new URL(req.url());
@@ -237,13 +238,13 @@ const path=require('node:path');
    const s1=await addMaster('supplier','Cyberport');
    const s2=await addMaster('supplier','Cyberport');
    assert.notEqual(s1,s2);
-   const customer=await addMaster('customer','ERP-test-42');
+   const customer=legacy?await addMaster('customer','ERP-test-42'):null;
    await p.click('#catalog');await p.getByText(/Testkabel · draft/).waitFor();
    await p.goto(origin+'/?view=manage');
    await p.locator('#studio summary').first().click();
    await p.fill('#regSearch','Cyberport');
    assert.equal(await p.locator('#studio details').first().locator('p').count(),2);
-   await p.fill('#regSearch',customer);await p.getByText(/ERP-test-42/).waitFor();
+   if(legacy){await p.fill('#regSearch',customer);await p.getByText(/ERP-test-42/).waitFor();}
    await p.locator('#studio summary').nth(1).click();
    await p.selectOption('#mKind','group');
    await p.selectOption('#mPrimary',mini);await p.selectOption('#mOther','kabel');
@@ -283,6 +284,7 @@ const path=require('node:path');
    await p.click('#pBack');await p.click('#copyA-123456');await p.fill('#pReason','Supplier 2');
    await p.selectOption('#psupplier',s2);await p.click('#pSave');await p.getByText(/^A-000002 · Entwurf · v1/).waitFor();
  }
+ if(legacy){
  await p.click('#customers');
  await p.click('#cSample');await p.click('#cPreview');
  await p.locator('#cReview').getByText(/EUR 12,00/).first().waitFor();
@@ -300,6 +302,37 @@ const path=require('node:path');
  await p.getByText(/Possible duplicate/).first().waitFor();
  await p.goto(origin+'/?view=customers');
  await p.getByText('Bestandskunden · 1').waitFor();
+ }else{
+ await p.click('#customers');
+ await p.getByText('Direktkunden · 0').waitFor();
+ assert.equal(await p.locator('#cSample').count(),0);
+ for(const op of ['preview','apply']){
+   const res=await fetch(endpoint.replace('artikel','customers/'+op),{headers,method:'POST',body:'{}'});
+   assert([403,404].includes(res.status));
+ }
+ await p.click('#newDirect');
+ for(const [id,value] of Object.entries({dName:'Testkunde',contacts0name:'Max Test',contacts0email:'max@example.invalid',addresses0street:'Testweg 4',addresses0zip:'0123',addresses0city:'Testort',dLimit:'1500,50',dEarly:'2',dDays:'15',dWhy:'Test'}))await p.fill('#'+id,value);
+ await p.click('#dSave');await p.locator('#dFeedback').filter({hasText:'Skonto'}).waitFor();
+ await p.fill('#dDays','7');await p.click('#addaddresses');
+ await p.fill('#addresses1street','Testweg 6');await p.fill('#addresses1zip','1120');await p.fill('#addresses1city','Wien');
+ await p.click('#addrates');await p.fill('#rates0sku','A-000001');await p.fill('#rates0net','12,34');
+ await p.click('#dSave');await p.waitForSelector('#dRelease');
+ const id=(await p.locator('#studio h3').first().textContent()).split(' · ')[0];
+ assert.match(id,/^k-\d+$/);
+ const postDirect=async(op,base)=>(await fetch(endpoint.replace('artikel','customers/'+op),{headers,method:'POST',body:JSON.stringify({id,base,reason:'Test'})})).status;
+ assert.equal(await postDirect('release',1),403);
+ await p.fill('#dWhy','Lab release');await p.click('#dRelease');
+ await p.getByText(/Rechnung freigegeben · v2/).waitFor();
+ assert.equal(await postDirect('lock',1),409);
+ await p.goto(origin+'/?view=customers&lang=en');
+ await p.click('#edit-'+id);await p.getByText(/Invoice approved · v2/).waitFor();
+ assert.equal(await p.inputValue('#rates0net'),'12.34');
+ assert.equal(await p.inputValue('#addresses1city'),'Wien');
+ await p.fill('#dWhy','Lock');await p.click('#dLock');await p.getByText(/Locked · v3/).waitFor();
+ await p.fill('#dName','Updated');await p.fill('#dWhy','Edit');await p.click('#dSave');
+ await p.getByText(/Draft · v4/).waitFor();
+ await p.goto(origin+'/?view=customers');await p.getByText('Direktkunden · 1').waitFor();
+ }
  await p.click('#people');
  await p.getByText(/Shoplab ·/).waitFor();
  assert.equal(await p.locator('#request').count(),0);

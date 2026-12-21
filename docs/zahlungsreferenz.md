@@ -15,7 +15,7 @@ Format `<Kreis>-<Jahr>-<laufende Nummer>`, die Nummer immer 6-stellig: `RE-2027-
 | LS | Lieferschein |
 | MA | Mahnung |
 
-Die Nummer läuft je Kreis und Kalenderjahr lückenlos von 000001 bis 999999. Vergeben wird sie in der Datenbanktransaktion des Belegs: Wird der Beleg nicht gespeichert, wird auch die Nummer nicht verbraucht. Bei mehr als 999999 Belegen in einem Kreis und Jahr lehnt die Datenbank ab, statt abzuschneiden. Kreise und Format sind endgültig mit der Steuerberatung abzustimmen (O-40).
+Die Nummer läuft je Kreis und Kalenderjahr lückenlos von 000001 bis 999999. Vergeben wird sie in der Datenbanktransaktion des Belegs: Wird der Beleg nicht gespeichert, wird auch die Nummer nicht verbraucht. Bei mehr als 999999 Belegen in einem Kreis und Jahr lehnt die Datenbank ab, statt abzuschneiden. Kreise und Format sind endgültig mit der Steuerberatung abzustimmen.
 
 ## Zahlungsreferenz
 
@@ -70,3 +70,5 @@ SELECT beleg.aus_zahlungsreferenz('9382692027000002');    -- NULL (Prüfziffer f
 ```
 
 Der Test `zahlungsreferenz_sql_gleich_rust` prüft, dass die Datenbank und `ppc-beleg` dasselbe Ergebnis liefern.
+
+<!-- Co-author: OpenAI Codex -->

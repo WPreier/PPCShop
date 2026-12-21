@@ -17,7 +17,7 @@ Format `<Kreis>-<Jahr>-<laufende Nummer>`The number is always 6-digit: `RE-2027-
 | LS | Delivery note |
 | MA | Warning |
 
-The number runs from 000001 to 999999 per circle and calendar year. It is given in the database transaction of the document: If the document is not stored, the number will not be used. For more than 999999 documents in a circle and year, the database refuses to perform instead. The circles and format must be finally coordinated with the tax advisory services (O-40).
+The number runs from 000001 to 999999 per circle and calendar year. It is given in the database transaction of the document: If the document is not stored, the number will not be used. For more than 999999 documents in a circle and year, the database refuses to perform instead. The circles and format must be finally coordinated with the tax advisory services.
 
 ## Payment reference
 

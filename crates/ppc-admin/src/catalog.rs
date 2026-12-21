@@ -110,7 +110,7 @@ impl Dienst {
         now: Timestamp,
     ) -> Erg {
         self.stufe(tx, wer, Stufe::Aendern, a, now)?;
-        let mut result = json!({});
+        let mut result = json!({"legacy":legacy_import()});
         for (kind, sql) in [
             (
                 "makers",
@@ -127,12 +127,12 @@ impl Dienst {
         ] {
             result[kind]=Value::Array(tx.query(sql,&[]).map_err(db)?.iter().map(|r|json!({"id":r.get::<_,String>(0),"name":r.get::<_,String>(1),"info":r.get::<_,String>(2)})).collect());
         }
-        result["registry"]=Value::Array(tx.query("SELECT r.code,r.kind,r.source_key,coalesce(h.name,g.name,l.name,c.external_ref,a.name,'') FROM katalog.number_register r
+        result["registry"]=Value::Array(tx.query("SELECT r.code,r.kind,r.source_key,coalesce(h.name,g.name,l.name,d.data->>'name',c.external_ref,a.name,'') FROM katalog.number_register r
  LEFT JOIN katalog.hersteller h ON r.kind='maker' AND r.source_key=h.id
  LEFT JOIN katalog.artikelgruppe g ON r.kind='group' AND r.source_key=g.id
  LEFT JOIN einkauf.lieferant l ON r.kind='supplier' AND r.source_key=l.id
  LEFT JOIN katalog.customer_ref c ON r.kind='customer' AND r.source_key=c.id
- LEFT JOIN katalog.artikel a ON r.kind='article' AND r.source_key=a.artikelnummer
+ LEFT JOIN LATERAL (SELECT data FROM katalog.lab_direct WHERE id=c.id ORDER BY revision DESC LIMIT 1) d ON true LEFT JOIN katalog.artikel a ON r.kind='article' AND r.source_key=a.artikelnummer
  ORDER BY r.kind,r.code",&[]).map_err(db)?.iter().map(|r|json!({"code":r.get::<_,String>(0),"kind":r.get::<_,String>(1),"key":r.get::<_,String>(2),"name":r.get::<_,String>(3)})).collect());
         result["paths"] = tx
             .query_one(
@@ -186,7 +186,7 @@ impl Dienst {
             }
             match m.kind.as_str(){
  "parents"=>Ok(()),
- "customer"=>tx.execute("INSERT INTO katalog.customer_ref(id,external_ref) VALUES($1,$2)",&[&m.id,&m.name]).map(|_|()).map_err(|e|e.to_string()),
+ "customer" if legacy_import()=>tx.execute("INSERT INTO katalog.customer_ref(id,external_ref) VALUES($1,$2)",&[&m.id,&m.name]).map(|_|()).map_err(|e|e.to_string()),
  "maker"=>store::hersteller_anlegen(tx,&artikel::Hersteller{id:m.id.clone(),name:m.name,marke:None,land:m.country,postanschrift:None,email:None,eu_verantwortlich:None}),
  "group"=>store::gruppe_anlegen(tx,&artikel::Gruppe{id:m.id.clone(),name:m.name,aufschlag:Bp(m.markup.into()),mindestaufschlag:Bp(m.minimum.into()),rabatt:Bp(0),ust:Bp(2000),rundung:Rundung::Cent}),
  "supplier"=>store::lieferant_anlegen(tx,&m.id,&m.name,100,60,Betrag(0),&serde_json::from_value(json!({"spalten":{"haendlernummer":"sku","ek_netto":"cost","bestand":"quantity"}})).map_err(|_|f(500,"Format"))?),

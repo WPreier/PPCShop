@@ -41,7 +41,7 @@ Co-Autor: OpenAI Codex. Aus betrieb/shoplab ausschließlich index.html und lab.j
 
 Browserprobe mit installiertem Edge und playwright-core im Node-Suchpfad über `node betrieb/shoplab-test.cjs https://shoplab.ppc.at/`. Für diese URL verwendet der Test die öffentliche IP direkt, mit normaler TLS-Prüfung. Getrennt im LAN über Port 18443 testen. Beide Wege am Arbeitsplatz mit 390 und 1366 Pixel Breite geprüft. Kein unabhängiger Test aus einem Fremdnetz.
 
-## Interne Administration · 0.8.24
+## Interne Administration · 0.8.25
 
 Eigener Listener https://admin.shoplab.ppc.at:19443/ ohne öffentliche Weiterleitung. SeDat prüft die Quelladresse für Oberfläche und API getrennt. Die Liste enthält zunächst nur den Arbeitsplatz. Bei Adressänderung beide Einträge in conf/admin-sedat.toml prüfen. Eigene Benutzer-Units shoplab-internal-sedat und shoplab-internal-seda. Keine Testskripte im Webroot. Der Browser ruft /api/v1 auf, SeDat entfernt /api. Die Rust-API hört weiter nur auf Loopback. RP-ID admin.shoplab.ppc.at und Origin einschließlich Port 19443 müssen übereinstimmen.
 
@@ -51,9 +51,9 @@ Eigener Listener https://admin.shoplab.ppc.at:19443/ ohne öffentliche Weiterlei
 
 [AP-12 · Mailtest ohne Zustellung](ap12.md)
 
-## Artikelpflege und Veröffentlichung · 0.8.24
+## Artikelpflege und Veröffentlichung · 0.8.25
 
-Co-author OpenAI Codex. PPCShop 0.8.24 führt ein zentrales Nummernregister für Lieferanten, Hersteller, Warengruppen, Artikel und Kundenreferenzen ein. Eine Hauptgruppe bestimmt die Kalkulation. Weitere Zuordnungen und mehrere Eltern ermöglichen alternative Navigationswege ohne Artikelkopien. AP-14 nutzt die Kundenreferenzen für den Testimport.
+Co-author OpenAI Codex. PPCShop 0.8.25 führt ein zentrales Nummernregister für Lieferanten, Hersteller, Warengruppen, Artikel und Kundenreferenzen ein. Eine Hauptgruppe bestimmt die Kalkulation. Weitere Zuordnungen und mehrere Eltern ermöglichen alternative Navigationswege ohne Artikelkopien. Direktkunden erhalten eigene Nummern.
 
 [Shop im Büronetz](https://shoplab.ppc.at:18443/) über Port 18443 öffnen. Öffentlich gilt HTTPS-Port 443.
 
@@ -74,7 +74,7 @@ Unter **Artikelpflege → Nummernregister** nach Name, Nummer oder bisherigem Sc
 
 Zwei gleichnamige Lieferanten anlegen und die Nummern vergleichen. Zwei Obergruppen und eine Untergruppe mit einem Hauptpfad und einem zusätzlichen Elternteil anlegen. Die Untergruppe beim Artikel als Hauptgruppe wählen und bei Bedarf weitere Gruppen ergänzen. Mehrfachauswahl mit Strg oder Cmd. Nur die Hauptgruppe des Artikels bestimmt die Kalkulation. Nach Freigabe erfasst der Shopfilter alle Zuordnungen und deren Vorfahren. Angezeigt wird der Hauptpfad. Unter **Hierarchie bearbeiten** einen Nachfahren als Obergruppe versuchen. Die Änderung muss scheitern. Vor einer Änderung der Eltern aktive Artikel im betroffenen Teilbaum zurückziehen, danach prüfen und wieder freigeben.
 
-Co-author OpenAI Codex. ShopLab 0.8.24 ordnet Artikel nach Hersteller, Lieferant, Herstellerartikelnummer und optionaler Charge eindeutig zu. Gruppen vererben öffentliche Merkmale über den Hauptpfad und unterstützen automatische Zuordnungen. Die Admin-Anmeldung bietet optional ein Cookie für den eigenen PC mit zwei Stunden Leerlauf und zwölf Stunden Höchstdauer.
+Co-author OpenAI Codex. ShopLab 0.8.25 ordnet Artikel nach Hersteller, Lieferant, Herstellerartikelnummer und optionaler Charge eindeutig zu. Gruppen vererben öffentliche Merkmale über den Hauptpfad und unterstützen automatische Zuordnungen. Die Admin-Anmeldung bietet optional ein Cookie für den eigenen PC mit zwei Stunden Leerlauf und zwölf Stunden Höchstdauer.
 
 ### Anmeldung, Chargen und automatische Gruppen
 
@@ -83,7 +83,20 @@ Co-author OpenAI Codex. ShopLab 0.8.24 ordnet Artikel nach Hersteller, Lieferant
 - Unter **Hierarchie bearbeiten** vererbbare öffentliche Merkmale eintragen, etwa **RAM_GB=16**. Eine Zeile pro Schlüssel. Die nähere Hauptgruppe überschreibt ihre Vorfahren, der Artikel überschreibt die Gruppe. Nebenpfade liefern keine Vorgaben. Entwurf neu speichern und die aufgelösten Werte vor der Freigabe prüfen. Keine vertraulichen Angaben eintragen.
 - Für eine automatische Warengruppe z. B. **RAM_GB**, **Mindestens**, **16** und **600,00** Euro Höchstpreis einstellen. Der nächste Export berücksichtigt alle passenden veröffentlichten Artikel. Der Preis ist inklusive, der Zahlenvergleich akzeptiert nichtnegative ganze Zahlen. Die Option zur Verfügbarkeit wertet nur die Testmenge aus. Im Shop lässt sich jeweils ein Merkmal mit Gruppe und Textsuche kombinieren.
 
-### AP-14 · Kunden und Probelauf
+### AP-14 · Direktkunden ohne Altdaten
+
+Wolfgang Preier hat am 21.12.2026 für PPCShop den Neustart ohne Datenübernahme entschieden. O-40 ist hier nicht anwendbar. Das Register vergibt eine neue Kundennummer ohne alte Referenz. Die frühere Importfunktion bleibt für andere Shops erhalten.
+
+1. [Direktkunden öffnen](https://admin.shoplab.ppc.at:19443/?view=customers), **Kunden anlegen** wählen und ausschließlich erfundene Daten verwenden. Mindestens einen namentlichen Kontakt mit einer E-Mail-Adresse unter .invalid und eine Rechnungsadresse erfassen. Weitere Lieferadressen und Ansprechpartner sind optional.
+2. Zahlungsziel, Skontofrist, Rabatte und Bruttokreditlimit in EUR eintragen. Artikelbezogene Preise werden netto erfasst. Ein zu spätes Skonto, doppelte E-Mail-Adressen oder eine bereits verwendete UID müssen abgewiesen werden. Für jeden Speichervorgang eine Begründung angeben.
+3. Ab Stufe 2 als Entwurf speichern. Ab Stufe 3 bei positivem Kreditlimit den Rechnungskauf für diese Version mit Passkey freigeben. Änderungen führen wieder zum Entwurf. Sperren und erneute Freigabe prüfen. Eine Sperre hebt die Testfreigabe sofort auf. Den Verlauf und die Nummer im Register kontrollieren.
+4. Eine Testfreigabe erzeugt weder ein Konto noch eine Einladung, eine Bestellung oder einen Beleg. Die Berechnung der Preise, die Prüfung des verfügbaren Kreditrahmens im Bestellablauf und die echte Abrechnung stehen noch aus.
+
+Die internen API-Pfade unter **/api/v1/customers** sind GET für die Liste und POST mit **/save**, **/lock** oder **/release**. Migration 0020 bewahrt die Versionen auf. Der Rückbau bricht bei vorhandenen Kundendaten ab.
+
+### Optionaler Import für andere Shops
+
+Für PPCShop abgeschaltet. Nur für eine getrennte Laborinstallation eines späteren Shops ist **PPC_LAB_LEGACY_IMPORT=1** vorgesehen. Die folgenden Schritte betreffen ausschließlich diesen Modus.
 
 Co-author OpenAI Codex. [Kunden öffnen](https://admin.shoplab.ppc.at:19443/?view=customers). Im Testbetrieb ausschließlich erfundene Daten verwenden. Kundenadressen für E-Mail müssen auf .invalid enden. Die übrigen Felder werden nicht anonymisiert. Übernommene Datensätze bleiben in der Testdatenbank und ihren Sicherungen erhalten.
 
@@ -92,4 +105,4 @@ Co-author OpenAI Codex. [Kunden öffnen](https://admin.shoplab.ppc.at:19443/?vie
 3. **Probelauf ohne Speichern** wählen. Prüfen, ob Nummer 000001, Sperre, 14 Tage Zahlungsziel, Lieferanschrift, offener Posten über EUR 12,00 und Vertragsstand stimmen. Bei einem zweiten Kunden Summen je Währung getrennt abgleichen. Bei Konflikten die Quelldaten prüfen. Geänderte Datensätze werden nicht automatisch zusammengeführt.
 4. Ab Stufe 3 den Abgleich bestätigen und das Paket mit Passkey in den Testbestand übernehmen. Dabei schreibt der Server alle Datensätze in einer Transaktion und vergleicht sie vor Abschluss mit der Vorschau. Die Wiederholung desselben Pakets zeigt die vorhandene Prüfsumme. Es entstehen keine Buchungen, Einladungen, Mandate oder Kreditfreigaben.
 
-Die internen Endpunkte **GET /api/v1/customers**, **POST /api/v1/customers/preview** und **POST /api/v1/customers/apply** sind im Labormodus verfügbar. Migration 0019 schützt übernommene Pakete vor einem versehentlichen Rückbau. O-40 und die Abnahme für den Echtbetrieb bleiben offen.
+Die internen Endpunkte **GET /api/v1/customers**, **POST /api/v1/customers/preview** und **POST /api/v1/customers/apply** sind im Labormodus verfügbar. Migration 0019 schützt übernommene Pakete vor einem versehentlichen Rückbau. Bei einem späteren Shop mit Übernahme ist O-40 neu zu bewerten.

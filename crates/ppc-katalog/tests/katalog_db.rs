@@ -407,6 +407,7 @@ fn a25_a26_ablauf_mit_schutzregel() {
 
     // Empty 0010 (admin access) and 0009 (stocks) go back first, then 0008 refuses to dismantle due
     // to the storage data.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 20);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 19);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 18);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 17);

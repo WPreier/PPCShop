@@ -100,6 +100,6 @@ Alle zehn Auslegungen hat Wolfgang Preier am 16.12.2026 um 00:52 bestätigt.
 ## Noch offen
 
 * Versand per Mail (M-Con) und Peppol-Zugangspunkt.
-* Belegnummernformat mit der Steuerberatung abstimmen (O-40).
+* Belegnummernformat mit der Steuerberatung abstimmen.
 * Übergabe an die Buchhaltung (Kap. 12, wartet O-01).
 * Mehrsprachige Belege (derzeit Deutsch).

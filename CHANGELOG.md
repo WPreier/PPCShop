@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.25 – 2026-12-21
+
+Co-author OpenAI Codex. Entscheidung Wolfgang Preier vom 21.12.2026. PPCShop startet ohne Altdaten. O-40 ist hier nicht anwendbar und keine Startbedingung. Für spätere Shops bleibt die Übernahme optional. ShopLab 0.8.25 erfasst Direktkunden manuell mit neuer Nummer, Kontakten, Adressen und Konditionen. Eine Testfreigabe für Rechnungskauf erfordert einen Passkey. Onlinezugang, Bestellprüfung und echte Fakturierung folgen separat.
+
 ## 0.8.24 – 2026-12-21
 
 Co-author OpenAI Codex. ShopLab 0.8.24 erprobt AP-14 mit synthetischen Kunden, Adressen, offenen Posten und Vertragsständen. Der Probelauf zeigt Feldzuordnungen und Salden. Stufe 3 bestätigt das geprüfte Paket per Passkey. Wiederholungen erzeugen keine zweite Übernahme. O-40, Echtdaten, Einzelpreise, Einladungen und Rechnungskauf bleiben offen.

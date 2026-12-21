@@ -102,6 +102,6 @@ Wolfgang Preier confirmed all ten interpretations on 16.12.2026 at 00:52.
 ## Open
 
 * Mail (M-Con) and Peppol access point.
-* Match the document number format with the tax consultation (O-40).
+* Match the document number format with the tax consultation.
 * Handing over to the accounting department (Ch. 12, waiting for O-01).
 * Multilingual documents (currently German).
