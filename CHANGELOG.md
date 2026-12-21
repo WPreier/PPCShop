@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.16 – 2026-12-21
+
+Co-author OpenAI Codex. AP-12 · Isolierter Mailpit-Test mit drei PDF-Mustern und Prüfung der Rohmail.
+
 ## 0.8.15 – 2026-12-21
 
 Co-author OpenAI Codex. AP-12 · Mailtest ohne Zustellung · M-Con HMAC v2 · HTTP 202/200 · SHA-256.

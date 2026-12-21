@@ -64,6 +64,7 @@
  const templates={confirmation:t('Bestellbestätigung','Order confirmation'),invoice:t('Rechnung','Invoice'),correction:t('Korrektur','Correction'),withdrawal:t('Rücktritt','Withdrawal')};
  for(const [key,name] of Object.entries(templates))el('mailKind').add(new Option(name,key));
  const labels={
+ 'PDF mit Mailpit prüfen':'Check PDF with Mailpit',
  'M-Con · Testvorlage':'M-Con · Test template','Mailtest ohne Zustellung':'Test mail without delivery',
  'Testauftrag mit Fehler starten':'Create a failing test job','Warteschlange':'Queue','Hintergrundaufträge':'Background jobs','Aktualisieren':'Refresh',
  'Offene Punkte zuerst. Unklare Zustellungen müssen vor einer Wiederholung abgeglichen werden.':'Open items first. Reconcile uncertain deliveries before retrying.',
@@ -120,7 +121,8 @@
    if(!data.jobs.length)add(list,'p',t('Keine passenden Aufträge.','No matching jobs.'));
    for(const j of data.jobs){
      const card=add(list,'article','');
-     const purpose=j.purpose.startsWith('lab.mail.')?'M-Con · '+templates[j.purpose.slice(9)]+' · discard':j.purpose==='lab.retry_probe'?t('Wiederfreigabe · lokaler Test','Retry · local test'):j.purpose==='catalog.draft_probe'?t('Artikelentwurf · lokaler Test','Product draft · local test'):j.purpose;
+     const captured=j.purpose.startsWith('lab.mail.capture.');
+     const purpose=captured?'Mailpit · '+templates[j.purpose.split('.').pop()]+' · PDF':j.purpose.startsWith('lab.mail.')?'M-Con · '+templates[j.purpose.slice(9)]+' · discard':j.purpose==='lab.retry_probe'?t('Wiederfreigabe · lokaler Test','Retry · local test'):j.purpose==='catalog.draft_probe'?t('Artikelentwurf · lokaler Test','Product draft · local test'):j.purpose;
      add(card,'b',purpose+' · '+states[j.state]);
      add(card,'p',t('Versuche ','Attempts ')+j.attempts+'/5 · '+t('Freigaben ','Releases ')+j.generation);
      if(j.error)add(card,'p',errors[j.error]||j.error);
@@ -134,7 +136,8 @@
      add(details,'p',t('Erstellt ','Created ')+date(j.created)+' · '+t('Frist ','Deadline ')+date(j.expires));
      if(j.receipt){
        const r=j.receipt;
-       add(card,'p',t('Test ohne Zustellung','Test without delivery')+' · '+r.state);
+       if(captured)add(card,'p',t('Eine Testmail empfangen · Rohmail und PDF geprüft','One test message received · raw mail and PDF verified'));
+       else add(card,'p',t('Test ohne Zustellung','Test without delivery')+' · '+r.state);
        add(details,'p','M-Con ID '+r.message_id);
        for(const [name,value] of [['Mail',r.mail_sha256],[t('Anhang','Attachment'),r.attachment_sha256],['JSON',r.request_sha256]])
          add(details,'p',name+' SHA-256 '+value);
@@ -159,6 +162,23 @@
    el('users').hidden=true;el('products').hidden=true;el('jobs').hidden=false;
    await jobs();
  });
+ function captureHint(){
+   const kind=el('mailKind').value;
+   el('mailCapture').hidden=kind==='withdrawal';
+   el('captureHint').textContent=kind==='withdrawal'?t('Für Rücktritt ist nur der Texttest verfügbar.','Only the text test is available for withdrawal.'):
+     (kind==='correction'?t('Beispiel für die Korrektur ist eine Gutschrift. ','The correction example is a credit note. '):'')+
+     t('Mailpit prüft eine Mustermail mit PDF im isolierten Postfach. Der Texttest unten verwirft die Mail. Beide Tests bleiben intern.','Mailpit checks a sample email with a PDF in an isolated inbox. The text test below discards the message. Both tests stay internal.');
+ }
+ el('mailKind').onchange=captureHint;
+ captureHint();
+ el('mailCapture').onclick=()=>{
+   if(!confirm(t('PDF im isolierten Testpostfach prüfen?','Check the PDF in the isolated test inbox?')))return;
+   run(async()=>{
+     await api('jobs/mail-probe',{kind:el('mailKind').value,capture:true});
+     el('jobState').value='all';
+     await jobs();
+   });
+ };
  el('mailProbe').onclick=()=>{
    if(!confirm(t('Test nur an M-Con discard übergeben?','Submit test to M-Con discard only?')))return;
    run(async()=>{

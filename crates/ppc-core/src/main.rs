@@ -68,7 +68,15 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
     };
     if befehl == "probe-mail" {
         use ppc_db::outbox;
-        for kind in ["confirmation", "invoice", "correction", "withdrawal"] {
+        for kind in [
+            "capture.invoice",
+            "capture.confirmation",
+            "capture.correction",
+            "confirmation",
+            "invoice",
+            "correction",
+            "withdrawal",
+        ] {
             let job = match outbox::claim(&mut c, &format!("lab.mail.{kind}")) {
                 Ok(Some(job)) => job,
                 Ok(None) => continue,
@@ -85,7 +93,7 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
             .map(|k| receipt[k].as_str().unwrap_or_default());
             if fields.contains(&"") {
                 let _ = outbox::finish(&mut c, &job, outbox::Outcome::Unknown);
-                eprintln!("Discard probe requires reconciliation");
+                eprintln!("Mail probe requires reconciliation");
                 return ExitCode::FAILURE;
             }
             return if matches!(outbox::record_mail_probe(&mut c, &job, fields), Ok(true)) {
@@ -284,22 +292,57 @@ fn belege(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
 }
 
 fn run_mail_probe(job: &ppc_db::outbox::Claim, kind: &str) -> Option<serde_json::Value> {
-    let script = std::env::current_exe()
-        .ok()?
-        .parent()?
-        .join("mail_probe.py");
-    let result = std::process::Command::new("/usr/bin/python3")
-        .env_clear()
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let bin = std::env::current_exe().ok()?.parent()?.to_owned();
+    let mut cmd = Command::new("/usr/bin/python3");
+    let mut pdf = None;
+    let template = if let Some(name) = kind.strip_prefix("capture.") {
+        use ppc_docgen::{Art, beispiel};
+        let art = match name {
+            "confirmation" => Art::Auftragsbestaetigung,
+            "invoice" => Art::Rechnung,
+            "correction" => Art::Gutschrift,
+            _ => return None,
+        };
+        let mut sample = beispiel::alle().into_iter().find(|b| b.art == art)?;
+        sample
+            .hinweise
+            .insert(0, format!("SHOPLAB TEST - NICHT BEZAHLEN - {}", job.id));
+        pdf = Some(ppc_docgen::erzeugen(&sample).ok()?.pdf);
+        cmd = Command::new("/usr/bin/unshare");
+        cmd.args(["-Urnpf", "--kill-child", "/usr/bin/python3", "-I"])
+            .arg(bin.join("mail_capture.py"))
+            .stdin(Stdio::piped());
+        name
+    } else {
+        cmd.arg("-I").arg(bin.join("mail_probe.py"));
+        kind
+    };
+    cmd.env_clear()
         .env("HOME", std::env::var_os("HOME")?)
-        .arg("-I")
-        .arg(script)
-        .arg(job.id.to_string())
-        .arg(kind)
-        .arg(job.revision.to_string())
-        .output()
-        .ok()?;
+        .args([&job.id.to_string(), template, &job.revision.to_string()]);
+    if let Some(file) = &pdf {
+        cmd.arg(hex::encode(file.sha256));
+    }
+    let mut child = cmd.stdout(Stdio::piped()).spawn().ok()?;
+    // Only the receipt goes to stdout. Never pass document bytes on the command line.
+    if let Some(file) = &pdf {
+        let written = child.stdin.take()?.write_all(&file.inhalt);
+        if written.is_err() {
+            let _ = child.wait();
+            return None;
+        }
+    }
+    let result = child.wait_with_output().ok()?;
     if !result.status.success() {
         return None;
     }
-    serde_json::from_slice(&result.stdout).ok()
+    let receipt: serde_json::Value = serde_json::from_slice(&result.stdout).ok()?;
+    if let Some(file) = pdf
+        && (receipt["attachment_sha256"] != hex::encode(file.sha256) || receipt["state"] != "sent")
+    {
+        return None;
+    }
+    Some(receipt)
 }

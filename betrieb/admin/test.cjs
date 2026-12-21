@@ -93,7 +93,7 @@ const path=require('node:path');
    await refreshUntil('Erledigt');
    assert.match(await retry.innerText(),/Freigaben 1/);
    const mail=endpoint.replace('artikel','jobs/mail-probe');
-   for(const body of [{kind:'paper'},{kind:'invoice',to:'other@example.invalid'}]){
+   for(const body of [{kind:'withdrawal',capture:true},{kind:'paper'},{kind:'invoice',to:'other@example.invalid'}]){
      assert.equal((await fetch(mail,{headers,method:'POST',body:JSON.stringify(body)})).status,400);
    }
    for(const kind of ['invoice','confirmation','correction','withdrawal']){
@@ -109,6 +109,20 @@ const path=require('node:path');
    const cards=p.locator('#jobsList article').filter({hasText:'M-Con'});
    assert.equal(await p.getByText('Test ohne Zustellung · sent').count(),4, (await cards.allInnerTexts()).join(' '));
    assert.equal(new Set(await p.getByText(/^Mail SHA-256 [a-f0-9]{64}$/).allTextContents()).size,4);
+   assert(await p.locator('#mailCapture').isHidden());
+   for(const kind of ['invoice','confirmation','correction']){
+     await p.selectOption('#mailKind',kind);
+     await p.click('#mailCapture');
+     await p.waitForSelector('#refreshJobs:enabled');
+   }
+   const verified=p.getByText(/Eine Testmail empfangen/);
+   for(let i=0;i<50&&await verified.count()<3;i++){
+     await p.waitForTimeout(1000);
+     await p.click('#refreshJobs');
+     await p.waitForSelector('#refreshJobs:enabled');
+   }
+   assert.equal(await verified.count(),3,(await p.locator('#jobsList article').filter({hasText:'Mailpit'}).allInnerTexts()).join(' '));
+   assert.equal(new Set(await p.getByText(/^Anhang SHA-256 [a-f0-9]{64}$/).allTextContents()).size,7);
  }
  await p.click('#people');
  await p.getByText(/Shoplab ·/).waitFor();

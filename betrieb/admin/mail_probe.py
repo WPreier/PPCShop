@@ -1,4 +1,4 @@
-# Co-author: OpenAI Codex. ShopLab discard transport only.
+# Co-author: OpenAI Codex. ShopLab only. Standalone invocation always uses discard.
 import base64
 import hashlib
 import hmac
@@ -84,8 +84,9 @@ def exchange(key, path, body=b"", idem="", drop=False):
         conn.close()
 
 
-def probe(key, job, kind, revision):
-    body, attachment = prepare(job, kind, revision)
+def probe(key, job, kind, revision, prepared=None):
+    provider = "capture" if prepared else "discard"
+    body, attachment = prepared or prepare(job, kind, revision)
     path = "/v1/messages"
     code, _ = request(key, path, body, job, drop=True)
     if code != 202:
@@ -99,7 +100,7 @@ def probe(key, job, kind, revision):
     for _ in range(8):
         code, current = request(key, path + "/" + mid)
         if (code != 200 or current["id"] != mid or current["content_sha256"] != sha
-                or current["provider"] != "discard"):
+                or current["provider"] != provider):
             raise ValueError("Receipt mismatch")
         if current["state"] not in ("received", "spam_check", "queued", "sending", "retry_wait"):
             break

@@ -536,6 +536,8 @@ impl Dienst {
                 #[derive(Deserialize)]
                 #[serde(deny_unknown_fields)]
                 struct Probe {
+                    #[serde(default)]
+                    capture: bool,
                     kind: String,
                 }
                 let probe: Probe = koerper(a.koerper)?;
@@ -545,13 +547,21 @@ impl Dienst {
                 ) {
                     return Err(f(400, "Invalid template"));
                 }
-                let purpose = format!("lab.mail.{}", probe.kind);
+                if probe.capture && probe.kind == "withdrawal" {
+                    return Err(f(400, "No matching PDF"));
+                }
+                let (prefix, reason) = if probe.capture {
+                    ("lab.mail.capture", "ShopLab isolated Mailpit")
+                } else {
+                    ("lab.mail", "ShopLab M-Con discard")
+                };
+                let purpose = format!("{prefix}.{}", probe.kind);
                 let event = self.buchen(
                     tx,
                     &wer,
                     Stufe::Aendern,
                     "admin.job_probe",
-                    "ShopLab M-Con discard",
+                    reason,
                     b,
                     None,
                     json!({"purpose":purpose}),

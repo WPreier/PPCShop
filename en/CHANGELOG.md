@@ -2,6 +2,10 @@
 
 # Amendments
 
+## 0.8.16 – 2026-12-21
+
+Co-author OpenAI Codex. AP-12 · Isolated Mailpit test with three PDF samples and raw message verification.
+
 ## 0.8.15 – 2026-12-21
 
 Co-author OpenAI Codex. AP-12 · M-Con discard test · M-Con HMAC v2 · HTTP 202/200 · SHA-256.
