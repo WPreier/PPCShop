@@ -3,7 +3,8 @@ const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 (async()=>{
- const browser=await chromium.launch({channel:'msedge'});
+ const proxyTest=process.env.SHOPLAB_PORTAL_PROXY==='1';
+ const browser=await chromium.launch({channel:'msedge',args:proxyTest?['--host-resolver-rules=MAP shoplab.ppc.at:443 127.0.0.1:19867','--no-proxy-server']:[]});
  try {
  const p=await browser.newPage();
  const c=await p.context().newCDPSession(p);
@@ -345,12 +346,14 @@ const path=require('node:path');
      if(u.pathname==='/catalog.json')return r.fulfill({json:[]});
      if(['/', '/lab.js','/portal.js'].includes(u.pathname))return r.fulfill({path:path.join(__dirname,'../shoplab',u.pathname==='/'?'index.html':u.pathname.slice(1))});
      if(!u.pathname.startsWith('/account/'))return r.abort();
+     if(proxyTest)return r.continue();
      const h=await req.allHeaders();
      const res=await fetch('http://127.0.0.1:19866'+u.pathname.slice(8),{method:'POST',headers:{origin:h.origin,'content-type':h['content-type'],cookie:h.cookie||''},body:req.postData()});
      console.log(u.pathname,res.status);
      const cookie=res.headers.get('set-cookie');
      await r.fulfill({status:res.status,json:await res.json(),headers:cookie?{'set-cookie':cookie}:{}});
    });
+   if(proxyTest)shop.on('response',res=>{if(res.url().includes('/account/'))console.log(new URL(res.url()).pathname,res.status());});
    await shop.goto(site+'/#account');
    await shop.waitForTimeout(1800);
    const register=async code=>{

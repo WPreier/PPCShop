@@ -1,4 +1,4 @@
-# Shoplab · Teststand vom 20.12.2026
+# Shoplab · Teststand vom 21.12.2026
 
 Co-Autor: OpenAI Codex
 
@@ -6,11 +6,12 @@ Debian 13, Benutzer shopdeploy, Verzeichnis ~/shoplab. Bestehende Dienste BMDHel
 
 | Dienst | Stand | Interne Funktion |
 |---|---|---|
-| shoplab-sedat | d1f7d41 | TLS 18443, HTTP 18080/18081, Host shoplab.ppc.at. Nur Catch-all zu Seda über PROXY v2. |
+| shoplab-sedat | 3755b5f | TLS 18443 · /account → 18096 (PROXY off) · / → 19080 (PROXY v2) |
+| shoplab-portal | 0.8.27 | 127.0.0.1:18096 · ppc_portal |
 | shoplab-seda | 06f97c3 | 19080, statische Testseite aus www, PROXY v2 obligatorisch. |
 | shoplab-mcon | 66e6e14 | 18687 API, 18688 Administration. Nur discard, Test-UI aus, keine echte Zustellung. |
 | shoplab-db | PostgreSQL 18.7 | Rootless Quadlet ohne Netzwerk, privater Socket unter run/pg, SCRAM. |
-| shoplab-admin | PPCShop 0.8.7 | 18095, Rolle ppc_core. Keine SeDat-Route und kein Admin-Konto eingerichtet. |
+| shoplab-admin | 0.8.27 | 127.0.0.1:18095 · ppc_core · admin.shoplab.ppc.at:19443 |
 
 SeDat bindet TLS an 192.168.191.130:18443. Die übrigen Shoplab-TCP-Dienste bleiben auf Loopback. Das schützt nicht vor anderen lokalen Prozessen. Die vier Benutzer-Units laufen unter derselben UID, PostgreSQL im Container. Vor echten Daten Benutzer und Geheimnisse trennen. Kein öffentlicher Betrieb der Debug-Builds. Bei SeDat ergänzte Cargo im Server-Build die Abhängigkeit aws-lc-rs in Cargo.lock. Original unter sources/lock.orig. Vor Freigabe den Lockfile-Abgleich im Quellprojekt wiederholen.
 
@@ -41,7 +42,7 @@ Co-Autor: OpenAI Codex. Aus betrieb/shoplab ausschließlich index.html und lab.j
 
 Browserprobe mit installiertem Edge und playwright-core im Node-Suchpfad über `node betrieb/shoplab-test.cjs https://shoplab.ppc.at/`. Für diese URL verwendet der Test die öffentliche IP direkt, mit normaler TLS-Prüfung. Getrennt im LAN über Port 18443 testen. Beide Wege am Arbeitsplatz mit 390 und 1366 Pixel Breite geprüft. Kein unabhängiger Test aus einem Fremdnetz.
 
-## Interne Administration · 0.8.26
+## Interne Administration · 0.8.27
 
 Eigener Listener https://admin.shoplab.ppc.at:19443/ ohne öffentliche Weiterleitung. SeDat prüft die Quelladresse für Oberfläche und API getrennt. Die Liste enthält zunächst nur den Arbeitsplatz. Bei Adressänderung beide Einträge in conf/admin-sedat.toml prüfen. Eigene Benutzer-Units shoplab-internal-sedat und shoplab-internal-seda. Keine Testskripte im Webroot. Der Browser ruft /api/v1 auf, SeDat entfernt /api. Die Rust-API hört weiter nur auf Loopback. RP-ID admin.shoplab.ppc.at und Origin einschließlich Port 19443 müssen übereinstimmen.
 
@@ -51,9 +52,9 @@ Eigener Listener https://admin.shoplab.ppc.at:19443/ ohne öffentliche Weiterlei
 
 [AP-12 · Mailtest ohne Zustellung](ap12.md)
 
-## Artikelpflege und Veröffentlichung · 0.8.26
+## Artikelpflege und Veröffentlichung · 0.8.27
 
-Co-author OpenAI Codex. PPCShop 0.8.26 führt ein zentrales Nummernregister für Lieferanten, Hersteller, Warengruppen, Artikel und Kundenreferenzen ein. Eine Hauptgruppe bestimmt die Kalkulation. Weitere Zuordnungen und mehrere Eltern ermöglichen alternative Navigationswege ohne Artikelkopien. Direktkunden erhalten eigene Nummern.
+Co-author OpenAI Codex. PPCShop 0.8.27 führt ein zentrales Nummernregister für Lieferanten, Hersteller, Warengruppen, Artikel und Kundenreferenzen ein. Eine Hauptgruppe bestimmt die Kalkulation. Weitere Zuordnungen und mehrere Eltern ermöglichen alternative Navigationswege ohne Artikelkopien. Direktkunden erhalten eigene Nummern.
 
 [Shop im Büronetz](https://shoplab.ppc.at:18443/) über Port 18443 öffnen. Öffentlich gilt HTTPS-Port 443.
 
@@ -74,7 +75,7 @@ Unter **Artikelpflege → Nummernregister** nach Name, Nummer oder bisherigem Sc
 
 Zwei gleichnamige Lieferanten anlegen und die Nummern vergleichen. Zwei Obergruppen und eine Untergruppe mit einem Hauptpfad und einem zusätzlichen Elternteil anlegen. Die Untergruppe beim Artikel als Hauptgruppe wählen und bei Bedarf weitere Gruppen ergänzen. Mehrfachauswahl mit Strg oder Cmd. Nur die Hauptgruppe des Artikels bestimmt die Kalkulation. Nach Freigabe erfasst der Shopfilter alle Zuordnungen und deren Vorfahren. Angezeigt wird der Hauptpfad. Unter **Hierarchie bearbeiten** einen Nachfahren als Obergruppe versuchen. Die Änderung muss scheitern. Vor einer Änderung der Eltern aktive Artikel im betroffenen Teilbaum zurückziehen, danach prüfen und wieder freigeben.
 
-Co-author OpenAI Codex. ShopLab 0.8.26 ordnet Artikel nach Hersteller, Lieferant, Herstellerartikelnummer und optionaler Charge eindeutig zu. Gruppen vererben öffentliche Merkmale über den Hauptpfad und unterstützen automatische Zuordnungen. Die Admin-Anmeldung bietet optional ein Cookie für den eigenen PC mit zwei Stunden Leerlauf und zwölf Stunden Höchstdauer.
+Co-author OpenAI Codex. ShopLab 0.8.27 ordnet Artikel nach Hersteller, Lieferant, Herstellerartikelnummer und optionaler Charge eindeutig zu. Gruppen vererben öffentliche Merkmale über den Hauptpfad und unterstützen automatische Zuordnungen. Die Admin-Anmeldung bietet optional ein Cookie für den eigenen PC mit zwei Stunden Leerlauf und zwölf Stunden Höchstdauer.
 
 ### Anmeldung, Chargen und automatische Gruppen
 
@@ -115,8 +116,10 @@ Die internen Endpunkte **GET /api/v1/customers**, **POST /api/v1/customers/previ
 3. Kunden sperren. Shop neu laden und abgewiesene Anmeldung prüfen. Erneute Freigabe aktiviert einen gebundenen Schlüssel nur bei identischer Kundennummer, identischem Namen und identischer E-Mail. Kontaktidentitäten nie neu vergeben. Pro Kontakt ein Passkey und eine gleichzeitige Sitzung für höchstens zwei Stunden. Kein selbstständiges Zurücksetzen. Der Warenkorb bleibt eine getrennte Simulation.
 4. Für den Edge-Test SHOPLAB_PORTAL_TEST=1 mit isolierter Admin-Testumgebung, Portal auf 19866 und einem Hilfsprozess verwenden, der nur die erste Einladung verfallen lässt. Ablauf, Registrierung, Cookie, Abmeldung, Wiederverwendung, Doppelregistrierung und Sperre prüfen. Schlüsselwiederherstellung und automatische Sperrmeldungen für Kunden sind vor Produktivbetrieb noch offen.
 
-Co-author OpenAI Codex. ShopLab 0.8.26 ermöglicht persönliche Einladungen nach Rechnungsfreigabe. Der Administrator bestätigt Kontakt und Fassung mit Passkey. Die Kontaktperson richtet im Shop einen auffindbaren Passkey ein. Änderungen und Sperren beenden Sitzungen und offene Einladungen. Kundenpreise, Kreditprüfung und Bestellung auf Rechnung sind noch anzubinden.
+Co-author OpenAI Codex. ShopLab 0.8.27 ermöglicht persönliche Einladungen nach Rechnungsfreigabe. Der Administrator bestätigt Kontakt und Fassung mit Passkey. Die Kontaktperson richtet im Shop einen auffindbaren Passkey ein. Änderungen und Sperren beenden Sitzungen und offene Einladungen. Kundenpreise, Kreditprüfung und Bestellung auf Rechnung sind noch anzubinden.
 
 Migration 0021 einspielen, Rolle ppc_portal mit lokalem Socket-Zugang und privater secrets/portal.env für PPC_DATABASE_URL einrichten. betrieb/shoplab-portal.service installieren und betrieb/shoplab-portal.toml vor der SeDat-Standardroute einfügen. Beim Rückfall zuerst Route und Dienst abschalten. Datenbankschema erhalten.
 
 POST /api/v1/customers/invite · POST /account/{register,login}/{start,finish} · POST /account/me · POST /account/logout · Secure, HttpOnly, SameSite=Strict.
+
+Co-author OpenAI Codex. ShopLab benötigt SeDat 0.3.3 für die pfadabhängige PROXY-Einstellung. Das Portal nimmt gestreamte JSON-Anfragen an und hält die Grenze von 32 KiB auch ohne Content-Length ein. Mit SHOPLAB_PORTAL_PROXY=1 läuft der Browsertest über den isolierten TLS-Proxy auf Loopback-Port 19867. Cargo ergänzte auf dem Build-Host die bereits verfügbare Abhängigkeit aws-lc-rs offline im SeDat-Lockfile.

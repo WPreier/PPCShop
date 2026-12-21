@@ -16,6 +16,30 @@ use std::{
 };
 use tiny_http::{Header, Request, Response};
 
+// SeDat streams decoded HTTP bodies with no Content-Length. Reject oversized
+// payloads even when a valid JSON prefix is followed only by whitespace.
+const MAX_BODY: usize = 32768;
+fn read_body(reader: impl Read) -> Option<Value> {
+    let mut buf = Vec::new();
+    reader
+        .take((MAX_BODY + 1) as u64)
+        .read_to_end(&mut buf)
+        .ok()?;
+    if buf.len() > MAX_BODY {
+        return None;
+    }
+    serde_json::from_slice(&buf).ok()
+}
+#[test]
+fn streamed_request_limit() {
+    let mut buf = b"{}".to_vec();
+    buf.resize(MAX_BODY, b' ');
+    assert_eq!(read_body(buf.as_slice()), Some(json!({})));
+    buf.push(b' ');
+    assert_eq!(read_body(buf.as_slice()), None);
+    assert_eq!(read_body(&b"{}{}"[..]), None);
+}
+
 const COOKIE: &str = "__Host-ppc-customer=";
 type Reply = (Value, Option<String>);
 struct Pending {
@@ -57,7 +81,7 @@ impl Portal {
     fn handle(&mut self, req: &mut Request) -> Option<Reply> {
         if req.method() != &tiny_http::Method::Post
             || header(req, "Content-Type")? != "application/json"
-            || req.body_length()? > 32768
+            || req.body_length().is_some_and(|n| n > MAX_BODY)
         {
             return None;
         }
@@ -72,7 +96,7 @@ impl Portal {
             rp_id: "shoplab.ppc.at".into(),
             origins: vec![origin.clone()],
         };
-        let body: Value = serde_json::from_reader(req.as_reader().take(32769)).ok()?;
+        let body = read_body(req.as_reader())?;
         let bytes = |field: &str| b64::decode(body[field].as_str()?);
         self.pending
             .retain(|_, v| v.start.elapsed() < Duration::from_secs(120));

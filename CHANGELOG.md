@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.27 – 2026-12-21
+
+Co-author OpenAI Codex. ShopLab benötigt SeDat 0.3.3 für die pfadabhängige PROXY-Einstellung. Das Portal nimmt gestreamte JSON-Anfragen an und hält die Grenze von 32 KiB auch ohne Content-Length ein.
+
 ## 0.8.26 – 2026-12-21
 
 Co-author OpenAI Codex. ShopLab 0.8.26 ermöglicht persönliche Einladungen nach Rechnungsfreigabe. Der Administrator bestätigt Kontakt und Fassung mit Passkey. Die Kontaktperson richtet im Shop einen auffindbaren Passkey ein. Änderungen und Sperren beenden Sitzungen und offene Einladungen. Kundenpreise, Kreditprüfung und Bestellung auf Rechnung sind noch anzubinden.
