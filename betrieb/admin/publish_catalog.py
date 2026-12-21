@@ -11,8 +11,8 @@ root = Path.home() / "shoplab"
 public = root / "www/catalog.json"
 stamp = root / "run/catalog.loaded"
 content = subprocess.check_output(
-    [root / "bin/core-0821", "export-showcase"], timeout=10)
-allowed = {"number", "name", "maker", "group", "description", "specs",
+    [root / "bin/core-0822", "export-showcase"], timeout=10)
+allowed = {"number", "name", "maker", "group", "groups", "description", "specs",
            "variant", "gross", "image"}
 items = json.loads(content)
 if not isinstance(items, list) or any(set(row) != allowed for row in items):

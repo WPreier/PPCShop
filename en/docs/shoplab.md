@@ -43,7 +43,7 @@ Co-author: OpenAI Codex. From operation/shoplab only index.html and lab.js to ~/
 
 Browser sample with installed edge and playwright-core in node search path over `node betrieb/shoplab-test.cjs https://shoplab.ppc.at/`. For this URL, the test uses the public IP directly, with normal TLS verification. Test separately in LAN over port 18443. Both paths at the workstation with 390 and 1366 pixels width tested. No independent test from a foreign network.
 
-## Internal administration · 0.8.21
+## Internal administration · 0.8.22
 
 Own Lister https://admin.shoplab.ppc.at:19443/ without public transmission. SeDat checks the source address for interface and API separately. The list initially contains only the workplace. Check both entries in conf/admin-sedat.toml when changing the address. Own user units shoplab-internal-sedat and shoplab-internal-seda. No test scripts in Webroot. The browser calls /api/v1, SeDat removes /api. The Rust API only listens to loopback. RP-ID admin.shoplab.ppc.at and Origin including port 19443 must match.
 
@@ -53,19 +53,25 @@ Own Lister https://admin.shoplab.ppc.at:19443/ without public transmission. SeDa
 
 [AP-12 · M-Con discard test](ap12.md)
 
-## Product editing and publication · 0.8.21
+## Product editing and publication · 0.8.22
 
-Co-author OpenAI Codex. Products loads the list immediately and identifies an empty catalog. In the product editor the name generates an editable ID. Asus becomes `asus`, Mini-PC becomes `mini-pc` and haym.infotec becomes `haym-infotec`. Display names stay unchanged. Enter a two-letter manufacturer country code. The reason is prefilled. Check the confirmation and counts after saving. Duplicate IDs produce an inline message. Missing master data types are offered first. A master record alone does not create a product.
+Co-author OpenAI Codex. PPCShop 0.8.22 introduces a central register of supplier, manufacturer, group, product and customer reference numbers. One primary group determines pricing. Additional memberships and multiple parents enable alternate navigation without duplicating products. AP-14 will add customer records.
 
 [Office LAN](https://shoplab.ppc.at:18443/) uses port 18443. Public HTTPS uses port 443.
 
 Co-author OpenAI Codex. Open the [product editor](https://admin.shoplab.ppc.at:19443/?view=manage&lang=en) on the permitted network. The [public demo](https://shoplab.ppc.at/) accepts no real orders or payments. Use publishable sample data only.
 
-1. At level 2 create a manufacturer, group and supplier under **Master data** using lowercase letters, digits and hyphens for IDs. New groups use cent rounding and 20% VAT. Existing groups can round to …9.90 or ….90. A net cost of EUR 10 with 20% markup, 10% minimum markup, cent rounding and no extras yields EUR 14.40 gross.
-2. Create or duplicate a product or download the sample CSV. Use UTF-8, semicolons, at most 500 data rows and 1 MB. Map columns and review one row at a time. Reference master records by ID. Preview does not write data. Give each variant a separate SKU such as A-123456 and at least an MPN or GTIN. The browser fits a JPEG or PNG into a 400 × 400 JPEG. Keep personal information out of images and text.
+1. At level 2 create a manufacturer, group and supplier under **Master data**. New groups use cent rounding and 20% VAT. Existing groups can round to …9.90 or ….90. A net cost of EUR 10 with 20% markup, 10% minimum markup, cent rounding and no extras yields EUR 14.40 gross.
+2. Create or duplicate a product or download the sample CSV. Use UTF-8, semicolons, at most 500 data rows and 1 MB. Map columns and review one row at a time. Reference master records by register number. Preview does not write data. Give each variant a separate SKU such as A-123456 and at least an MPN or GTIN. The browser fits a JPEG or PNG into a 400 × 400 JPEG. Keep personal information out of images and text.
 3. Enter a reason, save a draft and review its price. Saving withdraws the previous release. With at least one test unit available, level 3 can confirm external availability for missing warehouse rules and approve the saved revision and price with a passkey. Concurrent changes return HTTP 409 for stale revisions. Reload and compare.
 4. Reload the shop after about 15 seconds. Search by SKU, switch languages and themes, save a PDF through the print dialog and simulate checkout. Lock and refresh. To unlock, save a draft and approve again. Archival is permanent and preserves history.
 
 Migration 0016 and **ppc-core export-showcase** expose only approved fields of the latest matching revision. **shoplab-probes.service** runs **publish_catalog.py** to atomically replace **www/catalog.json** and reload Seda via HUP. If the service fails the previous version can remain visible. Check service status, logs and public file. For immediate withdrawal during an outage disable the public site until verified. The six static samples remain separate.
 
 Test limits include 1,000 admin items, 100 history entries per product, manual quantities without inventory postings, one image and one variant label per SKU. Bulk imports, variant families, manufacturer PDFs and translated product content remain open.
+
+### Number register and hierarchy
+
+Open **Product editor → Number register**. Search by name, number or legacy key. Migration 0017 registers existing records and future inserts in the same transaction. New internal numbers start at 10001, with l- for suppliers, h- for manufacturers, w- for groups and k- for customer references. The shared sequence can have gaps. Leave the SKU blank to allocate an available A-000001 to A-999999. Existing SKUs remain valid. Customer references must be unique external identifiers. They do not create logins. Document numbering is separate.
+
+Create two suppliers with identical names and compare their numbers. Create two top-level groups and a child with one primary and one additional parent. Select the child as the product's primary group, then optionally add other groups. Use Ctrl or Cmd to select multiple entries. Only the primary product group controls pricing. On release the shop filters by all assigned groups and their ancestors. The primary path is displayed once. Try assigning a descendant as a parent under **Edit hierarchy**. The update must fail. Withdraw active products in the affected subtree before changing parents, then review and release again.

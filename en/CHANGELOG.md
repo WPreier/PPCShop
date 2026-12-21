@@ -2,6 +2,10 @@
 
 # Amendments
 
+## 0.8.22 – 2026-12-21
+
+Co-author OpenAI Codex. PPCShop 0.8.22 introduces a central register of supplier, manufacturer, group, product and customer reference numbers. One primary group determines pricing. Additional memberships and multiple parents enable alternate navigation without duplicating products. AP-14 will add customer records.
+
 ## 0.8.21 – 2026-12-21
 
 Co-author OpenAI Codex. Products loads the list immediately and identifies an empty catalog. In the product editor the name generates an editable ID. Asus becomes `asus`, Mini-PC becomes `mini-pc` and haym.infotec becomes `haym-infotec`. Display names stay unchanged. Enter a two-letter manufacturer country code. The reason is prefilled. Check the confirmation and counts after saving. Duplicate IDs produce an inline message. Missing master data types are offered first. A master record alone does not create a product.

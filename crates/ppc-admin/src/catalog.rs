@@ -10,6 +10,8 @@ struct Product {
     name: String,
     maker: String,
     group: String,
+    #[serde(default)]
+    extra: Vec<String>,
     mpn: String,
     gtin: String,
     description: String,
@@ -68,6 +70,8 @@ impl Product {
 #[serde(deny_unknown_fields)]
 struct Master {
     kind: String,
+    #[serde(default)]
+    parents: Vec<String>,
     id: String,
     name: String,
     country: String,
@@ -114,6 +118,30 @@ impl Dienst {
         ] {
             result[kind]=Value::Array(tx.query(sql,&[]).map_err(db)?.iter().map(|r|json!({"id":r.get::<_,String>(0),"name":r.get::<_,String>(1),"info":r.get::<_,String>(2)})).collect());
         }
+        result["registry"]=Value::Array(tx.query("SELECT r.code,r.kind,r.source_key,coalesce(h.name,g.name,l.name,c.external_ref,a.name,'') FROM katalog.number_register r
+ LEFT JOIN katalog.hersteller h ON r.kind='maker' AND r.source_key=h.id
+ LEFT JOIN katalog.artikelgruppe g ON r.kind='group' AND r.source_key=g.id
+ LEFT JOIN einkauf.lieferant l ON r.kind='supplier' AND r.source_key=l.id
+ LEFT JOIN katalog.customer_ref c ON r.kind='customer' AND r.source_key=c.id
+ LEFT JOIN katalog.artikel a ON r.kind='article' AND r.source_key=a.artikelnummer
+ ORDER BY r.kind,r.code",&[]).map_err(db)?.iter().map(|r|json!({"code":r.get::<_,String>(0),"kind":r.get::<_,String>(1),"key":r.get::<_,String>(2),"name":r.get::<_,String>(3)})).collect());
+        result["paths"] = tx
+            .query_one(
+                "SELECT coalesce(jsonb_object_agg(id,path),'{}') FROM katalog.paths",
+                &[],
+            )
+            .map_err(db)?
+            .get(0);
+        result["edges"] = Value::Array(
+            tx.query(
+                "SELECT child,parent FROM katalog.group_parent ORDER BY child,main DESC,parent",
+                &[],
+            )
+            .map_err(db)?
+            .iter()
+            .map(|r| json!([r.get::<_, String>(0), r.get::<_, String>(1)]))
+            .collect(),
+        );
         result["items"]=Value::Array(tx.query("SELECT a.artikelnummer,a.name,coalesce(v.state,'draft'),coalesce(v.revision,0),v.gross,coalesce(v.data-'image',jsonb_build_object('number',a.artikelnummer,'name',a.name,'maker',a.hersteller_id,'group',a.gruppe_id,'mpn',a.mpn,'gtin',a.gtin,'description',a.beschreibung)),coalesce(length(v.data->>'image')>0,false)
  FROM katalog.artikel a LEFT JOIN LATERAL (SELECT * FROM katalog.lab_revision WHERE number=a.artikelnummer ORDER BY revision DESC LIMIT 1) v ON true ORDER BY a.geaendert DESC,a.artikelnummer LIMIT 1000",&[]).map_err(db)?.iter().map(|r|json!({"number":r.get::<_,String>(0),"name":r.get::<_,String>(1),"state":r.get::<_,String>(2),"revision":r.get::<_,i32>(3),"gross":r.get::<_,Option<i64>>(4),"data":r.get::<_,Value>(5),"photo":r.get::<_,bool>(6)})).collect());
         Ok((200, result))
@@ -128,7 +156,16 @@ impl Dienst {
     ) -> Erg {
         let approval = self.stufe(tx, wer, Stufe::Aendern, a, now)?;
         if action == "master" {
-            let m: Master = koerper(a.koerper)?;
+            let mut m: Master = koerper(a.koerper)?;
+            if m.kind != "parents" {
+                if !matches!(m.kind.as_str(), "supplier" | "group" | "maker" | "customer") {
+                    return Err(f(400, "Type"));
+                }
+                m.id = tx
+                    .query_one("SELECT katalog.next_code($1)", &[&m.kind])
+                    .map_err(db)?
+                    .get(0);
+            }
             if !artikel::kennung_gueltig(&m.id)
                 || m.name.trim().is_empty()
                 || m.name.len() > 200
@@ -138,11 +175,37 @@ impl Dienst {
                 return Err(f(400, "Invalid master data"));
             }
             match m.kind.as_str(){
+ "parents"=>Ok(()),
+ "customer"=>tx.execute("INSERT INTO katalog.customer_ref(id,external_ref) VALUES($1,$2)",&[&m.id,&m.name]).map(|_|()).map_err(|e|e.to_string()),
  "maker"=>store::hersteller_anlegen(tx,&artikel::Hersteller{id:m.id.clone(),name:m.name,marke:None,land:m.country,postanschrift:None,email:None,eu_verantwortlich:None}),
  "group"=>store::gruppe_anlegen(tx,&artikel::Gruppe{id:m.id.clone(),name:m.name,aufschlag:Bp(m.markup.into()),mindestaufschlag:Bp(m.minimum.into()),rabatt:Bp(0),ust:Bp(2000),rundung:Rundung::Cent}),
  "supplier"=>store::lieferant_anlegen(tx,&m.id,&m.name,100,60,Betrag(0),&serde_json::from_value(json!({"spalten":{"haendlernummer":"sku","ek_netto":"cost","bestand":"quantity"}})).map_err(|_|f(500,"Format"))?),
  _=>return Err(f(400,"Unknown type"))
  }.map_err(|_|f(409,"Invalid or duplicate ID"))?;
+            if matches!(m.kind.as_str(), "parents" | "group") {
+                tx.query_one("SELECT pg_advisory_xact_lock(701927)", &[])
+                    .map_err(db)?;
+                if m.parents.len() > 32
+                    || tx
+                        .query_opt("SELECT id FROM katalog.artikelgruppe WHERE id=$1", &[&m.id])
+                        .map_err(db)?
+                        .is_none()
+                {
+                    return Err(f(400, "Invalid group"));
+                }
+                if m.kind == "parents" {
+                    if tx.query_opt("WITH RECURSIVE children(id) AS (SELECT $1::text UNION SELECT child FROM katalog.group_parent JOIN children ON parent=children.id) SELECT 1 FROM katalog.artikel a WHERE a.status='aktiv' AND (a.gruppe_id IN (SELECT id FROM children) OR EXISTS(SELECT FROM katalog.extra_group WHERE sku=a.artikelnummer AND group_id IN (SELECT id FROM children))) LIMIT 1",&[&m.id]).map_err(db)?.is_some(){return Err(f(409,"Withdraw first"))}
+                    tx.execute("DELETE FROM katalog.group_parent WHERE child=$1", &[&m.id])
+                        .map_err(db)?;
+                }
+                for (i, parent) in m.parents.iter().enumerate() {
+                    tx.execute(
+                        "INSERT INTO katalog.group_parent(child,parent,main) VALUES($1,$2,$3)",
+                        &[&m.id, parent, &(i == 0)],
+                    )
+                    .map_err(|_| f(409, "Cycle or invalid parent"))?;
+                }
+            }
             self.buchen(
                 tx,
                 wer,
@@ -151,15 +214,28 @@ impl Dienst {
                 &m.reason,
                 approval,
                 None,
-                json!({"kind":m.kind,"id":m.id}),
+                json!({"kind":m.kind,"id":m.id,"parents":m.parents}),
                 now,
             )?;
             return Ok((201, json!({"id":m.id})));
         }
-        let change: Change = koerper(a.koerper)?;
+        let mut change: Change = koerper(a.koerper)?;
+        if action == "save" && change.number.is_empty() && change.existing != Some(true) {
+            change.number = tx
+                .query_one("SELECT katalog.next_code('article')", &[])
+                .map_err(db)?
+                .get(0);
+            if let Some(p) = &mut change.product {
+                p.number.clone_from(&change.number);
+            }
+        }
         let nr = &change.number;
         if !artikel::artikelnummer_gueltig(nr) {
             return Err(f(400, "Invalid number"));
+        }
+        if action == "publish" {
+            tx.query_one("SELECT pg_advisory_xact_lock(701927)", &[])
+                .map_err(db)?;
         }
         if action == "history" {
             let rows=tx.query("SELECT revision,state,gross,reason,actor,created_at,data->>'image' FROM katalog.lab_revision WHERE number=$1 ORDER BY revision DESC LIMIT 100",&[nr]).map_err(db)?;
@@ -194,6 +270,9 @@ impl Dienst {
                 return Err(f(400, "Number mismatch"));
             }
             let article = p.article()?;
+            if p.extra.len() > 64 || p.extra.contains(&p.group) {
+                return Err(f(400, "Invalid memberships"));
+            }
             if let Some(row) = tx
                 .query_opt(
                     "SELECT status FROM katalog.artikel WHERE artikelnummer=$1 FOR UPDATE",
@@ -212,6 +291,15 @@ impl Dienst {
             } else {
                 store::artikel_anlegen(tx, &article, &actor, &z)
                     .map_err(|_| f(409, "Check article references"))?;
+            }
+            tx.execute("DELETE FROM katalog.extra_group WHERE sku=$1", &[nr])
+                .map_err(db)?;
+            for group in &p.extra {
+                tx.execute(
+                    "INSERT INTO katalog.extra_group(sku,group_id) VALUES($1,$2)",
+                    &[nr, group],
+                )
+                .map_err(|_| f(409, "Invalid membership"))?;
             }
             let quote = store::lab_quote(tx, nr, &p.supplier, Betrag(p.cost))
                 .map_err(|_| f(409, "Check supplier and margin"))?;
@@ -255,7 +343,7 @@ impl Dienst {
         tx.execute("INSERT INTO katalog.lab_revision(number,revision,state,data,gross,actor,reason,event_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",&[nr,&revision,&state,&data,&gross,&actor,&change.reason,&event]).map_err(db)?;
         Ok((
             200,
-            json!({"revision":revision,"state":state,"gross":gross}),
+            json!({"number":nr,"revision":revision,"state":state,"gross":gross}),
         ))
     }
 }

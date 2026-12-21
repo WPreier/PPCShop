@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.22 – 2026-12-21
+
+Co-author OpenAI Codex. PPCShop 0.8.22 führt ein zentrales Nummernregister für Lieferanten, Hersteller, Warengruppen, Artikel und Kundenreferenzen ein. Eine Hauptgruppe bestimmt die Kalkulation. Weitere Zuordnungen und mehrere Eltern ermöglichen alternative Navigationswege ohne Artikelkopien. AP-14 ergänzt später die Kundendaten.
+
 ## 0.8.21 – 2026-12-21
 
 Co-author OpenAI Codex. Artikel lädt die Liste direkt und zeigt einen leeren Bestand ausdrücklich an. In der Artikelpflege erzeugt der Name automatisch eine editierbare ID. Asus wird zu `asus`, Mini-PC zu `mini-pc` und haym.infotec zu `haym-infotec`. Der Anzeigename bleibt unverändert. Herstellerland als zweistelligen Ländercode angeben. Die Begründung ist vorbelegt. Nach dem Speichern Bestätigung und Zähler prüfen. Bei gleicher ID erscheint eine Meldung am Formular. Fehlende Stammdaten werden zuerst angeboten. Ein Stammdatensatz allein erzeugt noch keinen Artikel.

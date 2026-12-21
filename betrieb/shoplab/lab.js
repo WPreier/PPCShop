@@ -63,7 +63,7 @@ function localize(){
  group.replaceChildren(new Option(L[5],''));
  for(const label of L.slice(8,12))group.add(new Option(label,label));
 
- for(const label of new Set(products.slice(6).map(row=>row[1])))group.add(new Option(label,label));
+ for(const label of new Set(products.slice(6).flatMap(row=>row[6]||[row[1]])))group.add(new Option(label,label));
  group.selectedIndex=Math.max(0,selected);
  products.slice(0,6).forEach((row,i)=>{
   row[0]=i===5?L[12]+' K1':raw[i][0];
@@ -74,7 +74,7 @@ function localize(){
 language.onchange=localize;
 function render(){
  const q=byId('query').value.trim().toLowerCase(), category=byId('group').value;
- const ids=products.map((_,i)=>i).filter(i=>(!category||products[i][1]===category)&&products[i].slice(0,3).join(' ').toLowerCase().includes(q));
+ const ids=products.map((_,i)=>i).filter(i=>(!category||products[i][1]===category||products[i][6]?.includes(category))&&products[i].slice(0,3).join(' ').toLowerCase().includes(q));
  ids.sort((a,b)=>Number(byId('sort').value)*(products[a][3]-products[b][3]));
  byId('notice').textContent=ids.length?L[13]+': '+ids.length:L[14];
  byId('grid').innerHTML=ids.map(i=>{
@@ -130,7 +130,7 @@ async function published(){
  for(const item of items){
  const {number,name,group,maker,description,specs,variant,gross,image}=item;
  const photo=/^[a-zA-Z0-9_-]+$/.test(image)?image.replaceAll('-','+').replaceAll('_','/'):'';
- products.push([[maker,name,variant].filter(Boolean).join(' · '),group,[number,description,specs].filter(Boolean).join(' · '),gross,'',photo]);
+ products.push([[maker,name,variant].filter(Boolean).join(' · '),group,[number,description,specs].filter(Boolean).join(' · '),gross,'',photo,item.groups]);
  count.push(0);
  }
  const sku=new URLSearchParams(location.search).get('sku');
