@@ -107,6 +107,12 @@ pub const MIGRATIONEN: &[Migration] = &[
         vorwaerts: include_str!("../../../migrationen/0013_mail.sql"),
         zurueck: include_str!("../../../migrationen/0013_mail.zurueck.sql"),
     },
+    Migration {
+        nummer: 14,
+        name: "preview",
+        vorwaerts: include_str!("../../../migrationen/0014_preview.sql"),
+        zurueck: include_str!("../../../migrationen/0014_preview.zurueck.sql"),
+    },
 ];
 
 /// Key of Advisory Block for Migrations ('PPCM').

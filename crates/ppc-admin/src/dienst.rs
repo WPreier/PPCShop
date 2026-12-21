@@ -515,7 +515,7 @@ impl Dienst {
                     return Err(f(400, "Invalid state"));
                 }
                 let rows=tx.query("SELECT id,purpose,revision,state,attempts,generation,error_code,
-                created_at,next_at,lease_until,expires_at,completed_at,event_id, (SELECT row_to_json(m)::text FROM outbox.mail_probe m WHERE m.job_id=outbox.job.id) FROM outbox.job
+                created_at,next_at,lease_until,expires_at,completed_at,event_id, (SELECT row_to_json(m)::text FROM outbox.mail_probe m WHERE m.job_id=outbox.job.id), EXISTS(SELECT FROM outbox.preview p WHERE p.job_id=outbox.job.id AND p.expires_at>now()) FROM outbox.job
                 WHERE ($1='all' OR state=$1)
                 ORDER BY (state IN ('failed','uncertain','expired')) DESC, (state='done'),created_at DESC,id LIMIT 101",&[&filter]).map_err(db)?;
                 let jobs:Vec<Value>=rows.iter().take(100).map(|r|json!({
@@ -524,12 +524,30 @@ impl Dienst {
                  "error":r.get::<_,Option<String>>(6),"created":r.get::<_,Timestamp>(7).to_string(),
                  "next":r.get::<_,Timestamp>(8).to_string(),"lease":r.get::<_,Option<Timestamp>>(9).map(|v|v.to_string()),
                  "expires":r.get::<_,Timestamp>(10).to_string(),"completed":r.get::<_,Option<Timestamp>>(11).map(|v|v.to_string()),
-                 "event":r.get::<_,Uuid>(12),"receipt":r.get::<_,Option<String>>(13).and_then(|v|serde_json::from_str::<Value>(&v).ok())
+                 "event":r.get::<_,Uuid>(12),"preview":lab_probes() && r.get::<_,bool>(14),"receipt":r.get::<_,Option<String>>(13).and_then(|v|serde_json::from_str::<Value>(&v).ok())
                 })).collect();
                 Ok((
                     200,
                     json!({"jobs":jobs,"more":rows.len()>100,"probes":lab_probes()}),
                 ))
+            }
+            ("POST", ["v1", "jobs", "sample-pdf"]) if lab_probes() => {
+                self.stufe(tx, &wer, Stufe::Aendern, a, jetzt)?;
+                #[derive(Deserialize)]
+                #[serde(deny_unknown_fields)]
+                struct Sample {
+                    id: Uuid,
+                }
+                let sample: Sample = koerper(a.koerper)?;
+                let row=tx.query_opt("SELECT p.pdf,m.attachment_sha256 FROM outbox.preview p JOIN outbox.mail_probe m USING(job_id)
+ JOIN outbox.job j ON j.id=p.job_id WHERE p.job_id=$1 AND j.state='done' AND j.purpose LIKE 'lab.mail.capture.%'
+ AND m.state='sent' AND p.expires_at>clock_timestamp()",&[&sample.id]).map_err(db)?.ok_or_else(||f(404,"Sample unavailable"))?;
+                let pdf: Vec<u8> = row.get(0);
+                let hash: String = row.get(1);
+                if hex::encode(Sha256::digest(&pdf)) != hash {
+                    return Err(f(409, "Sample mismatch"));
+                }
+                Ok((200, json!({"pdf":b64::encode(&pdf),"sha256":hash})))
             }
             ("POST", ["v1", "jobs", "mail-probe"]) if lab_probes() => {
                 let b = self.stufe(tx, &wer, Stufe::Aendern, a, jetzt)?;
@@ -547,9 +565,7 @@ impl Dienst {
                 ) {
                     return Err(f(400, "Invalid template"));
                 }
-                if probe.capture && probe.kind == "withdrawal" {
-                    return Err(f(400, "No matching PDF"));
-                }
+
                 let (prefix, reason) = if probe.capture {
                     ("lab.mail.capture", "ShopLab isolated Mailpit")
                 } else {
@@ -2207,6 +2223,7 @@ fn network_route(method: &str, path: &str) -> bool {
                 | "/v1/passkey/registrierung/abschluss"
                 | "/v1/artikel/entwurf"
                 | "/v1/jobs/retry"
+                | "/v1/jobs/sample-pdf"
                 | "/v1/jobs/mail-probe"
                 | "/v1/jobs/probe"
         )

@@ -106,6 +106,32 @@ pub fn setzen(
     ident: &str,
     datum: jiff::civil::Date,
 ) -> Result<(Vec<u8>, String), String> {
+    render(VORLAGE, dateien, ident, datum)
+}
+
+/// A standalone sample. Never issues a real document number.
+pub fn withdrawal_sample(job: uuid::Uuid) -> Result<crate::Datei, String> {
+    let input = serde_json::to_vec(&job.to_string()).map_err(|e| e.to_string())?;
+    let (pdf, _) = render(
+        include_str!("../../../vorlagen/belege/withdrawal-test.typ"),
+        &[("/job.json", input)],
+        &job.to_string(),
+        crate::beispiel::tag(),
+    )?;
+    Ok(crate::Datei::neu(
+        "withdrawal-v1.pdf",
+        "application/pdf",
+        pdf,
+        false,
+    ))
+}
+
+fn render(
+    template: &str,
+    dateien: &[(&str, Vec<u8>)],
+    ident: &str,
+    datum: jiff::civil::Date,
+) -> Result<(Vec<u8>, String), String> {
     let schriften: Vec<Font> = SCHRIFTEN
         .iter()
         .flat_map(|d| Font::iter(Bytes::new(*d)))
@@ -120,7 +146,7 @@ pub fn setzen(
         bibliothek: LazyHash::new(Library::default()),
         buch: LazyHash::new(FontBook::from_fonts(&schriften)),
         schriften,
-        haupt: Source::new(datei_id("/beleg.typ")?, VORLAGE.to_string()),
+        haupt: Source::new(datei_id("/beleg.typ")?, template.to_string()),
         dateien: dateien
             .iter()
             .map(|(p, d)| Ok((datei_id(p)?, Bytes::new(d.clone()))))

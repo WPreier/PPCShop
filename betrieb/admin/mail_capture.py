@@ -101,7 +101,7 @@ def fetch(path):
 
 
 def payload(job, kind, revision, pdf, expected):
-    if (kind not in ("invoice", "confirmation", "correction")
+    if (kind not in ("invoice", "confirmation", "correction", "withdrawal")
             or not pdf.startswith(b"%PDF-") or mail.digest(pdf) != expected):
         raise ValueError("Invalid sample")
     message = json.loads(mail.prepare(job, kind, revision)[0])

@@ -68,7 +68,13 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
     };
     if befehl == "probe-mail" {
         use ppc_db::outbox;
+        if c.execute("DELETE FROM outbox.preview WHERE expires_at<=now()", &[])
+            .is_err()
+        {
+            return ExitCode::FAILURE;
+        }
         for kind in [
+            "capture.withdrawal",
             "capture.invoice",
             "capture.confirmation",
             "capture.correction",
@@ -82,7 +88,7 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
                 Ok(None) => continue,
                 Err(_) => return ExitCode::FAILURE,
             };
-            let receipt = run_mail_probe(&job, kind).unwrap_or_default();
+            let (receipt, pdf) = run_mail_probe(&job, kind).unwrap_or_default();
             let fields = [
                 "message_id",
                 "state",
@@ -96,7 +102,10 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
                 eprintln!("Mail probe requires reconciliation");
                 return ExitCode::FAILURE;
             }
-            return if matches!(outbox::record_mail_probe(&mut c, &job, fields), Ok(true)) {
+            return if matches!(
+                outbox::record_mail_probe(&mut c, &job, fields, pdf.as_deref()),
+                Ok(true)
+            ) {
                 ExitCode::SUCCESS
             } else {
                 ExitCode::FAILURE
@@ -291,7 +300,10 @@ fn belege(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
     }
 }
 
-fn run_mail_probe(job: &ppc_db::outbox::Claim, kind: &str) -> Option<serde_json::Value> {
+fn run_mail_probe(
+    job: &ppc_db::outbox::Claim,
+    kind: &str,
+) -> Option<(serde_json::Value, Option<Vec<u8>>)> {
     use std::io::Write;
     use std::process::{Command, Stdio};
     let bin = std::env::current_exe().ok()?.parent()?.to_owned();
@@ -299,17 +311,21 @@ fn run_mail_probe(job: &ppc_db::outbox::Claim, kind: &str) -> Option<serde_json:
     let mut pdf = None;
     let template = if let Some(name) = kind.strip_prefix("capture.") {
         use ppc_docgen::{Art, beispiel};
-        let art = match name {
-            "confirmation" => Art::Auftragsbestaetigung,
-            "invoice" => Art::Rechnung,
-            "correction" => Art::Gutschrift,
-            _ => return None,
-        };
-        let mut sample = beispiel::alle().into_iter().find(|b| b.art == art)?;
-        sample
-            .hinweise
-            .insert(0, format!("SHOPLAB TEST - NICHT BEZAHLEN - {}", job.id));
-        pdf = Some(ppc_docgen::erzeugen(&sample).ok()?.pdf);
+        if name == "withdrawal" {
+            pdf = Some(ppc_docgen::pdf::withdrawal_sample(job.id).ok()?);
+        } else {
+            let art = match name {
+                "confirmation" => Art::Auftragsbestaetigung,
+                "invoice" => Art::Rechnung,
+                "correction" => Art::Gutschrift,
+                _ => return None,
+            };
+            let mut sample = beispiel::alle().into_iter().find(|b| b.art == art)?;
+            sample
+                .hinweise
+                .insert(0, format!("SHOPLAB TEST - NICHT BEZAHLEN - {}", job.id));
+            pdf = Some(ppc_docgen::erzeugen(&sample).ok()?.pdf);
+        }
         cmd = Command::new("/usr/bin/unshare");
         cmd.args(["-Urnpf", "--kill-child", "/usr/bin/python3", "-I"])
             .arg(bin.join("mail_capture.py"))
@@ -339,10 +355,10 @@ fn run_mail_probe(job: &ppc_db::outbox::Claim, kind: &str) -> Option<serde_json:
         return None;
     }
     let receipt: serde_json::Value = serde_json::from_slice(&result.stdout).ok()?;
-    if let Some(file) = pdf
+    if let Some(file) = &pdf
         && (receipt["attachment_sha256"] != hex::encode(file.sha256) || receipt["state"] != "sent")
     {
         return None;
     }
-    Some(receipt)
+    Some((receipt, pdf.map(|f| f.inhalt)))
 }

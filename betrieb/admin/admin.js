@@ -111,6 +111,56 @@
  function add(parent,tag,text){
    const item=document.createElement(tag);item.textContent=text;parent.append(item);return item;
  }
+ function sampleButtons(card,j){
+   for(const preview of [true,false]){
+     const label=preview?t('PDF-Vorschau','Preview PDF'):t('PDF herunterladen','Download PDF');
+     const button=add(card,'button',label);
+     button.onclick=()=>run(async()=>{
+       const tab=preview?window.open('about:blank','_blank'):null;
+       if(preview&&!tab){
+         el('status').textContent=t('Neuen Tab erlauben oder PDF herunterladen.','Allow a new tab or download the PDF.');
+         return;
+       }
+       if(tab)tab.opener=null;
+       try{
+         const sample=await api('jobs/sample-pdf',{id:j.id});
+         const bytes=Uint8Array.from(atob(sample.pdf.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+         const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+         if(hash!==sample.sha256||hash!==j.receipt.attachment_sha256){
+           if(tab)tab.close();
+           el('status').textContent=t('PDF-Prüfsumme stimmt nicht.','PDF checksum mismatch.');
+           return;
+         }
+         const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+         const timer=setTimeout(()=>release(),60000);
+         function release(){
+           clearTimeout(timer);
+           URL.revokeObjectURL(url);
+           samples.delete(release);
+         }
+         samples.add(release);
+         if(tab)tab.location.replace(url);
+         else {
+           const link=document.createElement('a');
+           link.href=url;
+           link.download='ShopLab-'+j.purpose.split('.').pop()+'-'+j.id+'.pdf';
+           link.click();
+         }
+         el('status').textContent=t('PDF-Prüfsumme bestätigt.','PDF checksum verified.');
+       }catch(error){
+         if(tab)tab.close();
+         if([404,409].includes(error.status)){
+           el('status').textContent=t('Muster abgelaufen oder nicht prüfbar.','Sample expired or unverifiable.');
+           return;
+         }
+         throw error;
+       }
+     });
+   }
+ }
+ const samples=new Set();
+ function releaseSamples(){for(const release of samples)release();}
+ window.addEventListener('pagehide',releaseSamples);
  async function jobs(){
    const list=el('jobsList');
    list.replaceChildren();
@@ -138,6 +188,10 @@
        const r=j.receipt;
        if(captured)add(card,'p',t('Eine Testmail empfangen · Rohmail und PDF geprüft','One test message received · raw mail and PDF verified'));
        else add(card,'p',t('Test ohne Zustellung','Test without delivery')+' · '+r.state);
+       if(captured&&canRetry){
+         if(j.preview)sampleButtons(card,j);
+         else add(card,'p',t('Kein gespeichertes Muster verfügbar.','No stored sample available.'));
+       }
        add(details,'p','M-Con ID '+r.message_id);
        for(const [name,value] of [['Mail',r.mail_sha256],[t('Anhang','Attachment'),r.attachment_sha256],['JSON',r.request_sha256]])
          add(details,'p',name+' SHA-256 '+value);
@@ -164,8 +218,7 @@
  });
  function captureHint(){
    const kind=el('mailKind').value;
-   el('mailCapture').hidden=kind==='withdrawal';
-   el('captureHint').textContent=kind==='withdrawal'?t('Für Rücktritt ist nur der Texttest verfügbar.','Only the text test is available for withdrawal.'):
+   el('captureHint').textContent=
      (kind==='correction'?t('Beispiel für die Korrektur ist eine Gutschrift. ','The correction example is a credit note. '):'')+
      t('Mailpit prüft eine Mustermail mit PDF im isolierten Postfach. Der Texttest unten verwirft die Mail. Beide Tests bleiben intern.','Mailpit checks a sample email with a PDF in an isolated inbox. The text test below discards the message. Both tests stay internal.');
  }
@@ -267,7 +320,7 @@
    await list();
  });
  el('logout').onclick=()=>run(async()=>{
-   clearUsers();el('jobsList').replaceChildren();el('jobState').value='all';canRetry=false;
+   releaseSamples();clearUsers();el('jobsList').replaceChildren();el('jobState').value='all';canRetry=false;
    try{await api('abmeldung',{});}finally{
    clearPreview();el('draft').reset();el('items').replaceChildren();token=undefined;el('session').hidden=true;el('access').hidden=false;}
    el('status').textContent=t('Abgemeldet.','Signed out.');

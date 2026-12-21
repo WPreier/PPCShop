@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.17 – 2026-12-21
+
+Co-author OpenAI Codex. AP-12 · Geprüfte PDF-Vorschau, Download und zweisprachige Musterbestätigung für den Rücktritt.
+
 ## 0.8.16 – 2026-12-21
 
 Co-author OpenAI Codex. AP-12 · Isolierter Mailpit-Test mit drei PDF-Mustern und Prüfung der Rohmail.

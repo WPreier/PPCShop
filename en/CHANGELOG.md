@@ -2,6 +2,10 @@
 
 # Amendments
 
+## 0.8.17 – 2026-12-21
+
+Co-author OpenAI Codex. AP-12 · Verified PDF preview, download and bilingual sample withdrawal acknowledgement.
+
 ## 0.8.16 – 2026-12-21
 
 Co-author OpenAI Codex. AP-12 · Isolated Mailpit test with three PDF samples and raw message verification.

@@ -49,6 +49,6 @@ class CaptureTest(TestCase):
                     self.assertEqual(self.body, capture.payload(self.job, "invoice", 1, self.pdf, digest(self.pdf))[0])
 
     def test_no_fallback_to_another_document(self):
-        for kind, sha in [("withdrawal", digest(self.pdf)), ("invoice", "bad")]:
+        for kind, sha in [("paper", digest(self.pdf)), ("invoice", "bad")]:
             with self.assertRaises(ValueError):
                 capture.payload(self.job, kind, 1, self.pdf, sha)
