@@ -2,6 +2,10 @@
 
 # Amendments
 
+## 0.8.26 – 2026-12-21
+
+Co-author OpenAI Codex. ShopLab 0.8.26 supports personal invitations after invoice approval. The administrator confirms the contact and revision with a passkey. The contact registers a discoverable passkey at the shop. Editing or locking the customer invalidates sessions and outstanding invitations. Customer pricing, credit checks and invoice ordering still need to be connected.
+
 ## 0.8.25 – 2026-12-21
 
 Co-author OpenAI Codex. Wolfgang Preier decided on 21 December 2026 to launch PPCShop without legacy data. O-40 does not apply to this shop and is not a launch dependency. Future shops may opt into migration. ShopLab 0.8.25 creates direct customers manually with new numbers, contacts, addresses and terms. Test approval for invoice purchases requires a passkey. Account access, order checks and actual invoicing remain separate.

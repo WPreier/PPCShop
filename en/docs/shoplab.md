@@ -43,7 +43,7 @@ Co-author: OpenAI Codex. From operation/shoplab only index.html and lab.js to ~/
 
 Browser sample with installed edge and playwright-core in node search path over `node betrieb/shoplab-test.cjs https://shoplab.ppc.at/`. For this URL, the test uses the public IP directly, with normal TLS verification. Test separately in LAN over port 18443. Both paths at the workstation with 390 and 1366 pixels width tested. No independent test from a foreign network.
 
-## Internal administration · 0.8.25
+## Internal administration · 0.8.26
 
 Own Lister https://admin.shoplab.ppc.at:19443/ without public transmission. SeDat checks the source address for interface and API separately. The list initially contains only the workplace. Check both entries in conf/admin-sedat.toml when changing the address. Own user units shoplab-internal-sedat and shoplab-internal-seda. No test scripts in Webroot. The browser calls /api/v1, SeDat removes /api. The Rust API only listens to loopback. RP-ID admin.shoplab.ppc.at and Origin including port 19443 must match.
 
@@ -53,9 +53,9 @@ Own Lister https://admin.shoplab.ppc.at:19443/ without public transmission. SeDa
 
 [AP-12 · M-Con discard test](ap12.md)
 
-## Product editing and publication · 0.8.25
+## Product editing and publication · 0.8.26
 
-Co-author OpenAI Codex. PPCShop 0.8.25 introduces a central register of supplier, manufacturer, group, product and customer reference numbers. One primary group determines pricing. Additional memberships and multiple parents enable alternate navigation without duplicating products. Direct customers receive their own numbers.
+Co-author OpenAI Codex. PPCShop 0.8.26 introduces a central register of supplier, manufacturer, group, product and customer reference numbers. One primary group determines pricing. Additional memberships and multiple parents enable alternate navigation without duplicating products. Direct customers receive their own numbers.
 
 [Office LAN](https://shoplab.ppc.at:18443/) uses port 18443. Public HTTPS uses port 443.
 
@@ -76,7 +76,7 @@ Open **Product editor → Number register**. Search by name, number or legacy ke
 
 Create two suppliers with identical names and compare their numbers. Create two top-level groups and a child with one primary and one additional parent. Select the child as the product's primary group, then optionally add other groups. Use Ctrl or Cmd to select multiple entries. Only the primary product group controls pricing. On release the shop filters by all assigned groups and their ancestors. The primary path is displayed once. Try assigning a descendant as a parent under **Edit hierarchy**. The update must fail. Withdraw active products in the affected subtree before changing parents, then review and release again.
 
-Co-author OpenAI Codex. ShopLab 0.8.25 uniquely identifies SKUs by manufacturer, supplier, manufacturer part number and optional batch. Groups inherit public attributes via the primary path and support rule-based memberships. Administrators may opt into a private-PC cookie with two hours of idle time and a twelve-hour hard limit.
+Co-author OpenAI Codex. ShopLab 0.8.26 uniquely identifies SKUs by manufacturer, supplier, manufacturer part number and optional batch. Groups inherit public attributes via the primary path and support rule-based memberships. Administrators may opt into a private-PC cookie with two hours of idle time and a twelve-hour hard limit.
 
 ### Sign-in, batches and dynamic groups
 
@@ -108,3 +108,17 @@ Co-author OpenAI Codex. [Open customers](https://admin.shoplab.ppc.at:19443/?vie
 4. At level 3 confirm reconciliation and approve the package with a passkey. The server writes the records in one transaction and compares the stored data to the preview before commit. Replaying a package shows its existing checksum. There are no accounting postings, invitations, mandates or credit approvals.
 
 Internal endpoints **GET /api/v1/customers**, **POST /api/v1/customers/preview** and **POST /api/v1/customers/apply** operate in lab mode. Migration 0019 protects imported packages against accidental rollback. Reassess O-40 for a future shop with legacy data.
+
+
+### Personal access test
+
+1. Open [Customers](https://admin.shoplab.ppc.at:19443/?view=customers&lang=en). Select an approved fictional customer, enter a reason and confirm **Invite** for one contact with an admin passkey. Hand the code to that person privately. No email. A new code replaces the previous one. The field disappears after two minutes. The code expires after 24 hours.
+2. Open [My account](https://shoplab.ppc.at/#account) or [LAN](https://shoplab.ppc.at:18443/#account). Enter the code, create a passkey and confirm sign-in. Check name and customer number after a reload. Sign out and confirm that the code cannot be reused. Sign in again using the passkey.
+3. Lock the customer. Reload the shop and verify sign-in fails. Reapproval enables a bound key only for the same customer, name and email. Never reuse contact identities. One key and one concurrent session per contact, maximum two hours. No self-service key reset. The basket is still a separate simulation.
+4. To reproduce the Edge test set SHOPLAB_PORTAL_TEST=1 with the isolated admin fixture, a separate portal on 19866 and a worker expiring only the first invitation. Check the expired code, successful registration, session cookie, logout, replay rejection, duplicate enrollment and lock. Key recovery and customer lockout alerts are pending before production.
+
+Co-author OpenAI Codex. ShopLab 0.8.26 supports personal invitations after invoice approval. The administrator confirms the contact and revision with a passkey. The contact registers a discoverable passkey at the shop. Editing or locking the customer invalidates sessions and outstanding invitations. Customer pricing, credit checks and invoice ordering still need to be connected.
+
+Deploy migration 0021, role ppc_portal with local socket login and a private secrets/portal.env containing PPC_DATABASE_URL. Install betrieb/shoplab-portal.service and insert betrieb/shoplab-portal.toml before the SeDat root route. On rollback disable the route and service first. Keep the database schema.
+
+POST /api/v1/customers/invite · POST /account/{register,login}/{start,finish} · POST /account/me · POST /account/logout · Secure, HttpOnly, SameSite=Strict.

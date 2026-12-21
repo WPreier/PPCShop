@@ -1,0 +1,7 @@
+# Co-author: OpenAI Codex. Insert before the public catch-all.
+[[routes.hosts.paths]]
+prefix = "/account"
+upstream = "http://127.0.0.1:18096"
+proxy_protocol_outbound = "off"
+rate_limit_per_ip = 3
+rate_limit_burst = 16

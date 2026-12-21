@@ -1,0 +1,20 @@
+# Co-author: OpenAI Codex. ShopLab test contacts only.
+[Unit]
+Description=PPC ShopLab customer portal
+After=shoplab-db.service
+
+[Service]
+WorkingDirectory=%h/shoplab
+EnvironmentFile=%h/shoplab/secrets/portal.env
+ExecStart=%h/shoplab/bin/admin-0826 portal
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+UMask=0077
+LimitCORE=0
+MemoryMax=128M
+TasksMax=48
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

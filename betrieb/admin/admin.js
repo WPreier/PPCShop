@@ -433,7 +433,7 @@
  async function directPage(data,selected){
    const customer=data.list.find(c=>c.id===selected);
    add(panel,'h2',t('Direktkunden','Direct customers')+' · '+data.list.length);
-   add(panel,'p',t('Testbetrieb · Nur erfundene Daten mit .invalid verwenden. Keine Einladung oder echte Bestellung.','Simulation · Use fictional data ending in .invalid. No invitations or real orders.'));
+   add(panel,'p',t('Testbetrieb · Nur erfundene Daten mit .invalid verwenden. Einladungen nur persönlich. Keine echten Bestellungen.','Simulation · Use fictional data ending in .invalid. Hand invitations over in person. No real orders.'));
    if(!selected){
      action(panel,'newDirect',t('Kunden anlegen','New customer'),()=>customerPage('','new'));
      const q=field(panel,'directSearch',t('Nummer, Name, UID oder Kontakt','Number, name, VAT ID or contact'));
@@ -520,6 +520,27 @@
    }
    action(panel,'dSave',t('Als Entwurf speichern','Save draft'),()=>change('save'));
    if(customer){
+     if(canPublish&&customer.state==='approved'){
+       const access=add(controls,'section','');
+       add(access,'h3',t('Persönliche Einladung','Personal invitation'));
+       add(access,'p',t('Nur für Testkontakte. Ein neuer Code ersetzt den offenen Code. Bestehende Passkeys bleiben geschützt.','Test contacts only. A new code replaces the pending code. Existing passkeys are protected.'));
+       const link=add(access,'a','https://shoplab.ppc.at/#account');link.href=link.textContent;link.target='_blank';link.rel='noreferrer';
+       const output=add(access,'div','');
+       p.contacts.forEach(({name,email},contact)=>action(access,'invite-'+contact,t('Einladen','Invite')+' · '+name+' · '+email,async()=>{
+         output.replaceChildren();
+         if(!why.value.trim()){feedback.textContent=t('Bitte eine Begründung angeben.','Enter a reason.');return;}
+         try{
+           const {code}=await approve({id:customer.id,base:customer.revision,reason:why.value.trim(),contact},'customers/invite');
+           const box=field(output,'inviteCode',t('Einmalcode für ','One-time code for ')+email+t(' · 24 Stunden gültig. Persönlich übergeben.',' · Valid for 24 hours. Hand over in person.'));
+           box.readOnly=true;box.value=code;box.select();
+           action(output,'hideCode',t('Ausblenden','Hide'),()=>output.replaceChildren());
+           setTimeout(()=>box.closest('label')?.remove(),120000);
+         }catch(e){
+           if(e.status!==409)throw e;
+           feedback.textContent=t('Passkey bereits vorhanden oder Fassung veraltet.','Passkey already registered or revision out of date.');
+         }
+       }));
+     }
      if(canPublish&&customer.state==='draft'&&p.limit!=='0')action(controls,'dRelease',t('Rechnung mit Passkey freigeben','Approve invoices with passkey'),()=>change('release'));
      if(customer.state!=='locked')action(controls,'dLock',t('Sperren','Lock'),()=>change('lock'));
      add(panel,'h3',t('Verlauf · letzte 100 Vorgänge im Shop','History · last 100 shop changes'));

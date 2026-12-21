@@ -1,4 +1,4 @@
-// Co-author: OpenAI Codex. ShopLab direct customer revisions, no account provisioning.
+// Co-author: OpenAI Codex. ShopLab direct customer revisions, invitation only.
 use super::*;
 use serde::Serialize;
 
@@ -44,6 +44,7 @@ struct Edit {
     base: i32,
     reason: String,
     profile: Option<Profile>,
+    contact: Option<usize>,
 }
 fn text(s: &str) -> bool {
     !s.is_empty() && s.trim() == s && s.len() <= 200 && !s.chars().any(char::is_control)
@@ -124,6 +125,44 @@ impl Dienst {
         {
             return Err(f(409, "Reload customer"));
         }
+        if op == "invite" {
+            if a.kopf(KOPF_BESTAETIGUNG).is_none() {
+                return Err(f(403, "Confirm invitation"));
+            }
+            let level = Stufe::Kritisch;
+            let approval = self.stufe(tx, wer, level, a, now)?;
+            let row = prev.ok_or_else(|| f(409, "Unknown customer"))?;
+            let data: Value = row.get(2);
+            let index = edit.contact.ok_or_else(|| f(400, "Contact required"))?;
+            let person = &data["contacts"][index];
+            if row.get::<_, String>(1) != "approved" || person.is_null() {
+                return Err(f(409, "Approval required"));
+            }
+            let email = person["email"]
+                .as_str()
+                .ok_or_else(|| f(400, "Contact required"))?;
+            let name = person["name"]
+                .as_str()
+                .ok_or_else(|| f(400, "Name required"))?;
+            let code = b64::encode(&self.zufall(32));
+            let hash = Sha256::digest(code.as_bytes()).to_vec();
+            if tx.execute("INSERT INTO portal.contact(customer,revision,email,display_name,handle,invite,expires)
+              VALUES($1,$2,$3,$4,$5,$6,clock_timestamp()+interval '24 hours')
+              ON CONFLICT(customer,email) DO UPDATE SET revision=$2,display_name=$4,handle=$5,invite=$6,expires=excluded.expires,active=true
+              WHERE portal.contact.credential IS NULL",&[&edit.id,&edit.base,&email,&name,&self.zufall(32),&hash]).map_err(db)?!=1{return Err(f(409,"Passkey already bound"))}
+            self.buchen(
+                tx,
+                wer,
+                level,
+                "admin.direct_customer",
+                &edit.reason,
+                approval,
+                None,
+                json!({"id":edit.id,"revision":edit.base,"contact":index,"action":"invite"}),
+                now,
+            )?;
+            return Ok((200, json!({"code":code})));
+        }
         let (state, data, level) = match op {
             "save" => {
                 let p = edit.profile.ok_or_else(|| f(400, "Profile required"))?;
@@ -167,6 +206,10 @@ impl Dienst {
         let revision = edit.base + 1;
         let event=self.buchen(tx,wer,level,"admin.direct_customer",&edit.reason,approval,None,json!({"id":id,"revision":revision,"state":state,"hash":hex::encode(Sha256::digest(data.to_string()))}),now)?;
         tx.execute("INSERT INTO katalog.lab_direct(id,revision,state,data,actor,reason,event_id) VALUES($1,$2,$3,$4,$5,$6,$7)",&[&id,&revision,&state,&data,&wer.name(),&edit.reason,&event]).map_err(db)?;
+        tx.execute("UPDATE portal.contact SET active=false,invite=NULL,expires=NULL,session_hash=NULL,until_at=NULL WHERE customer=$1",&[&id]).map_err(db)?;
+        if state == "approved" {
+            tx.execute("UPDATE portal.contact SET revision=$2,active=true WHERE customer=$1 AND credential IS NOT NULL AND EXISTS (SELECT FROM jsonb_array_elements($3::jsonb) p WHERE p->>'name'=display_name AND p->>'email'=email)",&[&id,&revision,&data["contacts"]]).map_err(db)?;
+        }
         Ok((200, json!({"id":id,"state":state,"revision":revision})))
     }
 }

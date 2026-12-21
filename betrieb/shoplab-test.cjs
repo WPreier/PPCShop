@@ -31,6 +31,8 @@ const url=process.argv[2]||require('node:url').pathToFileURL(__dirname+'/shoplab
  assert.ok(locales.length>=24);
  for(const locale of locales){
    await p.selectOption('#language',locale);
+   assert.ok((await p.textContent('#accountLabel')).length>0);
+   assert.ok((await p.textContent('#accessLogin')).length>0);
    await p.click('#mode');
    assert.equal(await p.locator('html').getAttribute('lang'),locale);
    assert.equal(await p.locator('article').count(),6);
@@ -42,8 +44,8 @@ const url=process.argv[2]||require('node:url').pathToFileURL(__dirname+'/shoplab
  await p.route('https://store.example.test/**',r=>{
    const path=new URL(r.request().url()).pathname;
    if(path==='/catalog.json')return r.fulfill({json:[{name:'<b>USB</b>',number:'A-123456',maker:'Lab',group:'USB',groups:['USB','Test'],features:{RAM_GB:'16'},description:'<i>spec</i>',variant:'Red',specs:'2 m',gross:1440,image:''}]});
-   if(!['/','/lab.js'].includes(path))return r.abort();
-   return r.fulfill({path:__dirname+'/shoplab/'+(path==='/'?'index.html':'lab.js')});
+   if(!['/','/lab.js','/portal.js'].includes(path))return r.abort();
+   return r.fulfill({path:__dirname+'/shoplab/'+(path==='/'?'index.html':path.slice(1))});
  });
  await p.goto('https://store.example.test/?sku=A-123456');
  await p.waitForSelector('[data-sheet]');await p.selectOption('#group','Test');await p.selectOption('#facets','RAM_GB = 16');

@@ -41,7 +41,7 @@ Co-Autor: OpenAI Codex. Aus betrieb/shoplab ausschließlich index.html und lab.j
 
 Browserprobe mit installiertem Edge und playwright-core im Node-Suchpfad über `node betrieb/shoplab-test.cjs https://shoplab.ppc.at/`. Für diese URL verwendet der Test die öffentliche IP direkt, mit normaler TLS-Prüfung. Getrennt im LAN über Port 18443 testen. Beide Wege am Arbeitsplatz mit 390 und 1366 Pixel Breite geprüft. Kein unabhängiger Test aus einem Fremdnetz.
 
-## Interne Administration · 0.8.25
+## Interne Administration · 0.8.26
 
 Eigener Listener https://admin.shoplab.ppc.at:19443/ ohne öffentliche Weiterleitung. SeDat prüft die Quelladresse für Oberfläche und API getrennt. Die Liste enthält zunächst nur den Arbeitsplatz. Bei Adressänderung beide Einträge in conf/admin-sedat.toml prüfen. Eigene Benutzer-Units shoplab-internal-sedat und shoplab-internal-seda. Keine Testskripte im Webroot. Der Browser ruft /api/v1 auf, SeDat entfernt /api. Die Rust-API hört weiter nur auf Loopback. RP-ID admin.shoplab.ppc.at und Origin einschließlich Port 19443 müssen übereinstimmen.
 
@@ -51,9 +51,9 @@ Eigener Listener https://admin.shoplab.ppc.at:19443/ ohne öffentliche Weiterlei
 
 [AP-12 · Mailtest ohne Zustellung](ap12.md)
 
-## Artikelpflege und Veröffentlichung · 0.8.25
+## Artikelpflege und Veröffentlichung · 0.8.26
 
-Co-author OpenAI Codex. PPCShop 0.8.25 führt ein zentrales Nummernregister für Lieferanten, Hersteller, Warengruppen, Artikel und Kundenreferenzen ein. Eine Hauptgruppe bestimmt die Kalkulation. Weitere Zuordnungen und mehrere Eltern ermöglichen alternative Navigationswege ohne Artikelkopien. Direktkunden erhalten eigene Nummern.
+Co-author OpenAI Codex. PPCShop 0.8.26 führt ein zentrales Nummernregister für Lieferanten, Hersteller, Warengruppen, Artikel und Kundenreferenzen ein. Eine Hauptgruppe bestimmt die Kalkulation. Weitere Zuordnungen und mehrere Eltern ermöglichen alternative Navigationswege ohne Artikelkopien. Direktkunden erhalten eigene Nummern.
 
 [Shop im Büronetz](https://shoplab.ppc.at:18443/) über Port 18443 öffnen. Öffentlich gilt HTTPS-Port 443.
 
@@ -74,7 +74,7 @@ Unter **Artikelpflege → Nummernregister** nach Name, Nummer oder bisherigem Sc
 
 Zwei gleichnamige Lieferanten anlegen und die Nummern vergleichen. Zwei Obergruppen und eine Untergruppe mit einem Hauptpfad und einem zusätzlichen Elternteil anlegen. Die Untergruppe beim Artikel als Hauptgruppe wählen und bei Bedarf weitere Gruppen ergänzen. Mehrfachauswahl mit Strg oder Cmd. Nur die Hauptgruppe des Artikels bestimmt die Kalkulation. Nach Freigabe erfasst der Shopfilter alle Zuordnungen und deren Vorfahren. Angezeigt wird der Hauptpfad. Unter **Hierarchie bearbeiten** einen Nachfahren als Obergruppe versuchen. Die Änderung muss scheitern. Vor einer Änderung der Eltern aktive Artikel im betroffenen Teilbaum zurückziehen, danach prüfen und wieder freigeben.
 
-Co-author OpenAI Codex. ShopLab 0.8.25 ordnet Artikel nach Hersteller, Lieferant, Herstellerartikelnummer und optionaler Charge eindeutig zu. Gruppen vererben öffentliche Merkmale über den Hauptpfad und unterstützen automatische Zuordnungen. Die Admin-Anmeldung bietet optional ein Cookie für den eigenen PC mit zwei Stunden Leerlauf und zwölf Stunden Höchstdauer.
+Co-author OpenAI Codex. ShopLab 0.8.26 ordnet Artikel nach Hersteller, Lieferant, Herstellerartikelnummer und optionaler Charge eindeutig zu. Gruppen vererben öffentliche Merkmale über den Hauptpfad und unterstützen automatische Zuordnungen. Die Admin-Anmeldung bietet optional ein Cookie für den eigenen PC mit zwei Stunden Leerlauf und zwölf Stunden Höchstdauer.
 
 ### Anmeldung, Chargen und automatische Gruppen
 
@@ -106,3 +106,17 @@ Co-author OpenAI Codex. [Kunden öffnen](https://admin.shoplab.ppc.at:19443/?vie
 4. Ab Stufe 3 den Abgleich bestätigen und das Paket mit Passkey in den Testbestand übernehmen. Dabei schreibt der Server alle Datensätze in einer Transaktion und vergleicht sie vor Abschluss mit der Vorschau. Die Wiederholung desselben Pakets zeigt die vorhandene Prüfsumme. Es entstehen keine Buchungen, Einladungen, Mandate oder Kreditfreigaben.
 
 Die internen Endpunkte **GET /api/v1/customers**, **POST /api/v1/customers/preview** und **POST /api/v1/customers/apply** sind im Labormodus verfügbar. Migration 0019 schützt übernommene Pakete vor einem versehentlichen Rückbau. Bei einem späteren Shop mit Übernahme ist O-40 neu zu bewerten.
+
+
+### Persönlichen Zugang testen
+
+1. Unter [Kunden](https://admin.shoplab.ppc.at:19443/?view=customers) einen freigegebenen fiktiven Kunden auswählen, Begründung eingeben und **Einladen** beim gewünschten Kontakt mit Admin-Passkey bestätigen. Code vertraulich persönlich übergeben. Kein Mailversand. Ein neuer Code ersetzt den vorherigen. Das Feld verschwindet nach zwei Minuten. Der Code gilt 24 Stunden.
+2. [Kundenkonto](https://shoplab.ppc.at/#account) oder [LAN-Zugang](https://shoplab.ppc.at:18443/#account) öffnen. Code eingeben, Passkey anlegen und Anmeldung bestätigen. Namen und Kundennummer nach Neuladen prüfen. Abmelden und prüfen, dass der Code verbraucht ist. Mit Passkey erneut anmelden.
+3. Kunden sperren. Shop neu laden und abgewiesene Anmeldung prüfen. Erneute Freigabe aktiviert einen gebundenen Schlüssel nur bei identischer Kundennummer, identischem Namen und identischer E-Mail. Kontaktidentitäten nie neu vergeben. Pro Kontakt ein Passkey und eine gleichzeitige Sitzung für höchstens zwei Stunden. Kein selbstständiges Zurücksetzen. Der Warenkorb bleibt eine getrennte Simulation.
+4. Für den Edge-Test SHOPLAB_PORTAL_TEST=1 mit isolierter Admin-Testumgebung, Portal auf 19866 und einem Hilfsprozess verwenden, der nur die erste Einladung verfallen lässt. Ablauf, Registrierung, Cookie, Abmeldung, Wiederverwendung, Doppelregistrierung und Sperre prüfen. Schlüsselwiederherstellung und automatische Sperrmeldungen für Kunden sind vor Produktivbetrieb noch offen.
+
+Co-author OpenAI Codex. ShopLab 0.8.26 ermöglicht persönliche Einladungen nach Rechnungsfreigabe. Der Administrator bestätigt Kontakt und Fassung mit Passkey. Die Kontaktperson richtet im Shop einen auffindbaren Passkey ein. Änderungen und Sperren beenden Sitzungen und offene Einladungen. Kundenpreise, Kreditprüfung und Bestellung auf Rechnung sind noch anzubinden.
+
+Migration 0021 einspielen, Rolle ppc_portal mit lokalem Socket-Zugang und privater secrets/portal.env für PPC_DATABASE_URL einrichten. betrieb/shoplab-portal.service installieren und betrieb/shoplab-portal.toml vor der SeDat-Standardroute einfügen. Beim Rückfall zuerst Route und Dienst abschalten. Datenbankschema erhalten.
+
+POST /api/v1/customers/invite · POST /account/{register,login}/{start,finish} · POST /account/me · POST /account/logout · Secure, HttpOnly, SameSite=Strict.

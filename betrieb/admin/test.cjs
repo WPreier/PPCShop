@@ -323,12 +323,68 @@ const path=require('node:path');
  assert.equal(await postDirect('release',1),403);
  await p.fill('#dWhy','Lab release');await p.click('#dRelease');
  await p.getByText(/Rechnung freigegeben · v2/).waitFor();
+ let shop;
+ if(process.env.SHOPLAB_PORTAL_TEST==='1'){
+   const invite=async()=>{
+     await p.fill('#dWhy','Personal invitation');
+     await p.click('#invite-0');
+     const value=await p.inputValue('#inviteCode');
+     await p.click('#hideCode');
+     return value;
+   };
+   assert.equal(await postDirect('invite',2),403);
+   const expired=await invite();
+   const site='https://shoplab.ppc.at';
+   shop=await browser.newPage({viewport:{width:390,height:820}});
+   const dev=await shop.context().newCDPSession(shop);
+   await dev.send('WebAuthn.enable');
+   await dev.send('WebAuthn.addVirtualAuthenticator',{options:{protocol:'ctap2',transport:'usb',hasResidentKey:true,hasUserVerification:true,isUserVerified:true,automaticPresenceSimulation:true}});
+   await shop.route('**/*',async r=>{
+     const req=r.request(),u=new URL(req.url());
+     if(u.origin!==site)return r.abort();
+     if(u.pathname==='/catalog.json')return r.fulfill({json:[]});
+     if(['/', '/lab.js','/portal.js'].includes(u.pathname))return r.fulfill({path:path.join(__dirname,'../shoplab',u.pathname==='/'?'index.html':u.pathname.slice(1))});
+     if(!u.pathname.startsWith('/account/'))return r.abort();
+     const h=await req.allHeaders();
+     const res=await fetch('http://127.0.0.1:19866'+u.pathname.slice(8),{method:'POST',headers:{origin:h.origin,'content-type':h['content-type'],cookie:h.cookie||''},body:req.postData()});
+     console.log(u.pathname,res.status);
+     const cookie=res.headers.get('set-cookie');
+     await r.fulfill({status:res.status,json:await res.json(),headers:cookie?{'set-cookie':cookie}:{}});
+   });
+   await shop.goto(site+'/#account');
+   await shop.waitForTimeout(1800);
+   const register=async code=>{
+     await shop.fill('#personalCode',code);
+     await shop.click('#accessCreate');
+   };
+   await register(expired);
+   await shop.waitForSelector('#accessNote:not(:empty)');
+   const fresh=await invite();
+   await register(fresh);
+   await shop.getByText('Max Test',{exact:false}).waitFor();
+   assert((await shop.innerText('#person')).includes(id));
+   assert(await shop.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   const token=(await shop.context().cookies()).find(v=>v.name==='__Host-ppc-customer');
+   assert(token?.secure&&token.httpOnly&&token.sameSite==='Strict');
+   await shop.reload();await shop.getByText(/Max Test/).waitFor();
+   await shop.click('#accessOut');await shop.waitForSelector('#accessLogin');
+   await register(fresh);await shop.waitForSelector('#accessNote:not(:empty)');
+   await shop.selectOption('#language','en');
+   await shop.click('#accessLogin');await shop.getByText(/Max Test/).waitFor();
+   await p.click('#invite-0');await p.getByText(/Passkey bereits vorhanden/).first().waitFor();
+ }
  assert.equal(await postDirect('lock',1),409);
  await p.goto(origin+'/?view=customers&lang=en');
  await p.click('#edit-'+id);await p.getByText(/Invoice approved · v2/).waitFor();
  assert.equal(await p.inputValue('#rates0net'),'12.34');
  assert.equal(await p.inputValue('#addresses1city'),'Wien');
  await p.fill('#dWhy','Lock');await p.click('#dLock');await p.getByText(/Locked · v3/).waitFor();
+ if(shop){
+   await shop.reload();await shop.waitForSelector('#accessLogin:enabled');
+   assert.equal(await shop.innerText('#person'),'');
+   await shop.click('#accessLogin');await shop.waitForSelector('#accessNote:not(:empty)');
+   await shop.close();
+ }
  await p.fill('#dName','Updated');await p.fill('#dWhy','Edit');await p.click('#dSave');
  await p.getByText(/Draft · v4/).waitFor();
  await p.goto(origin+'/?view=customers');await p.getByText('Direktkunden · 1').waitFor();

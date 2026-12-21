@@ -513,9 +513,14 @@ impl Dienst {
                 }
                 Ok((201, info))
             }
-            ("POST", ["v1", "customers", op @ ("save" | "lock" | "release")]) if lab_probes() => {
-                self.direct(tx, &wer, a, jetzt, op)
-            }
+            (
+                "POST",
+                [
+                    "v1",
+                    "customers",
+                    op @ ("save" | "lock" | "release" | "invite"),
+                ],
+            ) if lab_probes() => self.direct(tx, &wer, a, jetzt, op),
             ("GET", ["v1", "customers"]) if lab_probes() && !legacy_import() => {
                 self.direct(tx, &wer, a, jetzt, "list")
             }
@@ -542,6 +547,7 @@ impl Dienst {
                 if request["art"] != "aktion"
                     || !(request["pfad"] == "/v1/templates/release"
                         || request["pfad"] == "/v1/customers/release"
+                        || request["pfad"] == "/v1/customers/invite"
                         || (legacy_import() && request["pfad"] == "/v1/customers/apply")
                         || request["pfad"] == "/v1/catalog/publish")
                 {
@@ -2399,6 +2405,7 @@ fn network_route(method: &str, path: &str) -> bool {
                 | "/v1/customers/save"
                 | "/v1/customers/lock"
                 | "/v1/customers/release"
+                | "/v1/customers/invite"
                 | "/v1/customers/preview"
                 | "/v1/customers/apply"
                 | "/v1/catalog/master"

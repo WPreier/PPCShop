@@ -1,3 +1,4 @@
+// Co-author: OpenAI Codex
 //! `ppc-admin` – Admin API (office network only).
 //!
 //! ```text
@@ -18,6 +19,7 @@
 //!
 //! Database such as `ppc-core` (Role `ppc_core`, TLS over `PPC_DATABASE_CA`).
 
+mod portal;
 use std::process::ExitCode;
 
 use ppc_admin::dienst::{self, Dienst, Einstellung, MaschinenDatei};
@@ -32,6 +34,7 @@ fn umgebung(n: &str, vorgabe: &str) -> String {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
+        Some("portal") => portal::run(),
         Some("--version") => {
             println!("ppc-admin {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS

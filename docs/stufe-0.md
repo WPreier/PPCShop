@@ -2,7 +2,7 @@
 
 [AP-10 und CSV-Vorlagen](ap10.md) · Co-Autor: OpenAI Codex
 
-Aktuelle Version 0.8.25 · [Abnahmeaufträge](abnahme.md) · Stand je Modulwoche: Abschnitt „Offen in Stufe 0“ unten und ShopPlan Kap. 17 „Stand der Umsetzung“
+Aktuelle Version 0.8.26 · [Abnahmeaufträge](abnahme.md) · Stand je Modulwoche: Abschnitt „Offen in Stufe 0“ unten und ShopPlan Kap. 17 „Stand der Umsetzung“
 
 Historischer Ausgangsstand 0.3.0 (Modulwoche 1 ohne Staging und Let's Encrypt; Modulwoche 2 Siegel, Nummernkreise mit 6 Stellen und Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite /siegel/, Zeitstempel, WORM und Signierdienst im Netz gegen Simulatoren; echte Anbieter offen).
 

@@ -149,6 +149,12 @@ pub const MIGRATIONEN: &[Migration] = &[
         vorwaerts: include_str!("../../../migrationen/0020_direct.sql"),
         zurueck: include_str!("../../../migrationen/0020_direct.zurueck.sql"),
     },
+    Migration {
+        nummer: 21,
+        name: "portal",
+        vorwaerts: include_str!("../../../migrationen/0021_portal.sql"),
+        zurueck: include_str!("../../../migrationen/0021_portal.zurueck.sql"),
+    },
 ];
 
 /// Key of Advisory Block for Migrations ('PPCM').
