@@ -6,8 +6,9 @@ After=shoplab-admin.service
 [Service]
 Type=oneshot
 EnvironmentFile=%h/shoplab/secrets/admin.env
-ExecStart=%h/shoplab/bin/core-0819 probe-jobs
-ExecStart=%h/shoplab/bin/core-0819 probe-mail
-TimeoutStartSec=45
+ExecStart=%h/shoplab/bin/core-0820 probe-jobs
+ExecStart=%h/shoplab/bin/core-0820 probe-mail
+ExecStart=/usr/bin/python3 -I %h/shoplab/bin/publish_catalog.py
+TimeoutStartSec=60
 NoNewPrivileges=yes
 UMask=0077

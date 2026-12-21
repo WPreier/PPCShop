@@ -62,8 +62,10 @@ function localize(){
  const group=byId('group'),selected=group.selectedIndex;
  group.replaceChildren(new Option(L[5],''));
  for(const label of L.slice(8,12))group.add(new Option(label,label));
+
+ for(const label of new Set(products.slice(6).map(row=>row[1])))group.add(new Option(label,label));
  group.selectedIndex=Math.max(0,selected);
- products.forEach((row,i)=>{
+ products.slice(0,6).forEach((row,i)=>{
   row[0]=i===5?L[12]+' K1':raw[i][0];
   row[1]=L[[8,9,8,10,11,10][i]];
  });
@@ -76,21 +78,29 @@ function render(){
  ids.sort((a,b)=>Number(byId('sort').value)*(products[a][3]-products[b][3]));
  byId('notice').textContent=ids.length?L[13]+': '+ids.length:L[14];
  byId('grid').innerHTML=ids.map(i=>{
- const [name,group,desc,price,shape]=products[i];
- return `<article><svg aria-hidden="true" viewBox="0 0 280 165" fill="#243f52"><defs><linearGradient id="g${i}" x2="1" y2="1"><stop stop-color="#0e526b"/><stop offset=".54" stop-color="#37aeaa"/><stop offset="1" stop-color="#abe9cd"/></linearGradient></defs><ellipse cx="140" cy="144" rx="100" ry="6" opacity=".12"/>${shape}</svg><small>${group}</small><h2>${name}</h2><p>${desc}</p><div class="row"><strong>${eur(price)}</strong><button class="primary" data-add="${i}">${L[15]}</button></div></article>`;
+ const [name,group,desc,price,shape,photo]=products[i];
+ if(i>=6)return '<article>'+(photo?'<img alt="" width="220" height="165" src="data:image/jpeg;base64,'+photo+'">':'')+'<small>'+escapeText(group)+'</small><h2>'+escapeText(name)+'</h2><p>'+escapeText(desc)+'</p><div class="row"><strong>'+eur(price)+'</strong><button class="primary" data-add="'+i+'">'+L[15]+'</button></div><button data-sheet="'+i+'">PDF</button></article>';
+ return `<article><svg aria-hidden="true" viewBox="0 0 280 165" fill="#243f52"><defs><linearGradient id="g${i}" x2="1" y2="1"><stop stop-color="#0e526b"/><stop offset=".54" stop-color="#37aeaa"/><stop offset="1" stop-color="#abe9cd"/></linearGradient></defs><ellipse cx="140" cy="144" rx="100" ry="6" opacity=".12"/>${shape}</svg><small>${group}</small><h2>${escapeText(name)}</h2><p>${desc}</p><div class="row"><strong>${eur(price)}</strong><button class="primary" data-add="${i}">${L[15]}</button></div></article>`;
  }).join('');
 }
 function update(){byId('cart').textContent=L[16]+' ('+count.reduce((a,b)=>a+b,0)+')';}
 function basket(review=false){
  const total=count.reduce((v,n,i)=>v+n*products[i][3],0);
  byId('title').textContent=review?L[21]:L[16];
- byId('body').innerHTML=!total?'<p>'+L[17]+'</p>':products.map(([name,,,price],i)=>!count[i]?'':`<div class="row item"><span>${name}</span><div class="qty">${review?'':`<button data-minus="${i}" aria-label="− ${name}">−</button>`}${count[i]}${review?'':`<button data-plus="${i}" aria-label="+ ${name}" ${count[i]>=99?'disabled':''}>+</button>`}</div><b>${eur(price*count[i])}</b></div>`).join('')+`<div class="row item"><b>${L[18]}</b><b>${eur(total)}</b></div><p>${L[19]} (20 %) ${eur(Math.round(total/6))}<br>${L[20]}</p>`+(review?'<p>'+L[3]+'</p><div class="row"><button id="back">'+L[22]+'</button><button class="primary" id="finish">'+L[23]+'</button></div>':'<button class="primary" id="review">'+L[21]+'</button>');
+ byId('body').innerHTML=!total?'<p>'+L[17]+'</p>':products.map(([name,,,price],i)=>!count[i]?'':`<div class="row item"><span>${escapeText(name)}</span><div class="qty">${review?'':`<button data-minus="${i}" aria-label="− ${escapeText(name)}">−</button>`}${count[i]}${review?'':`<button data-plus="${i}" aria-label="+ ${escapeText(name)}" ${count[i]>=99?'disabled':''}>+</button>`}</div><b>${eur(price*count[i])}</b></div>`).join('')+`<div class="row item"><b>${L[18]}</b><b>${eur(total)}</b></div><p>${L[19]} (20 %) ${eur(Math.round(total/6))}<br>${L[20]}</p>`+(review?'<p>'+L[3]+'</p><div class="row"><button id="back">'+L[22]+'</button><button class="primary" id="finish">'+L[23]+'</button></div>':'<button class="primary" id="review">'+L[21]+'</button>');
  if(!dialog.open) dialog.showModal();
 }
 for(const id of ['query','group','sort'])byId(id).oninput=render;
 byId('cart').onclick=()=>basket();
 byId('close').onclick=()=>dialog.close();
 byId('grid').onclick=e=>{
+ const sheet=e.target.dataset.sheet;
+ if(sheet!==undefined){
+ const article=e.target.closest('article');
+ article.classList.add('printing');
+ try{window.print();}finally{article.classList.remove('printing');}
+ return;
+ }
  const i=e.target.dataset.add;
  if(i===undefined)return;
  if(count[i]>=99){byId('notice').textContent=L[13]+': ≤ 99';return;}
@@ -108,3 +118,23 @@ byId('body').onclick=e=>{
  update();basket();
 };
 localize();
+
+function escapeText(value){
+ return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+}
+async function published(){
+ const response=await fetch('./catalog.json',{cache:'no-store',credentials:'omit'});
+ if(!response.ok)return;
+ const items=await response.json();
+ if(!items.length)return;
+ for(const item of items){
+ const {number,name,group,maker,description,specs,variant,gross,image}=item;
+ const photo=/^[a-zA-Z0-9_-]+$/.test(image)?image.replaceAll('-','+').replaceAll('_','/'):'';
+ products.push([[maker,name,variant].filter(Boolean).join(' · '),group,[number,description,specs].filter(Boolean).join(' · '),gross,'',photo]);
+ count.push(0);
+ }
+ const sku=new URLSearchParams(location.search).get('sku');
+ if(sku&&!byId('query').value)byId('query').value=sku;
+ localize();
+}
+published().catch(()=>{byId('notice').textContent='⚠ '+L[13];});

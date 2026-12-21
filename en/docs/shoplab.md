@@ -43,7 +43,7 @@ Co-author: OpenAI Codex. From operation/shoplab only index.html and lab.js to ~/
 
 Browser sample with installed edge and playwright-core in node search path over `node betrieb/shoplab-test.cjs https://shoplab.ppc.at/`. For this URL, the test uses the public IP directly, with normal TLS verification. Test separately in LAN over port 18443. Both paths at the workstation with 390 and 1366 pixels width tested. No independent test from a foreign network.
 
-## Internal administration · 0.8.19
+## Internal administration · 0.8.20
 
 Own Lister https://admin.shoplab.ppc.at:19443/ without public transmission. SeDat checks the source address for interface and API separately. The list initially contains only the workplace. Check both entries in conf/admin-sedat.toml when changing the address. Own user units shoplab-internal-sedat and shoplab-internal-seda. No test scripts in Webroot. The browser calls /api/v1, SeDat removes /api. The Rust API only listens to loopback. RP-ID admin.shoplab.ppc.at and Origin including port 19443 must match.
 
@@ -52,3 +52,16 @@ Own Lister https://admin.shoplab.ppc.at:19443/ without public transmission. SeDa
 [AP-11 · Local test receiver and queue](ap11.md)
 
 [AP-12 · M-Con discard test](ap12.md)
+
+## Product editing and publication · 0.8.20
+
+Co-author OpenAI Codex. Open the [product editor](https://admin.shoplab.ppc.at:19443/?view=manage&lang=en) on the permitted network. The [public demo](https://shoplab.ppc.at/) accepts no real orders or payments. Use publishable sample data only.
+
+1. At level 2 create a manufacturer, group and supplier under **Master data** using lowercase letters, digits and hyphens for IDs. New groups use cent rounding and 20% VAT. Existing groups can round to …9.90 or ….90. A net cost of EUR 10 with 20% markup, 10% minimum markup, cent rounding and no extras yields EUR 14.40 gross.
+2. Create or duplicate a product or download the sample CSV. Use UTF-8, semicolons, at most 500 data rows and 1 MB. Map columns and review one row at a time. Reference master records by ID. Preview does not write data. Give each variant a separate SKU such as A-123456 and at least an MPN or GTIN. The browser fits a JPEG or PNG into a 400 × 400 JPEG. Keep personal information out of images and text.
+3. Enter a reason, save a draft and review its price. Saving withdraws the previous release. With at least one test unit available, level 3 can confirm external availability for missing warehouse rules and approve the saved revision and price with a passkey. Concurrent changes return HTTP 409 for stale revisions. Reload and compare.
+4. Reload the shop after about 15 seconds. Search by SKU, switch languages and themes, save a PDF through the print dialog and simulate checkout. Lock and refresh. To unlock, save a draft and approve again. Archival is permanent and preserves history.
+
+Migration 0016 and **ppc-core export-showcase** expose only approved fields of the latest matching revision. **shoplab-probes.service** runs **publish_catalog.py** to atomically replace **www/catalog.json** and reload Seda via HUP. If the service fails the previous version can remain visible. Check service status, logs and public file. For immediate withdrawal during an outage disable the public site until verified. The six static samples remain separate.
+
+Test limits include 1,000 admin items, 100 history entries per product, manual quantities without inventory postings, one image and one variant label per SKU. Bulk imports, variant families, manufacturer PDFs and translated product content remain open.

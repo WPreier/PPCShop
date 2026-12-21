@@ -44,10 +44,11 @@ fn main() -> ExitCode {
         | "reservierungen-ablaufen"
         | "offene-punkte"
         | "beleg-erzeugen"
+        | "export-showcase"
         | "belege-archivieren" => mit_datenbank(&befehl),
         _ => {
             eprintln!(
-                "Usage: ppc-core probe-mail | probe-jobs | migrate | rollback | export-journal | calculate-prices <supplier> | price-deadlines | expire-reservations | open-items | create-document <document.json> [<pdf>] | archive-documents | task-types | --version"
+                "Usage: ppc-core export-showcase | probe-mail | probe-jobs | migrate | rollback | export-journal | calculate-prices <supplier> | price-deadlines | expire-reservations | open-items | create-document <document.json> [<pdf>] | archive-documents | task-types | --version"
             );
             ExitCode::from(2)
         }
@@ -66,6 +67,18 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
             return ExitCode::from(1);
         }
     };
+    // Co-author: OpenAI Codex. Project latest public fields only.
+    if befehl == "export-showcase" {
+        let Ok(rows)=c.query("SELECT jsonb_build_object('number',v.number,'name',v.data->>'name','maker',h.name,'group',g.name,'description',v.data->>'description','specs',v.data->>'specs','variant',v.data->>'variant','image',v.data->>'image','gross',v.gross)
+ FROM (SELECT DISTINCT ON(number) * FROM katalog.lab_revision ORDER BY number,revision DESC) v
+ JOIN katalog.artikel a ON a.artikelnummer=v.number JOIN katalog.hersteller h ON h.id=a.hersteller_id JOIN katalog.artikelgruppe g ON g.id=a.gruppe_id JOIN preis.aktuell p ON p.artikelnummer=v.number
+ WHERE a.hersteller_id=v.data->>'maker' AND a.gruppe_id=v.data->>'group' AND v.state='active' AND a.status='aktiv' AND p.bestellbar AND p.ust_bp=2000 AND p.brutto_cent=v.gross ORDER BY v.number",&[])else{return ExitCode::FAILURE};
+        println!(
+            "{}",
+            serde_json::Value::Array(rows.iter().map(|r| r.get(0)).collect())
+        );
+        return ExitCode::SUCCESS;
+    }
     if befehl == "probe-mail" {
         use ppc_db::outbox;
         if c.execute("UPDATE outbox.paper_sample SET pdf=NULL WHERE pdf IS NOT NULL AND created_at<=now()-interval '24 hours'",&[]).is_err(){return ExitCode::FAILURE}

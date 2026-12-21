@@ -41,7 +41,7 @@ Co-Autor: OpenAI Codex. Aus betrieb/shoplab ausschließlich index.html und lab.j
 
 Browserprobe mit installiertem Edge und playwright-core im Node-Suchpfad über `node betrieb/shoplab-test.cjs https://shoplab.ppc.at/`. Für diese URL verwendet der Test die öffentliche IP direkt, mit normaler TLS-Prüfung. Getrennt im LAN über Port 18443 testen. Beide Wege am Arbeitsplatz mit 390 und 1366 Pixel Breite geprüft. Kein unabhängiger Test aus einem Fremdnetz.
 
-## Interne Administration · 0.8.19
+## Interne Administration · 0.8.20
 
 Eigener Listener https://admin.shoplab.ppc.at:19443/ ohne öffentliche Weiterleitung. SeDat prüft die Quelladresse für Oberfläche und API getrennt. Die Liste enthält zunächst nur den Arbeitsplatz. Bei Adressänderung beide Einträge in conf/admin-sedat.toml prüfen. Eigene Benutzer-Units shoplab-internal-sedat und shoplab-internal-seda. Keine Testskripte im Webroot. Der Browser ruft /api/v1 auf, SeDat entfernt /api. Die Rust-API hört weiter nur auf Loopback. RP-ID admin.shoplab.ppc.at und Origin einschließlich Port 19443 müssen übereinstimmen.
 
@@ -50,3 +50,16 @@ Eigener Listener https://admin.shoplab.ppc.at:19443/ ohne öffentliche Weiterlei
 [AP-11 · Lokaler Testempfänger und Warteschlange](ap11.md)
 
 [AP-12 · Mailtest ohne Zustellung](ap12.md)
+
+## Artikelpflege und Veröffentlichung · 0.8.20
+
+Co-author OpenAI Codex. [Artikelpflege](https://admin.shoplab.ppc.at:19443/?view=manage) im freigeschalteten Netz öffnen. [Öffentlicher Testshop](https://shoplab.ppc.at/). Keine Aufträge oder Zahlungen. Nur veröffentlichbare Testdaten verwenden.
+
+1. Ab Stufe 2 unter **Stammdaten** Hersteller, Warengruppe und Lieferant anlegen. IDs aus Kleinbuchstaben, Zahlen und Bindestrich wählen. Neue Gruppen rechnen auf Cent mit 20 % USt. Bestehende Gruppen können auf …9,90 oder …,90 runden. Beispiel mit 10 Euro EK netto, 20 % Aufschlag, 10 % Mindestaufschlag und Cent-Rundung ergibt 14,40 Euro brutto ohne Nebenkosten.
+2. Artikel anlegen, kopieren oder das CSV-Muster herunterladen. UTF-8, Semikolon, maximal 500 Datenzeilen und 1 MB. Spalten zuordnen und jeweils eine Zeile zur Prüfung öffnen. Stammdaten per ID referenzieren. Die Vorschau schreibt nichts. Jede Variante erhält eine eigene Nummer A-123456 und mindestens MPN oder GTIN. Ein JPEG oder PNG wird im Browser als JPEG auf 400 × 400 Pixel eingepasst. Keine personenbezogenen Daten in Bilder oder Texte aufnehmen.
+3. Begründung eingeben, Entwurf speichern und Preis prüfen. Speichern entfernt eine bisherige Freigabe. Bei Testbestand ab eins kann Stufe 3 die externe Verfügbarkeit für fehlende Lagerregeln bestätigen und die gespeicherte Version samt Preis mit Passkey freigeben. Änderungen in einem zweiten Fenster führen bei veralteter Version zu HTTP 409. Neu laden und vergleichen.
+4. Nach etwa 15 Sekunden den Shop neu laden. Mit Artikelnummer suchen, Sprache und Darstellung wechseln, PDF über den Druckdialog speichern und Warenkorb simulieren. Danach sperren und erneut laden. Zum Entsperren als Entwurf speichern und neu freigeben. Archivieren ist endgültig, der Verlauf bleibt erhalten.
+
+Migration 0016 und **ppc-core export-showcase** liefern ausschließlich freigegebene Felder der letzten passenden Revision. **shoplab-probes.service** ruft **publish_catalog.py** auf, ersetzt **www/catalog.json** atomar und lädt Seda per HUP neu. Bei Fehlern kann der bisherige Stand sichtbar bleiben. Dienststatus, Journal und öffentliche Datei kontrollieren. Für eine sofortige Rücknahme bei Ausfall die öffentliche Seite bis zur Prüfung deaktivieren. Die sechs festen Muster bleiben separat sichtbar.
+
+Grenzen des Tests sind 1.000 Artikel in der Adminliste, 100 Verlaufseinträge je Artikel, manuelle Stückzahl ohne Lagerbuchung, ein Bild und eine Variantenbezeichnung je Artikel. Massenübernahme, Variantenfamilien, Hersteller-PDFs und übersetzte Produkttexte bleiben offen.

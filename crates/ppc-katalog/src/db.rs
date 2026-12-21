@@ -1234,3 +1234,71 @@ pub fn preis_lesen<C: GenericClient>(
         tiefstpreis_30_tage: ppc_preis::kondition::tiefstpreis_30_tage(&verlauf, jetzt),
     }))
 }
+
+/// Calculate an explicit ShopLab quote using the same rules as distributor feeds.
+pub fn lab_quote<C: GenericClient>(
+    c: &mut C,
+    nr: &str,
+    supplier: &str,
+    cost: Betrag,
+) -> Result<Kalkulation, String> {
+    let (_, rule, zoll, paketabgabe) = artikel_regel(c, nr)?;
+    let row = c
+        .query_opt(
+            "SELECT transport_e4 FROM einkauf.lieferant WHERE id=$1 AND NOT gesperrt",
+            &[&supplier],
+        )
+        .map_err(db)?
+        .ok_or("Supplier unavailable")?;
+    if rule.ust != Bp(2000) {
+        return Err("ShopLab uses 20% VAT".into());
+    }
+    let quote = kalkulation::rechnen(
+        &Kosten {
+            ek_netto: cost,
+            zuschlaege: Betrag(0),
+            rabatte_boni: Betrag(0),
+            zoll,
+            paketabgabe,
+            transport: Betrag(row.get(0)),
+        },
+        &rule,
+    )
+    .map_err(|_| "Invalid quote")?;
+    if quote.netto.0 <= 0
+        || quote.brutto.0 > 100_000_000
+        || !kalkulation::mindestaufschlag_erfuellt(
+            quote.netto,
+            quote.gestehung,
+            rule.mindestaufschlag,
+        )
+    {
+        return Err("Price out of range".into());
+    }
+    Ok(quote)
+}
+/// Requires a passkey-confirmed quote in the caller's transaction.
+pub fn lab_publish<C: GenericClient>(
+    c: &mut C,
+    nr: &str,
+    supplier: &str,
+    quote: &Kalkulation,
+    actor: &str,
+    z: &Zeit,
+) -> Result<i64, String> {
+    let alt = aktuell_lesen(c, nr)?;
+    veroeffentlichen(
+        c,
+        nr,
+        alt.as_ref(),
+        quote.brutto,
+        quote.netto,
+        Bp(2000),
+        quote.gestehung,
+        Some(supplier),
+        quote.brutto,
+        None,
+        actor,
+        z,
+    )
+}

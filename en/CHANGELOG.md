@@ -2,6 +2,10 @@
 
 # Amendments
 
+## 0.8.20 – 2026-12-21
+
+Co-author OpenAI Codex. ShopLab 0.8.20 adds product editing, master data, CSV mapping, price calculation, history and passkey approval. Only released listings reach the demo store. AP-14 follows with existing customers and invoice payments. O-24 remains open.
+
 ## 0.8.19 – 2026-12-21
 
 Co-author OpenAI Codex. ShopLab template editor, passkey approval, revision history, restore, paper workflow and queue monitoring.

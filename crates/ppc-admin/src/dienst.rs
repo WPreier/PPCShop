@@ -5,6 +5,8 @@
 //!
 //! Endpoints and responses: `docs/admin-api.md` (OpenAPI).
 
+#[path = "catalog.rs"]
+mod catalog;
 #[path = "templates.rs"]
 mod templates;
 use std::collections::HashMap;
@@ -507,10 +509,22 @@ impl Dienst {
                 }
                 Ok((201, info))
             }
+            ("GET", ["v1", "catalog"]) if lab_probes() => self.catalog_list(tx, &wer, a, jetzt),
+            (
+                "POST",
+                [
+                    "v1",
+                    "catalog",
+                    action @ ("master" | "save" | "history" | "publish" | "lock" | "archive"),
+                ],
+            ) if lab_probes() => self.catalog_action(tx, &wer, a, jetzt, action),
             ("GET", ["v1", "templates"]) if lab_probes() => self.templates(tx, &wer, a, jetzt),
             ("POST", ["v1", "templates", "authorize"]) if lab_probes() => {
                 let request: Value = koerper(a.koerper)?;
-                if request["art"] != "aktion" || request["pfad"] != "/v1/templates/release" {
+                if request["art"] != "aktion"
+                    || !(request["pfad"] == "/v1/templates/release"
+                        || request["pfad"] == "/v1/catalog/publish")
+                {
                     return Err(f(403, "Only template approval"));
                 }
                 self.bestaetigung_start(tx, &wer, a, jetzt)
@@ -2330,7 +2344,13 @@ fn network_route(method: &str, path: &str) -> bool {
         (method, path.split('?').next().unwrap_or_default()),
         (
             "GET",
-            "/v1/gesund" | "/v1/ich" | "/v1/artikel" | "/v1/konten" | "/v1/templates" | "/v1/jobs"
+            "/v1/gesund"
+                | "/v1/ich"
+                | "/v1/artikel"
+                | "/v1/konten"
+                | "/v1/catalog"
+                | "/v1/templates"
+                | "/v1/jobs"
         ) | (
             "POST",
             "/v1/anmeldung/start"
@@ -2340,6 +2360,12 @@ fn network_route(method: &str, path: &str) -> bool {
                 | "/v1/passkey/registrierung/abschluss"
                 | "/v1/artikel/entwurf"
                 | "/v1/jobs/retry"
+                | "/v1/catalog/master"
+                | "/v1/catalog/save"
+                | "/v1/catalog/history"
+                | "/v1/catalog/lock"
+                | "/v1/catalog/archive"
+                | "/v1/catalog/publish"
                 | "/v1/templates/preview"
                 | "/v1/templates/release"
                 | "/v1/templates/authorize"

@@ -106,7 +106,7 @@ fn migration_ist_wiederholbar_und_protokolliert() {
     assert!(lauf.angewendet.is_empty());
     assert_eq!(
         lauf.schon_da,
-        vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     );
     let n: i64 = d
         .client
@@ -273,7 +273,7 @@ fn jou_01_anwendungsrollen_koennen_nichts_aendern() {
         "UPDATE journal.ereignis SET actor = 'x'",
         "DELETE FROM journal.ereignis",
         // Include the referencing table so PostgreSQL exercises the immutable journal trigger.
-        "TRUNCATE journal.ereignis, outbox.job, outbox.mail_probe, outbox.preview, outbox.edition, outbox.paper_sample",
+        "TRUNCATE journal.ereignis, outbox.job, outbox.mail_probe, outbox.preview, outbox.edition, outbox.paper_sample, katalog.lab_revision",
     ] {
         let e = d.client.batch_execute(sql).unwrap_err();
         assert!(fehlertext(&e).contains("unveränderlich"), "{sql}: {e}");
@@ -358,6 +358,7 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde": "K-1"}));
     als_core_buchen(&mut d.client, &a).unwrap();
     // 0010 to 0002 are empty and go back, 0001 not because the journal has events.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 16);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 15);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 14);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 13);
@@ -377,6 +378,7 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
 
     // Empty database: Reassemble and reapply (REL rule chapter 36).
     let mut leer = db!();
+    assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 16);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 15);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 14);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 13);
@@ -403,7 +405,7 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     assert_eq!(n, 0);
     assert_eq!(
         migration::migrieren(&mut leer.client).unwrap().angewendet,
-        vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     );
 }
 
@@ -440,6 +442,7 @@ fn compliance_ereignisse_aus_cradipa() {
     // Same proof again: no second event.
     assert!(!als_core_buchen(&mut d.client, &a).unwrap().neu);
     // With events of these types 0006 denied dismantling (0010 to 0007 are empty).
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 16);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 15);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 14);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 13);
@@ -740,6 +743,7 @@ fn job_01_rollback_and_reconcile_after_lost_ack() {
             .get::<_, i64>(0),
         1
     );
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 16);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 15);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 14);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 13);

@@ -7,6 +7,13 @@ const url=process.argv[2]||require('node:url').pathToFileURL(__dirname+'/shoplab
  const p=await browser.newPage({viewport:{width,height:850}});
  p.setDefaultTimeout(4500);
  const errors=[];p.on('pageerror',e=>errors.push(String(e)));p.on('request',r=>{if(r.method()!=='GET')errors.push(r.method())});
+ // Keep fixture tests deterministic even when the real catalog grows.
+ if(!url.startsWith('file:')){
+   const live=await p.request.get(new URL('/catalog.json',url).href);
+   assert.equal(live.status(),200);
+   for(const item of await live.json())assert.deepEqual(Object.keys(item).sort(),['description','gross','group','image','maker','name','number','specs','variant']);
+ }
+ await p.route('**/catalog.json',r=>r.fulfill({json:[]}));
  await p.goto(url);
  assert.equal(await p.locator('article').count(),6);
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -30,6 +37,22 @@ const url=process.argv[2]||require('node:url').pathToFileURL(__dirname+'/shoplab
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),locale);
    await p.locator('[data-add]').first().click();await p.click('#cart');await p.click('#review');await p.click('#finish');await p.click('#close');
  }
+ assert.deepEqual(errors,[]);
+ await p.unroute('**/catalog.json');
+ await p.route('https://store.example.test/**',r=>{
+   const path=new URL(r.request().url()).pathname;
+   if(path==='/catalog.json')return r.fulfill({json:[{name:'<b>USB</b>',number:'A-123456',maker:'Lab',group:'USB',description:'<i>spec</i>',variant:'Red',specs:'2 m',gross:1440,image:''}]});
+   if(!['/','/lab.js'].includes(path))return r.abort();
+   return r.fulfill({path:__dirname+'/shoplab/'+(path==='/'?'index.html':'lab.js')});
+ });
+ await p.goto('https://store.example.test/?sku=A-123456');
+ await p.waitForSelector('[data-sheet]');
+ assert.equal(await p.locator('article').count(),1);
+ assert.equal(await p.locator('article b, article i').count(),0);
+ await p.selectOption('#language','en');
+ await p.click('[data-add]');await p.click('#cart');
+ assert.equal(await p.locator('#body .item span b').count(),0);
+ assert.match(await p.innerText('#body'),/14[.,]40/);
  assert.deepEqual(errors,[]);
  console.log(width,'OK',url);await p.close();
  }}finally{await browser.close()}

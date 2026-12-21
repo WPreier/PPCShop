@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.20 – 2026-12-21
+
+Co-author OpenAI Codex. ShopLab 0.8.20 ergänzt die Artikelpflege mit Stammdaten, CSV-Zuordnung, Preisberechnung, Versionsverlauf und Passkey-Freigabe. Nur freigegebene Artikel erscheinen im Testshop. AP-14 folgt mit Bestandskunden und Rechnungskauf. O-24 bleibt offen.
+
 ## 0.8.19 – 2026-12-21
 
 Co-author OpenAI Codex. ShopLab-Vorlageneditor, Passkey-Freigabe, Versionsverlauf, Wiederherstellung, Druckliste und Statusüberwachung.
