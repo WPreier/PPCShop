@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.19 – 2026-12-21
+
+Co-author OpenAI Codex. ShopLab-Vorlageneditor, Passkey-Freigabe, Versionsverlauf, Wiederherstellung, Druckliste und Statusüberwachung.
+
 ## 0.8.18 – 2026-12-21
 
 Co-author OpenAI Codex. Browsersitzung beim Neuladen, Belegvorlage 2, Inlandszahlungen und korrigierte Shopdomain.

@@ -106,7 +106,7 @@ def payload(job, kind, revision, pdf, expected):
         raise ValueError("Invalid sample")
     message = json.loads(mail.prepare(job, kind, revision)[0])
     message["provider"] = "capture"
-    message["attachments"] = [{"filename": kind+"-v1.pdf", "content_type": "application/pdf",
+    message["attachments"] = [{"filename": f"{kind}-v{revision}.pdf", "content_type": "application/pdf",
                                "content_base64": base64.b64encode(pdf).decode()}]
     body = json.dumps(message, sort_keys=True, separators=(",", ":")).encode()
     if len(body) > LIMIT:

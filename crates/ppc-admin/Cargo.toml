@@ -6,10 +6,11 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-rust-version.workspace = true
+rust-version = "1.92"
 publish = false
 
 [dependencies]
+ppc-docgen.workspace = true
 csv.workspace = true
 ppc-katalog.workspace = true
 ppc-db.workspace = true

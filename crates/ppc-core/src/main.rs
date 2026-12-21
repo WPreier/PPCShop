@@ -68,6 +68,7 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
     };
     if befehl == "probe-mail" {
         use ppc_db::outbox;
+        if c.execute("UPDATE outbox.paper_sample SET pdf=NULL WHERE pdf IS NOT NULL AND created_at<=now()-interval '24 hours'",&[]).is_err(){return ExitCode::FAILURE}
         if c.execute("DELETE FROM outbox.preview WHERE expires_at<=now()", &[])
             .is_err()
         {
@@ -88,7 +89,23 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
                 Ok(None) => continue,
                 Err(_) => return ExitCode::FAILURE,
             };
-            let (receipt, pdf) = run_mail_probe(&job, kind).unwrap_or_default();
+            let layout = if job.revision > 1 {
+                let name = kind.trim_start_matches("capture.");
+                let Ok(Some(row)) = c.query_opt(
+                    "SELECT settings FROM outbox.edition WHERE scope=$1 AND revision=$2",
+                    &[&name, &job.revision],
+                ) else {
+                    return ExitCode::FAILURE;
+                };
+                let Ok(v) = serde_json::from_value::<Option<ppc_docgen::lab::Layout>>(row.get(0))
+                else {
+                    return ExitCode::FAILURE;
+                };
+                v
+            } else {
+                None
+            };
+            let (receipt, pdf) = run_mail_probe(&job, kind, layout.as_ref()).unwrap_or_default();
             let fields = [
                 "message_id",
                 "state",
@@ -303,6 +320,7 @@ fn belege(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
 fn run_mail_probe(
     job: &ppc_db::outbox::Claim,
     kind: &str,
+    layout: Option<&ppc_docgen::lab::Layout>,
 ) -> Option<(serde_json::Value, Option<Vec<u8>>)> {
     use std::io::Write;
     use std::process::{Command, Stdio};
@@ -310,52 +328,7 @@ fn run_mail_probe(
     let mut cmd = Command::new("/usr/bin/python3");
     let mut pdf = None;
     let template = if let Some(name) = kind.strip_prefix("capture.") {
-        use ppc_docgen::{Art, beispiel};
-        if name == "withdrawal" {
-            pdf = Some(ppc_docgen::pdf::withdrawal_sample(job.id).ok()?);
-        } else {
-            let art = match name {
-                "confirmation" => Art::Auftragsbestaetigung,
-                "invoice" => Art::Rechnung,
-                "correction" => Art::Gutschrift,
-                _ => return None,
-            };
-            let mut sample = beispiel::alle().into_iter().find(|b| b.art == art)?;
-            sample.hinweise.insert(
-                0,
-                if art == Art::Auftragsbestaetigung {
-                    format!("SHOPLAB · MUSTER · {}", job.id)
-                } else {
-                    format!("SHOPLAB · TESTBELEG · NICHT BEZAHLEN · {}", job.id)
-                },
-            );
-            if art != Art::Auftragsbestaetigung {
-                let path = std::path::PathBuf::from(std::env::var_os("HOME")?)
-                    .join("shoplab/secrets/sample-iban");
-                let account = std::fs::read_to_string(path).ok()?;
-                let iban = account.trim();
-                let digits = iban.strip_prefix("AT")?;
-                if digits.len() != 18
-                    || !digits.bytes().all(|c| c.is_ascii_digit())
-                    || !digits[2..].starts_with("20205")
-                {
-                    return None;
-                }
-                let check = format!("{}1029{}", &digits[2..], &digits[..2]);
-                if check.parse::<u128>().ok()? % 97 != 1 {
-                    return None;
-                }
-                sample.verkaeufer.iban = iban
-                    .as_bytes()
-                    .chunks(4)
-                    .map(|p| String::from_utf8_lossy(p))
-                    .collect::<Vec<_>>()
-                    .join(" ");
-                sample.verkaeufer.bank = "Sparkasse Baden".into();
-                sample.verkaeufer.bic.clear();
-            }
-            pdf = Some(ppc_docgen::render_sample(&sample).ok()?.pdf);
-        }
+        pdf = Some(ppc_docgen::lab::sample(name, job.id, layout)?);
         cmd = Command::new("/usr/bin/unshare");
         cmd.args(["-Urnpf", "--kill-child", "/usr/bin/python3", "-I"])
             .arg(bin.join("mail_capture.py"))

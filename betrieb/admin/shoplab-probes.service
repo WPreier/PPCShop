@@ -6,8 +6,8 @@ After=shoplab-admin.service
 [Service]
 Type=oneshot
 EnvironmentFile=%h/shoplab/secrets/admin.env
-ExecStart=%h/shoplab/bin/core-0818 probe-jobs
-ExecStart=%h/shoplab/bin/core-0818 probe-mail
+ExecStart=%h/shoplab/bin/core-0819 probe-jobs
+ExecStart=%h/shoplab/bin/core-0819 probe-mail
 TimeoutStartSec=45
 NoNewPrivileges=yes
 UMask=0077

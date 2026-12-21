@@ -24,7 +24,7 @@ def digest(data):
 
 
 def prepare(job, kind, revision):
-    if str(uuid.UUID(job)) != job or revision != 1:
+    if str(uuid.UUID(job)) != job or not 1 <= revision <= 2147483647:
         raise ValueError("Invalid fixture")
     title = TEMPLATES[kind]
     attachment = f"TEST | {title} | {job} | v{revision}\n".encode()

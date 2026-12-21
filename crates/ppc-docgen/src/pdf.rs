@@ -111,7 +111,14 @@ pub fn setzen(
 
 /// A standalone sample. Never issues a real document number.
 pub fn withdrawal_sample(job: uuid::Uuid) -> Result<crate::Datei, String> {
-    let input = serde_json::to_vec(&job.to_string()).map_err(|e| e.to_string())?;
+    withdrawal_layout(job, None)
+}
+pub(crate) fn withdrawal_layout(
+    job: uuid::Uuid,
+    layout: Option<&crate::lab::Layout>,
+) -> Result<crate::Datei, String> {
+    let input = serde_json::to_vec(&serde_json::json!({"id":job.to_string(),"layout":layout}))
+        .map_err(|e| e.to_string())?;
     let (pdf, _) = render(
         include_str!("../../../vorlagen/belege/withdrawal-test.typ"),
         &[("/job.json", input)],

@@ -26,6 +26,7 @@ pub mod beispiel;
 pub mod cii;
 pub mod ebinterface;
 pub mod epc;
+pub mod lab;
 pub mod modell;
 pub mod pdf;
 pub mod pflicht;
@@ -188,14 +189,18 @@ pub fn zahlungstext(b: &Beleg, s: &Summen) -> String {
 /// `b.nummer` must be set (see [`ablage::ablegen`] that gives the number and then calls this
 /// function).
 pub fn erzeugen(b: &Beleg) -> Result<Ausgabe, Fehler> {
-    render_document(b, true)
+    render_document(b, true, None)
 }
 
 /// Lab samples must never contain a scannable payment instruction.
 pub fn render_sample(b: &Beleg) -> Result<Ausgabe, Fehler> {
-    render_document(b, false)
+    render_document(b, false, None)
 }
-fn render_document(b: &Beleg, payment_code: bool) -> Result<Ausgabe, Fehler> {
+fn render_document(
+    b: &Beleg,
+    payment_code: bool,
+    layout: Option<&lab::Layout>,
+) -> Result<Ausgabe, Fehler> {
     let summen = rechnen(b).map_err(|_| Fehler::Rechnen)?;
     let maengel = pflicht::pruefen(b, &summen);
     if !maengel.is_empty() {
@@ -235,14 +240,24 @@ fn render_document(b: &Beleg, payment_code: bool) -> Result<Ausgabe, Fehler> {
     .and_then(|t| epc::svg(&t));
 
     let vorlage = pdf::vorlage_kennung();
-    let a = ansicht::bauen(
+    let mut a = ansicht::bauen(
         b,
         &summen,
         code.is_some(),
         xml.iter().map(|d| d.name.clone()).collect(),
         &vorlage,
     );
-    let daten = serde_json::to_vec(&a).map_err(|e| Fehler::Satz(e.to_string()))?;
+    if let Some(style) = layout {
+        if !style.intro.trim().is_empty() {
+            a.einleitung.clone_from(&style.intro);
+        }
+        if !style.note.trim().is_empty() {
+            a.hinweise.push(style.note.clone());
+        }
+    }
+    let mut view = serde_json::to_value(&a).map_err(|e| Fehler::Satz(e.to_string()))?;
+    view["layout"] = serde_json::json!(layout);
+    let daten = serde_json::to_vec(&view).map_err(|e| Fehler::Satz(e.to_string()))?;
     let mut dateien: Vec<(&str, Vec<u8>)> = vec![("/daten.json", daten)];
     if let Some(c) = code {
         dateien.push(("/zahlcode.svg", c.into_bytes()));

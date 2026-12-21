@@ -2,6 +2,10 @@
 
 # Amendments
 
+## 0.8.19 – 2026-12-21
+
+Co-author OpenAI Codex. ShopLab template editor, passkey approval, revision history, restore, paper workflow and queue monitoring.
+
 ## 0.8.18 – 2026-12-21
 
 Co-author OpenAI Codex. Browser session restoration, template 2, domestic payment rules and corrected shop domain.

@@ -5,6 +5,8 @@
 //!
 //! Endpoints and responses: `docs/admin-api.md` (OpenAPI).
 
+#[path = "templates.rs"]
+mod templates;
 use std::collections::HashMap;
 use std::io::Read;
 use std::net::IpAddr;
@@ -505,6 +507,25 @@ impl Dienst {
                 }
                 Ok((201, info))
             }
+            ("GET", ["v1", "templates"]) if lab_probes() => self.templates(tx, &wer, a, jetzt),
+            ("POST", ["v1", "templates", "authorize"]) if lab_probes() => {
+                let request: Value = koerper(a.koerper)?;
+                if request["art"] != "aktion" || request["pfad"] != "/v1/templates/release" {
+                    return Err(f(403, "Only template approval"));
+                }
+                self.bestaetigung_start(tx, &wer, a, jetzt)
+            }
+            ("POST", ["v1", "templates", "confirm"]) if lab_probes() => {
+                self.bestaetigung_abschluss(tx, &wer, a, jetzt)
+            }
+            (
+                "POST",
+                [
+                    "v1",
+                    "templates",
+                    action @ ("release" | "preview" | "printed"),
+                ],
+            ) if lab_probes() => self.template_action(tx, &wer, a, jetzt, action),
             ("GET", ["v1", "jobs"]) => {
                 self.stufe(tx, &wer, Stufe::Lesen, a, jetzt)?;
                 let filter = abfrage.strip_prefix("state=").unwrap_or("all");
@@ -539,6 +560,12 @@ impl Dienst {
                     id: Uuid,
                 }
                 let sample: Sample = koerper(a.koerper)?;
+                if let Some(row)=tx.query_opt("SELECT pdf,attachment_sha256 FROM outbox.paper_sample WHERE id=$1 AND pdf IS NOT NULL AND created_at>now()-interval '24 hours'",&[&sample.id]).map_err(db)?{
+ let pdf:Vec<u8>=row.get(0);
+ let hash:String=row.get(1);
+ if hex::encode(Sha256::digest(&pdf))!=hash{return Err(f(409,"Paper mismatch"))}
+ return Ok((200,json!({"pdf":b64::encode(&pdf),"sha256":hash})))
+ }
                 let row=tx.query_opt("SELECT p.pdf,m.attachment_sha256 FROM outbox.preview p JOIN outbox.mail_probe m USING(job_id)
  JOIN outbox.job j ON j.id=p.job_id WHERE p.job_id=$1 AND j.state='done' AND j.purpose LIKE 'lab.mail.capture.%'
  AND m.state='sent' AND p.expires_at>clock_timestamp()",&[&sample.id]).map_err(db)?.ok_or_else(||f(404,"Sample unavailable"))?;
@@ -556,6 +583,9 @@ impl Dienst {
                 struct Probe {
                     #[serde(default)]
                     capture: bool,
+                    #[serde(default)]
+                    customer: bool,
+                    route_revision: Option<i32>,
                     kind: String,
                 }
                 let probe: Probe = koerper(a.koerper)?;
@@ -577,13 +607,48 @@ impl Dienst {
                     &wer,
                     Stufe::Aendern,
                     "admin.job_probe",
-                    reason,
+                    if probe.customer {
+                        "ShopLab customer preference"
+                    } else {
+                        reason
+                    },
                     b,
                     None,
-                    json!({"purpose":purpose}),
+                    json!({"purpose":purpose,"customer_sample":probe.customer}),
                     jetzt,
                 )?;
-                let id = ppc_db::outbox::enqueue(tx, event, &purpose, 1).map_err(db)?;
+                let (revision, layout) = if probe.capture {
+                    templates::latest(tx, &probe.kind)?
+                } else {
+                    (1, Value::Null)
+                };
+                let id = if probe.customer {
+                    if !probe.capture {
+                        return Err(f(400, "Customer sample requires PDF"));
+                    }
+                    tx.query_one(
+                        "SELECT pg_advisory_xact_lock(701925,hashtext($1))",
+                        &[&templates::CUSTOMER],
+                    )
+                    .map_err(db)?;
+                    let (route_revision, route) = templates::latest(tx, templates::CUSTOMER)?;
+                    if Some(route_revision) != probe.route_revision {
+                        return Err(f(409, "Refresh delivery preference"));
+                    }
+                    if route == "paper" {
+                        let layout: Option<ppc_docgen::lab::Layout> =
+                            serde_json::from_value(layout)
+                                .map_err(|_| f(500, "Invalid revision"))?;
+                        let pdf = ppc_docgen::lab::sample(&probe.kind, event, layout.as_ref())
+                            .ok_or_else(|| f(422, "Render failed"))?;
+                        tx.execute("INSERT INTO outbox.paper_sample(id,kind,revision,attachment_sha256,pdf) VALUES($1,$2,$3,$4,$5)",&[&event,&probe.kind,&revision,&hex::encode(pdf.sha256),&pdf.inhalt]).map_err(db)?;
+                        return Ok((201, json!({"id":event,"paper":true})));
+                    }
+                    ppc_db::outbox::enqueue(tx, event, &purpose, revision).map_err(db)?
+                } else {
+                    ppc_db::outbox::enqueue(tx, event, &purpose, revision).map_err(db)?
+                };
+
                 Ok((201, json!({"id":id})))
             }
             ("POST", ["v1", "jobs", "probe"]) if lab_probes() => {
@@ -1378,7 +1443,7 @@ impl Dienst {
                 json!({
                     "konto": konto,
                     "name": r.get::<_, String>(0),
-                    "hoechste_stufe": r.get::<_, i16>(1),
+                    "lab":lab_probes(),"hoechste_stufe": r.get::<_, i16>(1),
                     "sitzung_id": id,
                     "freigabe_bis": freigabe_bis.map(|t| t.to_string()),
                 })
@@ -2265,7 +2330,7 @@ fn network_route(method: &str, path: &str) -> bool {
         (method, path.split('?').next().unwrap_or_default()),
         (
             "GET",
-            "/v1/gesund" | "/v1/ich" | "/v1/artikel" | "/v1/konten" | "/v1/jobs"
+            "/v1/gesund" | "/v1/ich" | "/v1/artikel" | "/v1/konten" | "/v1/templates" | "/v1/jobs"
         ) | (
             "POST",
             "/v1/anmeldung/start"
@@ -2275,6 +2340,11 @@ fn network_route(method: &str, path: &str) -> bool {
                 | "/v1/passkey/registrierung/abschluss"
                 | "/v1/artikel/entwurf"
                 | "/v1/jobs/retry"
+                | "/v1/templates/preview"
+                | "/v1/templates/release"
+                | "/v1/templates/authorize"
+                | "/v1/templates/confirm"
+                | "/v1/templates/printed"
                 | "/v1/jobs/sample-pdf"
                 | "/v1/jobs/mail-probe"
                 | "/v1/jobs/probe"

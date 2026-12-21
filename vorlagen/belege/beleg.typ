@@ -8,7 +8,7 @@
 // nach DIN 5008 Form B (Fensterkuvert DL/C5 links).
 
 #let d = json("/daten.json")
-#let farbe = rgb("#1f4e79")
+#let farbe = rgb(if d.layout == none { "#1f4e79" } else { d.layout.color })
 #let grau = rgb("#5a5a5a")
 #let linie = 0.5pt + rgb("#b0b0b0")
 
@@ -17,7 +17,7 @@
   author: d.verkaeufer.zeilen.at(0),
   date: datetime(year: d.jahr, month: d.monat, day: d.tag),
 )
-#set text(font: "Source Sans 3", size: if d.art == "auftragsbestaetigung" { 11pt } else { 10pt }, lang: "de", region: "AT")
+#set text(font: "Source Sans 3", size: if d.layout != none { d.layout.size * 1pt } else if d.art == "auftragsbestaetigung" { 11pt } else { 10pt }, lang: "de", region: "AT")
 #set par(justify: false, leading: 0.55em)
 
 // E-Rechnung einbetten (PDF/A-3b, AFRelationship /Alternative).
