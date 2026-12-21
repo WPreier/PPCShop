@@ -6,7 +6,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(__dirname+'/shoplab
  try{for(const width of [390,1366]){
  const p=await browser.newPage({viewport:{width,height:850}});
  p.setDefaultTimeout(4500);
- const errors=[];p.on('pageerror',e=>errors.push(String(e)));p.on('request',r=>{if(r.method()!=='GET')errors.push(r.method())});
+ const errors=[];p.on('pageerror',e=>errors.push(String(e)));p.on('request',r=>{if(r.method()!=='GET'&&!r.url().endsWith('/account/me'))errors.push(r.method())});
  // Keep fixture tests deterministic even when the real catalog grows.
  if(!url.startsWith('file:')){
    const live=await p.goto(new URL('/catalog.json',url).href);
@@ -43,6 +43,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(__dirname+'/shoplab
  await p.unroute('**/catalog.json');
  await p.route('https://store.example.test/**',r=>{
    const path=new URL(r.request().url()).pathname;
+   if(path==='/account/me')return r.fulfill({json:{person:null}});
    if(path==='/catalog.json')return r.fulfill({json:[{name:'<b>USB</b>',number:'A-123456',maker:'Lab',group:'USB',groups:['USB','Test'],features:{RAM_GB:'16'},description:'<i>spec</i>',variant:'Red',specs:'2 m',gross:1440,image:''}]});
    if(!['/','/lab.js','/portal.js'].includes(path))return r.abort();
    return r.fulfill({path:__dirname+'/shoplab/'+(path==='/'?'index.html':path.slice(1))});

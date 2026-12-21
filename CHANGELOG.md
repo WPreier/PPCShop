@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.28 – 2026-12-21
+
+Co-author OpenAI Codex. ShopLab 0.8.28 verbindet Kundenpreise, Adressauswahl, Kreditrahmen und externen Testbestand mit Testbestellungen auf Rechnung. Eine Bestätigung und die letzten 50 Bestellungen sind pro Kontakt abrufbar. Nur österreichische Adressen, keine Fakturierung, Mail, Zahlung oder Auslieferung.
+
 ## 0.8.27 – 2026-12-21
 
 Co-author OpenAI Codex. ShopLab benötigt SeDat 0.3.3 für die pfadabhängige PROXY-Einstellung. Das Portal nimmt gestreamte JSON-Anfragen an und hält die Grenze von 32 KiB auch ohne Content-Length ein.

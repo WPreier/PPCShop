@@ -2,6 +2,10 @@
 
 # Amendments
 
+## 0.8.28 – 2026-12-21
+
+Co-author OpenAI Codex. ShopLab 0.8.28 connects personal pricing, address selection, credit and external test stock to invoice test orders. A confirmation and the latest 50 orders are available per contact. Austrian addresses only, no invoicing, mail, payment or dispatch.
+
 ## 0.8.27 – 2026-12-21
 
 Co-author OpenAI Codex. ShopLab requires SeDat 0.3.3 for outbound PROXY overrides. Accept streamed JSON through the proxy and enforce a 32 KiB limit even without Content-Length.

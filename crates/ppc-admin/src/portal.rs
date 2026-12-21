@@ -101,6 +101,22 @@ impl Portal {
         self.pending
             .retain(|_, v| v.start.elapsed() < Duration::from_secs(120));
         match req.url() {
+            "/account" | "/quote" | "/place" => {
+                let token = header(req, "Cookie")?
+                    .split(';')
+                    .find_map(|s| s.trim().strip_prefix(COOKIE))?;
+                if token.len() != 43 || !body.is_object() {
+                    return None;
+                }
+                let op = req.url().strip_prefix('/')?;
+                let row = database()?
+                    .query_one(
+                        "SELECT portal.checkout($1,$2,$3,$4)",
+                        &[&digest(token), &origin, &op, &body],
+                    )
+                    .ok()?;
+                Some((row.get::<_, Option<Value>>(0)?, None))
+            }
             "/me" | "/logout" => {
                 let token = header(req, "Cookie")
                     .unwrap_or("")

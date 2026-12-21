@@ -282,6 +282,10 @@ const path=require('node:path');
    await p.click('#pSave');await p.getByText(/^Konflikt./).waitFor();
    await p.fill('#pnumber','');await p.fill('#pbatch','LOT-1');
    await p.click('#pSave');await p.getByText(/^A-000001 · Entwurf · v1/).waitFor();
+   if(process.env.SHOPLAB_PORTAL_TEST==='1'){
+     await p.fill('#pReason','Publish order fixture');await p.check('#external');await p.click('#pPublish');
+     await p.getByText(/^A-000001 · Freigegeben · v2/).waitFor();
+   }
    await p.click('#pBack');await p.click('#copyA-123456');await p.fill('#pReason','Supplier 2');
    await p.selectOption('#psupplier',s2);await p.click('#pSave');await p.getByText(/^A-000002 · Entwurf · v1/).waitFor();
  }
@@ -312,11 +316,11 @@ const path=require('node:path');
    assert([403,404].includes(res.status));
  }
  await p.click('#newDirect');
- for(const [id,value] of Object.entries({dName:'Testkunde',contacts0name:'Max Test',contacts0email:'max@example.invalid',addresses0street:'Testweg 4',addresses0zip:'0123',addresses0city:'Testort',dLimit:'1500,50',dEarly:'2',dDays:'15',dWhy:'Test'}))await p.fill('#'+id,value);
+ for(const [id,value] of Object.entries({dName:'Testkunde',contacts0name:'Max Test',contacts0email:'max@example.invalid',addresses0street:'Testweg 4',addresses0zip:'0123',addresses0city:'Testort',dLimit:'27,22',dEarly:'2',dDays:'15',dWhy:'Test'}))await p.fill('#'+id,value);
  await p.click('#dSave');await p.locator('#dFeedback').filter({hasText:'Skonto'}).waitFor();
  await p.fill('#dDays','7');await p.click('#addaddresses');
  await p.fill('#addresses1street','Testweg 6');await p.fill('#addresses1zip','1120');await p.fill('#addresses1city','Wien');
- await p.click('#addrates');await p.fill('#rates0sku','A-000001');await p.fill('#rates0net','12,34');
+ await p.click('#addrates');await p.fill('#rates0sku','A-000001');await p.fill('#rates0net','11,34');
  await p.click('#dSave');await p.waitForSelector('#dRelease');
  const id=(await p.locator('#studio h3').first().textContent()).split(' · ')[0];
  assert.match(id,/^k-\d+$/);
@@ -343,7 +347,7 @@ const path=require('node:path');
    await shop.route('**/*',async r=>{
      const req=r.request(),u=new URL(req.url());
      if(u.origin!==site)return r.abort();
-     if(u.pathname==='/catalog.json')return r.fulfill({json:[]});
+     if(u.pathname==='/catalog.json')return r.fulfill({json:[{number:'A-000001',name:'USB',group:'USB',gross:1440}]});
      if(['/', '/lab.js','/portal.js'].includes(u.pathname))return r.fulfill({path:path.join(__dirname,'../shoplab',u.pathname==='/'?'index.html':u.pathname.slice(1))});
      if(!u.pathname.startsWith('/account/'))return r.abort();
      if(proxyTest)return r.continue();
@@ -354,6 +358,7 @@ const path=require('node:path');
      await r.fulfill({status:res.status,json:await res.json(),headers:cookie?{'set-cookie':cookie}:{}});
    });
    if(proxyTest)shop.on('response',res=>{if(res.url().includes('/account/'))console.log(new URL(res.url()).pathname,res.status());});
+   shop.on('pageerror',e=>console.error(e.message));
    await shop.goto(site+'/#account');
    await shop.waitForTimeout(1800);
    const register=async code=>{
@@ -370,6 +375,42 @@ const path=require('node:path');
    const token=(await shop.context().cookies()).find(v=>v.name==='__Host-ppc-customer');
    assert(token?.secure&&token.httpOnly&&token.sameSite==='Strict');
    await shop.reload();await shop.getByText(/Max Test/).waitFor();
+   await shop.waitForSelector('article strong');
+   assert.equal(await shop.locator('article').count(),1);
+   assert.match(await shop.innerText('article strong'),/13,61/);
+   await shop.click('[data-add]');await shop.click('#cart');
+   await shop.selectOption('#shipping','1');
+   await shop.click('#review');await shop.waitForSelector('#placeOrder');
+   assert.match(await shop.innerText('#body'),/Testweg 6/);
+   const checkout=(op,body)=>shop.evaluate(async({op,body})=>{
+     const r=await fetch('/account/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+     return r.json();
+   },{op,body});
+   await shop.waitForTimeout(1500);
+   const base={customer:id,billing:0,shipping:1,items:[{sku:'A-000001',qty:1}]};
+   const qty=n=>({...base,items:[{sku:'A-000001',qty:n}]});
+   assert.equal((await checkout('quote',qty(4))).error,'stock');
+   assert.equal((await checkout('quote',qty(3))).error,'credit');
+   assert.equal((await checkout('quote',{...base,billing:1})).error,'address');
+   assert.equal((await checkout('quote',{...base,items:[...base.items,...base.items]})).error,'stock');
+   const {proof}=await checkout('quote',base);
+   assert.equal((await checkout('place',{...qty(2),proof,request:require('node:crypto').randomUUID()})).error,'changed');
+   const sent=shop.waitForRequest(r=>r.url().endsWith('/account/place'));
+   await shop.click('#placeOrder');await shop.waitForSelector('#body h3');
+   const payload=(await sent).postDataJSON();
+   const replay=await checkout('place',payload);
+   assert.equal(replay.receipt.gross,'1361');
+   assert((await shop.innerText('#body h3')).includes(replay.receipt.number));
+   assert(!/IBAN|Zahlungsziel/.test(await shop.innerText('#body')));
+   await shop.click('#close');
+   const pair=await Promise.all([1,2].map(()=>checkout('place',{...payload,request:require('node:crypto').randomUUID()})));
+   assert.equal(pair.filter(x=>x.error==='credit').length,1);
+   assert.equal(pair.filter(x=>x.receipt).length,1);
+   await shop.reload();await shop.getByText(/Max Test/).waitFor();
+   assert.equal(await shop.locator('#orderHistory details').count(),2);
+   assert.match(await shop.innerText('#credit'),/0,00/);
+   // Allow the proxy bucket to refill after the deliberate parallel requests.
+   await shop.waitForTimeout(5000);
    await shop.click('#accessOut');await shop.waitForSelector('#accessLogin');
    await register(fresh);await shop.waitForSelector('#accessNote:not(:empty)');
    await shop.selectOption('#language','en');
@@ -379,8 +420,9 @@ const path=require('node:path');
  assert.equal(await postDirect('lock',1),409);
  await p.goto(origin+'/?view=customers&lang=en');
  await p.click('#edit-'+id);await p.getByText(/Invoice approved · v2/).waitFor();
- assert.equal(await p.inputValue('#rates0net'),'12.34');
+ assert.equal(await p.inputValue('#rates0net'),'11.34');
  assert.equal(await p.inputValue('#addresses1city'),'Wien');
+ if(shop)assert.equal(await p.locator('#studio p').filter({hasText:/^LAB-/}).count(),2);
  await p.fill('#dWhy','Lock');await p.click('#dLock');await p.getByText(/Locked · v3/).waitFor();
  if(shop){
    await shop.reload();await shop.waitForSelector('#accessLogin:enabled');

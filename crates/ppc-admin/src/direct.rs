@@ -111,7 +111,11 @@ impl Dienst {
         if op == "list" {
             let list:Vec<_>=tx.query("SELECT DISTINCT ON(id) id,revision,state,data FROM katalog.lab_direct ORDER BY id,revision DESC",&[]).map_err(db)?.iter().map(|r|json!({"id":r.get::<_,String>(0),"revision":r.get::<_,i32>(1),"state":r.get::<_,String>(2),"data":r.get::<_,Value>(3)})).collect();
             let history:Vec<_>=tx.query("SELECT id,revision,state,actor,reason,created_at FROM katalog.lab_direct ORDER BY created_at DESC LIMIT 100",&[]).map_err(db)?.iter().map(|r|json!({"id":r.get::<_,String>(0),"revision":r.get::<_,i32>(1),"state":r.get::<_,String>(2),"actor":r.get::<_,String>(3),"reason":r.get::<_,String>(4),"date":r.get::<_,Timestamp>(5).to_string()})).collect();
-            return Ok((200, json!({"direct":true,"list":list,"history":history})));
+            let orders:Vec<_>=tx.query("SELECT customer,number,gross,created_at FROM portal.test_order ORDER BY number DESC LIMIT 100",&[]).map_err(db)?.iter().map(|r|json!({"customer":r.get::<_,String>(0),"number":format!("LAB-{}",r.get::<_,i64>(1)),"gross":r.get::<_,i64>(2).to_string(),"date":r.get::<_,Timestamp>(3).to_string()})).collect();
+            return Ok((
+                200,
+                json!({"direct":true,"list":list,"history":history,"orders":orders}),
+            ));
         }
         let edit: Edit = koerper(a.koerper)?;
         if !text(&edit.reason) {

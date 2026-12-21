@@ -544,6 +544,11 @@
      if(canPublish&&customer.state==='draft'&&p.limit!=='0')action(controls,'dRelease',t('Rechnung mit Passkey freigeben','Approve invoices with passkey'),()=>change('release'));
      if(customer.state!=='locked')action(controls,'dLock',t('Sperren','Lock'),()=>change('lock'));
      add(panel,'h3',t('Verlauf · letzte 100 Vorgänge im Shop','History · last 100 shop changes'));
+     const orders=(data.orders||[]).filter(o=>o.customer===customer.id);
+     if(orders.length){
+       add(panel,'h4',t('Testbestellungen · letzte 100 im Shop','Test orders · latest 100 in shop'));
+       for(const order of orders)add(panel,'p',order.number+' · '+priceLabel(order.gross)+' · '+order.date);
+     }
      for(const v of data.history.filter(v=>v.id===customer.id))add(panel,'p','v'+v.revision+' · '+directStates[v.state]+' · '+v.date+' · '+v.actor+' · '+v.reason);
    }
    panel.scrollIntoView();
