@@ -246,6 +246,9 @@
    if(item?.state==='active'){
      const link=add(panel,'a',t('Im Shop ansehen · Aktualisierung ca. 15 s','View in store · refresh about 15 s'));
      link.href='https://shoplab.ppc.at/?sku='+item.number;link.target='_blank';link.rel='noreferrer';
+     add(panel,'span',' · ');
+     const lan=add(panel,'a',t('Im Büronetz öffnen','Open on office LAN'));
+     lan.href='https://shoplab.ppc.at:18443/?sku='+item.number;lan.target='_blank';lan.rel='noreferrer';
    }
    const controls=add(panel,'div','');
    const dirty=()=>{controls.hidden=true;};

@@ -9,7 +9,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(__dirname+'/shoplab
  const errors=[];p.on('pageerror',e=>errors.push(String(e)));p.on('request',r=>{if(r.method()!=='GET')errors.push(r.method())});
  // Keep fixture tests deterministic even when the real catalog grows.
  if(!url.startsWith('file:')){
-   const live=await p.request.get(new URL('/catalog.json',url).href);
+   const live=await p.goto(new URL('/catalog.json',url).href);
    assert.equal(live.status(),200);
    for(const item of await live.json())assert.deepEqual(Object.keys(item).sort(),['description','gross','group','image','maker','name','number','specs','variant']);
  }

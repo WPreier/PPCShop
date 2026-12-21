@@ -55,6 +55,8 @@ Own Lister https://admin.shoplab.ppc.at:19443/ without public transmission. SeDa
 
 ## Product editing and publication · 0.8.20
 
+[Office LAN](https://shoplab.ppc.at:18443/) uses port 18443. Public HTTPS uses port 443.
+
 Co-author OpenAI Codex. Open the [product editor](https://admin.shoplab.ppc.at:19443/?view=manage&lang=en) on the permitted network. The [public demo](https://shoplab.ppc.at/) accepts no real orders or payments. Use publishable sample data only.
 
 1. At level 2 create a manufacturer, group and supplier under **Master data** using lowercase letters, digits and hyphens for IDs. New groups use cent rounding and 20% VAT. Existing groups can round to …9.90 or ….90. A net cost of EUR 10 with 20% markup, 10% minimum markup, cent rounding and no extras yields EUR 14.40 gross.

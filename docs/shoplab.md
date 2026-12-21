@@ -53,6 +53,8 @@ Eigener Listener https://admin.shoplab.ppc.at:19443/ ohne öffentliche Weiterlei
 
 ## Artikelpflege und Veröffentlichung · 0.8.20
 
+[Shop im Büronetz](https://shoplab.ppc.at:18443/) über Port 18443 öffnen. Öffentlich gilt HTTPS-Port 443.
+
 Co-author OpenAI Codex. [Artikelpflege](https://admin.shoplab.ppc.at:19443/?view=manage) im freigeschalteten Netz öffnen. [Öffentlicher Testshop](https://shoplab.ppc.at/). Keine Aufträge oder Zahlungen. Nur veröffentlichbare Testdaten verwenden.
 
 1. Ab Stufe 2 unter **Stammdaten** Hersteller, Warengruppe und Lieferant anlegen. IDs aus Kleinbuchstaben, Zahlen und Bindestrich wählen. Neue Gruppen rechnen auf Cent mit 20 % USt. Bestehende Gruppen können auf …9,90 oder …,90 runden. Beispiel mit 10 Euro EK netto, 20 % Aufschlag, 10 % Mindestaufschlag und Cent-Rundung ergibt 14,40 Euro brutto ohne Nebenkosten.
