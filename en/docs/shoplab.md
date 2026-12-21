@@ -43,7 +43,7 @@ Co-author: OpenAI Codex. From operation/shoplab only index.html and lab.js to ~/
 
 Browser sample with installed edge and playwright-core in node search path over `node betrieb/shoplab-test.cjs https://shoplab.ppc.at/`. For this URL, the test uses the public IP directly, with normal TLS verification. Test separately in LAN over port 18443. Both paths at the workstation with 390 and 1366 pixels width tested. No independent test from a foreign network.
 
-## Internal administration · 0.8.23
+## Internal administration · 0.8.24
 
 Own Lister https://admin.shoplab.ppc.at:19443/ without public transmission. SeDat checks the source address for interface and API separately. The list initially contains only the workplace. Check both entries in conf/admin-sedat.toml when changing the address. Own user units shoplab-internal-sedat and shoplab-internal-seda. No test scripts in Webroot. The browser calls /api/v1, SeDat removes /api. The Rust API only listens to loopback. RP-ID admin.shoplab.ppc.at and Origin including port 19443 must match.
 
@@ -53,9 +53,9 @@ Own Lister https://admin.shoplab.ppc.at:19443/ without public transmission. SeDa
 
 [AP-12 · M-Con discard test](ap12.md)
 
-## Product editing and publication · 0.8.23
+## Product editing and publication · 0.8.24
 
-Co-author OpenAI Codex. PPCShop 0.8.23 introduces a central register of supplier, manufacturer, group, product and customer reference numbers. One primary group determines pricing. Additional memberships and multiple parents enable alternate navigation without duplicating products. AP-14 will add customer records.
+Co-author OpenAI Codex. PPCShop 0.8.24 introduces a central register of supplier, manufacturer, group, product and customer reference numbers. One primary group determines pricing. Additional memberships and multiple parents enable alternate navigation without duplicating products. AP-14 uses customer references for test imports.
 
 [Office LAN](https://shoplab.ppc.at:18443/) uses port 18443. Public HTTPS uses port 443.
 
@@ -76,7 +76,7 @@ Open **Product editor → Number register**. Search by name, number or legacy ke
 
 Create two suppliers with identical names and compare their numbers. Create two top-level groups and a child with one primary and one additional parent. Select the child as the product's primary group, then optionally add other groups. Use Ctrl or Cmd to select multiple entries. Only the primary product group controls pricing. On release the shop filters by all assigned groups and their ancestors. The primary path is displayed once. Try assigning a descendant as a parent under **Edit hierarchy**. The update must fail. Withdraw active products in the affected subtree before changing parents, then review and release again.
 
-Co-author OpenAI Codex. ShopLab 0.8.23 uniquely identifies SKUs by manufacturer, supplier, manufacturer part number and optional batch. Groups inherit public attributes via the primary path and support rule-based memberships. Administrators may opt into a private-PC cookie with two hours of idle time and a twelve-hour hard limit.
+Co-author OpenAI Codex. ShopLab 0.8.24 uniquely identifies SKUs by manufacturer, supplier, manufacturer part number and optional batch. Groups inherit public attributes via the primary path and support rule-based memberships. Administrators may opt into a private-PC cookie with two hours of idle time and a twelve-hour hard limit.
 
 ### Sign-in, batches and dynamic groups
 
@@ -84,3 +84,14 @@ Co-author OpenAI Codex. ShopLab 0.8.23 uniquely identifies SKUs by manufacturer,
 - The editor and its CSV sample support the optional **batch** field. MPN and batch are trimmed and case-sensitive. Identical keys without a batch conflict even if archived. Change the supplier or batch and save as another SKU. The same GTIN is allowed for the same manufacturer and MPN. The legacy quick CSV draft without supplier must be completed in the editor before release. Batch inventory movements are pending.
 - Under **Edit hierarchy** enter inherited public attributes such as **RAM_GB=16**. Use one key per line. A nearer primary group overrides ancestors, and product values override group values. Secondary paths do not supply defaults. Save the draft again and review the resolved values before release. Keep private information out.
 - For a dynamic group, try **RAM_GB**, **At least**, **16** and a maximum gross price of **600.00** euros. The next export includes matching published products. The ceiling is inclusive and numeric comparisons accept nonnegative integers. Availability checks only the test quantity. The storefront combines one attribute at a time with group and text filters.
+
+### AP-14 · Customers and dry run
+
+Co-author OpenAI Codex. [Open customers](https://admin.shoplab.ppc.at:19443/?view=customers&lang=en). Use fictional data only. Customer emails must end in .invalid. Other fields are not anonymised. Imported records persist in the test database and its backups.
+
+1. At level 2 select **Load all four samples** or download each sample or header. Customers are required. Addresses, open items and contracts are optional and must reference customer numbers from the same package. Legacy numbers preserve leading zeros. Existing customer references matching the legacy number appear in preview and are reused on approval. The source does not define its own number range.
+2. Use UTF-8 and semicolons. Limit each file to 500 records and the serialized package to 48 KiB. Map each column exactly once if headers differ. The editor suggests mappings from the last 50 imported packages for a matching source. Select the source before choosing files.
+3. Select **Preview without saving**. Check number 000001, the block, 14-day term, delivery address, EUR 12.00 balance and contract snapshot. For a second customer compare each currency separately. Review conflicts in the source. Changed records are never merged automatically.
+4. At level 3 confirm reconciliation and approve the package with a passkey. The server writes the records in one transaction and compares the stored data to the preview before commit. Replaying a package shows its existing checksum. There are no accounting postings, invitations, mandates or credit approvals.
+
+Internal endpoints **GET /api/v1/customers**, **POST /api/v1/customers/preview** and **POST /api/v1/customers/apply** operate in lab mode. Migration 0019 protects imported packages against accidental rollback. O-40 and production acceptance remain pending.

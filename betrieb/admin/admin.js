@@ -64,9 +64,10 @@
      el('status').textContent=me.name+t(' · Stufe ',' · Level ')+me.hoechste_stufe;
      const view=new URLSearchParams(location.search).get('view');
      canPublish=me.hoechste_stufe>=3;
-     el('editFromList').hidden=el('manage').hidden=el('templates').hidden=el('delivery').hidden=!canRetry||!me.lab;
+     el('customers').hidden=el('editFromList').hidden=el('manage').hidden=el('templates').hidden=el('delivery').hidden=!canRetry||!me.lab;
      panel.hidden=true;
      if(me.lab&&canRetry&&['templates','delivery'].includes(view))await studio(view);
+     if(view==='customers'&&canRetry&&me.lab)await customerPage();
      if(view==='manage'&&canRetry&&me.lab)await catalogue();
      if(view==='catalog')await list();
      if(view==='people'){await people();}
@@ -426,6 +427,131 @@
    panel.scrollIntoView();
  }
  const productLabels={number:t('Artikelnummer · A-123456','SKU · A-123456'),name:'Name',maker:t('Hersteller','Manufacturer'),group:t('Hauptwarengruppe','Primary group'),mpn:t('Herstellerartikelnummer (MPN)','Manufacturer part number (MPN)'),batch:t('Chargennummer (optional)','Batch number (optional)'),gtin:'GTIN',description:t('Beschreibung','Description'),specs:t('Technische Daten','Specifications'),variant:t('Variante','Variant'),supplier:t('Lieferant','Supplier'),cost:t('EK netto · EUR','Net cost · EUR'),quantity:t('Externer Testbestand','External test units')};
+ el('customers').textContent=t('Kunden','Customers');
+ el('customers').onclick=()=>run(()=>customerPage());
+ async function customerPage(message=''){
+   rememberView('customers');
+   for(const name of ['jobs','users','products'])el(name).hidden=true;
+   panel.replaceChildren();panel.hidden=false;
+   const data=await api('customers');
+   const labels={customers:t('Kunden','Customers'),addresses:t('Adressen','Addresses'),balances:t('Offene Posten','Open items'),contracts:t('Verträge','Contracts')};
+   const names={customers:'kunden',addresses:'adressen',balances:'offene-posten',contracts:'vertraege'};
+   const sums=amounts=>Object.entries(amounts).map(([currency,value])=>currency+' '+(BigInt(value)/100n).toString()+t(',','.')+value.padStart(3,'0').slice(-2)).join(' · ')||'—';
+   const report=s=>Object.entries(s.counts).map(([k,n])=>labels[k]+' '+n).join(' · ')+' · '+sums(s.totals);
+   el('status').textContent=message||t('Kunden · Testbetrieb','Customers · Simulation');
+   add(panel,'h2',t('Bestandskunden','Existing customers')+' · '+data.list.length);
+   add(panel,'p',t('Nur erfundene Daten mit E-Mail-Endung .invalid. Kein Onlinezugang, keine Buchung, kein Versand.','Use fictional data with .invalid emails only. No account access, postings or delivery.'));
+   function show(parent,record,id){
+     const x=record.customers;
+     const card=add(parent,'details','');
+     add(card,'summary',[id,x.kundennummer,x.firma||x.ansprechperson,sums(record.totals)].filter(Boolean).join(' · '));
+     add(card,'p',x.gesperrt==='ja'?t('Gesperrt','Blocked'):t('Keine Quellsperre · Onlinezugang aus','No source block · Online access off'));
+     add(card,'p',x.zahlungsziel_tage+t(' Tage Zahlungsziel',' days to pay'));
+     for(const [key,title] of Object.entries(labels)){
+       const rows=key==='customers'?[x]:record[key];
+       if(!rows.length)continue;
+       add(card,'strong',title);
+       for(const row of rows)add(card,'pre',Object.entries(row).map(([k,v])=>k+'  '+v).join('\n'));
+     }
+   }
+   const search=field(panel,'cSearch',t('Nummer, Name oder E-Mail suchen','Search number, name or email'));
+   const list=add(panel,'div','');
+   search.oninput=()=>{
+     list.replaceChildren();
+     for(const {id,snapshot} of data.list)if([id,...Object.values(snapshot.customers)].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))show(list,snapshot,id);
+   };search.oninput();
+   if(data.history.length){
+     const h=add(panel,'details','');add(h,'summary',t('Übernahmen · letzte 50','Imports · latest 50'));
+     for(const x of data.history)add(h,'p',x.source+' · '+report(x.summary)+' · SHA-256 '+x.digest);
+   }
+   const area=add(panel,'article','');
+   add(area,'h2',t('CSV-Probelauf · v1','CSV dry run · v1'));
+   add(area,'p',t('Kunden sind erforderlich. Weitere Dateien müssen sich auf dieselben Kundennummern beziehen. UTF-8 · Semikolon · bis 48 KiB je Paket.','Customers are required. Additional files must use matching customer numbers. UTF-8 · semicolon · up to 48 KiB per package.'));
+   const source=field(area,'cSource',t('Quelle · a–z, 0–9, -','Source · a–z, 0–9, -'));source.value='shoplab';
+   const slots={},preview=document.createElement('div');preview.id='cReview';
+   const reset=()=>preview.replaceChildren();
+   const warn=msg=>{reset();el('status').textContent=msg;add(preview,'p',msg).setAttribute('role','alert');};
+   area.oninput=e=>{if(!preview.contains(e.target))reset();};
+   for(const [key,title] of Object.entries(labels)){
+     const section=add(area,'section','');
+     add(section,'h3',title+(key==='customers'?' *':''));
+     const sample=data.profiles[key].replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+     const header=sample.split('\n')[0],keys=header.split(';');
+     for(const [suffix,caption,content] of [['',t('Muster','Sample'),sample],['-header',t('Nur Kopfzeile','Header only'),header+'\n']]){
+       const link=add(section,'a',caption);link.href='data:text/csv;charset=utf-8,'+encodeURIComponent(content);
+       link.download=names[key]+'-v1'+suffix+'.csv';add(section,'span','  ');
+     }
+     const file=field(section,'cFile'+key,'CSV');file.type='file';file.accept='.csv';
+     const mapping=add(section,'details','');
+     const prepare=csv=>{
+       mapping.replaceChildren();delete slots[key];reset();
+       if(!csv)return;
+       const [columns,...rows]=readRows(csv);
+       if(columns.length!==keys.length||columns.some(x=>!x))throw {status:400};
+       add(mapping,'summary',t('Spalten zuordnen','Map columns')+' · '+rows.length);
+       const gridBox=grid(mapping);
+       const saved=data.history.find(x=>x.source===source.value&&x.mapping[key])?.mapping[key];
+       const choices=keys.map((label,i)=>{
+         const item=field(gridBox,'cMap'+key+i,label,{'':'—',...columns});
+         const index=columns.indexOf(columns.includes(label)?label:saved?.[i]);
+         item.value=index<0?'':String(index);if(index<0)mapping.open=true;
+         return item;
+       });
+       slots[key]=()=>{
+         const fields=choices.map(x=>columns[x.value]);
+         if(fields.includes(undefined)||new Set(fields).size!==fields.length){mapping.open=true;throw {status:400};}
+         return {csv,fields};
+       };
+     };
+     section.prepareSample=()=>{file.value='';prepare(sample.trimEnd()+'\n');};
+     file.onchange=()=>run(async()=>{
+       prepare('');
+       const f=file.files[0];if(!f)return;
+       try{
+         if(f.size>49152)throw Error();
+         const csv=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
+         prepare(csv.replace(/\r\n?/g,'\n').replace(/\n+$/,'')+'\n');
+         el('status').textContent=title+' · OK';
+       }catch{warn(title+t(' · Dateigröße, UTF-8 und Spalten prüfen.',' · Check file size, UTF-8 and columns.'));}
+     });
+   }
+   action(area,'cSample',t('Alle vier Muster laden','Load all four samples'),async()=>{
+     for(const section of area.querySelectorAll('section'))section.prepareSample();
+     el('status').textContent=t('Muster geladen','Samples loaded');
+   });
+   action(area,'cPreview',t('Probelauf ohne Speichern','Preview without saving'),async()=>{
+     reset();
+     if(!slots.customers)return warn(t('Bitte Kunden-CSV auswählen.','Select the customer CSV.'));
+     const body={source:source.value.trim(),version:1,files:{}};
+     try{for(const [key,get] of Object.entries(slots))body.files[key]=get();}
+     catch{return warn(t('Alle Spalten genau einmal zuordnen.','Map every column exactly once.'));}
+     if(new TextEncoder().encode(JSON.stringify(body)).length>49152)return warn(t('Paket zu groß.','Package too large.'));
+     const snapshot=JSON.stringify(body);
+     const result=await api('customers/preview',body);
+     if(!area.isConnected)return;
+     if(result.error){
+       const {profile,row,field}=result.error;
+       return warn([labels[profile],row?t('Zeile ','Row ')+row:'',field==='duplicate'?t('Mögliche Dublette. Kundennummer, E-Mail, UID und Anschrift prüfen.','Possible duplicate. Check number, email, VAT ID and address.'):field].filter(Boolean).join(' · '));
+     }
+     el('status').textContent=result.repeated?t('Bereits übernommen','Already imported'):t('Probelauf · keine Änderung','Preview · no changes');
+     add(preview,'h3',el('status').textContent);
+     add(preview,'p',report(result.summary));add(preview,'p','SHA-256 '+result.digest);
+     if(result.repeated)return;
+     for(const row of Object.values(result.rows))show(preview,row,row.reference||t('Neu','New'));
+     if(canPublish){
+       const confirm=field(preview,'cMatch',t('Quelle, Zuordnungen, Anzahl und Salden geprüft','Source, mappings, counts and balances verified'));confirm.type='checkbox';
+       action(preview,'cApply',t('Mit Passkey in den Testbestand übernehmen','Import test records with passkey'),async()=>{
+         if(!confirm.checked){confirm.focus();el('status').textContent=t('Abgleich bestätigen.','Confirm reconciliation.');return;}
+         const current={source:source.value.trim(),version:1,files:Object.fromEntries(Object.entries(slots).map(([k,get])=>[k,get()]))};
+         if(JSON.stringify(current)!==snapshot)return warn(t('Probelauf wiederholen.','Repeat preview.'));
+         const applied=await approve({...body,proof:result.proof},'customers/apply');
+         if(!applied.verified&&!applied.repeated)return warn(t('Erneut prüfen.','Review again.'));
+         await customerPage((applied.repeated?t('Bereits übernommen','Already imported'):t('Testbestand abgeglichen','Test import reconciled'))+' · '+report(applied.summary));
+       });
+     }
+   });
+   area.append(preview);
+ }
  function readRows(text){
    const rows=[],row=[];let value='',quoted=false,closed=false;
    for(let i=0;i<text.length;i++){

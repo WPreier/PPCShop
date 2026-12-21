@@ -7,6 +7,8 @@
 
 #[path = "catalog.rs"]
 mod catalog;
+#[path = "customers.rs"]
+mod customers;
 #[path = "templates.rs"]
 mod templates;
 use std::collections::HashMap;
@@ -509,6 +511,12 @@ impl Dienst {
                 }
                 Ok((201, info))
             }
+            ("GET", ["v1", "customers"]) if lab_probes() => {
+                self.customers(tx, &wer, a, jetzt, "list")
+            }
+            ("POST", ["v1", "customers", op @ ("preview" | "apply")]) if lab_probes() => {
+                self.customers(tx, &wer, a, jetzt, op)
+            }
             ("GET", ["v1", "catalog"]) if lab_probes() => self.catalog_list(tx, &wer, a, jetzt),
             (
                 "POST",
@@ -523,6 +531,7 @@ impl Dienst {
                 let request: Value = koerper(a.koerper)?;
                 if request["art"] != "aktion"
                     || !(request["pfad"] == "/v1/templates/release"
+                        || request["pfad"] == "/v1/customers/apply"
                         || request["pfad"] == "/v1/catalog/publish")
                 {
                     return Err(f(403, "Only template approval"));
@@ -2363,6 +2372,7 @@ fn network_route(method: &str, path: &str) -> bool {
                 | "/v1/ich"
                 | "/v1/artikel"
                 | "/v1/konten"
+                | "/v1/customers"
                 | "/v1/catalog"
                 | "/v1/templates"
                 | "/v1/jobs"
@@ -2375,6 +2385,8 @@ fn network_route(method: &str, path: &str) -> bool {
                 | "/v1/passkey/registrierung/abschluss"
                 | "/v1/artikel/entwurf"
                 | "/v1/jobs/retry"
+                | "/v1/customers/preview"
+                | "/v1/customers/apply"
                 | "/v1/catalog/master"
                 | "/v1/catalog/save"
                 | "/v1/catalog/history"

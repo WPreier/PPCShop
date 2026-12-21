@@ -11,7 +11,7 @@ root = Path.home() / "shoplab"
 public = root / "www/catalog.json"
 stamp = root / "run/catalog.loaded"
 content = subprocess.check_output(
-    [root / "bin/core-0823", "export-showcase"], timeout=10)
+    [root / "bin/core-0824", "export-showcase"], timeout=10)
 allowed = {"number", "name", "maker", "group", "groups", "features", "description", "specs",
            "variant", "gross", "image"}
 items = json.loads(content)
