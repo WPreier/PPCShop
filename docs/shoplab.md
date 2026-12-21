@@ -41,7 +41,7 @@ Co-Autor: OpenAI Codex. Aus betrieb/shoplab ausschließlich index.html und lab.j
 
 Browserprobe mit installiertem Edge und playwright-core im Node-Suchpfad über `node betrieb/shoplab-test.cjs https://shoplab.ppc.at/`. Für diese URL verwendet der Test die öffentliche IP direkt, mit normaler TLS-Prüfung. Getrennt im LAN über Port 18443 testen. Beide Wege am Arbeitsplatz mit 390 und 1366 Pixel Breite geprüft. Kein unabhängiger Test aus einem Fremdnetz.
 
-## Interne Administration · 0.8.20
+## Interne Administration · 0.8.21
 
 Eigener Listener https://admin.shoplab.ppc.at:19443/ ohne öffentliche Weiterleitung. SeDat prüft die Quelladresse für Oberfläche und API getrennt. Die Liste enthält zunächst nur den Arbeitsplatz. Bei Adressänderung beide Einträge in conf/admin-sedat.toml prüfen. Eigene Benutzer-Units shoplab-internal-sedat und shoplab-internal-seda. Keine Testskripte im Webroot. Der Browser ruft /api/v1 auf, SeDat entfernt /api. Die Rust-API hört weiter nur auf Loopback. RP-ID admin.shoplab.ppc.at und Origin einschließlich Port 19443 müssen übereinstimmen.
 
@@ -51,7 +51,9 @@ Eigener Listener https://admin.shoplab.ppc.at:19443/ ohne öffentliche Weiterlei
 
 [AP-12 · Mailtest ohne Zustellung](ap12.md)
 
-## Artikelpflege und Veröffentlichung · 0.8.20
+## Artikelpflege und Veröffentlichung · 0.8.21
+
+Co-author OpenAI Codex. Artikel lädt die Liste direkt und zeigt einen leeren Bestand ausdrücklich an. In der Artikelpflege erzeugt der Name automatisch eine editierbare ID. Asus wird zu `asus`, Mini-PC zu `mini-pc` und haym.infotec zu `haym-infotec`. Der Anzeigename bleibt unverändert. Herstellerland als zweistelligen Ländercode angeben. Die Begründung ist vorbelegt. Nach dem Speichern Bestätigung und Zähler prüfen. Bei gleicher ID erscheint eine Meldung am Formular. Fehlende Stammdaten werden zuerst angeboten. Ein Stammdatensatz allein erzeugt noch keinen Artikel.
 
 [Shop im Büronetz](https://shoplab.ppc.at:18443/) über Port 18443 öffnen. Öffentlich gilt HTTPS-Port 443.
 

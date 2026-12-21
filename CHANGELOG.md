@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.8.21 – 2026-12-21
+
+Co-author OpenAI Codex. Artikel lädt die Liste direkt und zeigt einen leeren Bestand ausdrücklich an. In der Artikelpflege erzeugt der Name automatisch eine editierbare ID. Asus wird zu `asus`, Mini-PC zu `mini-pc` und haym.infotec zu `haym-infotec`. Der Anzeigename bleibt unverändert. Herstellerland als zweistelligen Ländercode angeben. Die Begründung ist vorbelegt. Nach dem Speichern Bestätigung und Zähler prüfen. Bei gleicher ID erscheint eine Meldung am Formular. Fehlende Stammdaten werden zuerst angeboten. Ein Stammdatensatz allein erzeugt noch keinen Artikel.
+
 ## 0.8.20 – 2026-12-21
 
 Co-author OpenAI Codex. ShopLab 0.8.20 ergänzt die Artikelpflege mit Stammdaten, CSV-Zuordnung, Preisberechnung, Versionsverlauf und Passkey-Freigabe. Nur freigegebene Artikel erscheinen im Testshop. AP-14 folgt mit Bestandskunden und Rechnungskauf. O-24 bleibt offen.

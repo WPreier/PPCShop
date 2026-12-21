@@ -63,10 +63,11 @@
      el('status').textContent=me.name+t(' · Stufe ',' · Level ')+me.hoechste_stufe;
      const view=new URLSearchParams(location.search).get('view');
      canPublish=me.hoechste_stufe>=3;
-     el('manage').hidden=el('templates').hidden=el('delivery').hidden=!canRetry||!me.lab;
+     el('editFromList').hidden=el('manage').hidden=el('templates').hidden=el('delivery').hidden=!canRetry||!me.lab;
      panel.hidden=true;
      if(me.lab&&canRetry&&['templates','delivery'].includes(view))await studio(view);
      if(view==='manage'&&canRetry&&me.lab)await catalogue();
+     if(view==='catalog')await list();
      if(view==='people'){await people();}
      if(view==='queue'){monitorUntil=Date.now()+120000;el('products').hidden=true;el('jobs').hidden=false;await jobs();}
  }
@@ -138,7 +139,8 @@
    button.id=id;button.onclick=()=>run(fn);return button;
  }
  el('manage').textContent=t('Artikelpflege','Product editor');
- el('manage').onclick=()=>run(()=>catalogue());
+ el('editFromList').textContent=t('Artikel und Stammdaten bearbeiten','Edit products and master data');
+ el('editFromList').onclick=el('manage').onclick=()=>run(()=>catalogue());
  const priceLabel=cents=>(cents/100).toLocaleString(en?'en-IE':'de-AT',{style:'currency',currency:'EUR'});
  const productStates={active:t('Freigegeben','Released'),draft:t('Entwurf','Draft'),locked:t('Gesperrt','Locked'),archived:t('Archiviert','Archived')};
  function decimal(value,digits){
@@ -156,24 +158,68 @@
    const item=data.items.find(x=>x.number===selected);
    if(selected)return editProduct(data,item,copy);
    add(panel,'h2',t('Sortiment','Assortment')+' · '+data.items.length);
-   const master=add(panel,'details','');
-   add(master,'summary',t('Stammdaten anlegen und prüfen','Create and review master data'));
    const names={maker:t('Hersteller','Manufacturer'),group:t('Warengruppe','Product group'),supplier:t('Lieferant','Supplier')};
-   const kind=field(master,'mKind',t('Typ','Type'),names);
-   const box=grid(master);
-   const id=field(box,'mId','ID · a–z, 0–9, -'),name=field(box,'mName','Name');
-   const country=field(box,'mCountry',t('Land','Country')); country.value='AT';
+   const missing=Object.keys(names).filter(k=>!data[k+'s'].length);
+   const summary=Object.entries(names).map(([k,label])=>label+' · '+data[k+'s'].length).join('   |   ');
+   add(panel,'p',summary).id='masterCounts';
+   const master=add(panel,'details','');
+   master.open=!!missing.length;
+   add(master,'summary',t('Stammdaten anlegen und prüfen','Create and review master data'));
+   const form=add(master,'form','');
+   const kind=field(form,'mKind',t('Typ','Type'),names);
+   if(missing.length)kind.value=missing[0];
+   const box=grid(form);
+   const name=field(box,'mName','Name'),id=field(box,'mId',t('ID · automatisch','ID · automatic'));
+   id.maxLength=40;
+   const slug=value=>value.trim().toLowerCase().replaceAll('ß','ss').normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]+/g,'-').slice(0,40).replace(/^-|-$/g,'');
+   let manual=false;
+   id.oninput=()=>{manual=!!id.value.trim();};
+   name.oninput=()=>{if(!manual)id.value=slug(name.value);};
+   const country=field(box,'mCountry',t('Herstellerland · 2 Buchstaben','Manufacturer country · 2 letters'));
+   country.placeholder=t('z. B. AT, DE, TW','e.g. AT, DE, TW');country.maxLength=2;
    const markup=field(box,'mMarkup',t('Aufschlag %','Markup %'));markup.value='20';
    const minimum=field(box,'mMin',t('Mindestaufschlag %','Minimum markup %'));minimum.value='10';
    const reason=field(box,'mWhy',t('Begründung','Reason'));
+   reason.value=t('Stammdaten anlegen','Create master data');
+   const feedback=add(form,'p','');feedback.id='mFeedback';feedback.setAttribute('role','status');
    kind.onchange=()=>{
      country.parentNode.hidden=kind.value!=='maker';
      markup.parentNode.hidden=minimum.parentNode.hidden=kind.value!=='group';
+     feedback.textContent='';
    };kind.onchange();
-   action(master,'mSave',t('Anlegen','Create'),async()=>{
-     await api('catalog/master',{kind:kind.value,id:id.value.trim(),name:name.value.trim(),country:country.value.toUpperCase(),markup:decimal(markup.value,2),minimum:decimal(minimum.value,2),reason:reason.value.trim()});
-     await catalogue();panel.querySelector('details').open=true;
-   });
+   const submit=add(form,'button',t('Anlegen','Create'));submit.id='mSave';
+   form.onsubmit=e=>{
+     e.preventDefault();
+     run(async()=>{
+       const type=kind.value,key=slug(id.value||name.value),title=name.value.trim(),land=country.value.trim().toUpperCase();
+       const report=(msg,input)=>{
+         feedback.textContent=el('status').textContent=msg;
+         input.focus();feedback.scrollIntoView({block:'nearest'});
+       };
+       if(!title)return report(t('Bitte einen Namen eingeben.','Enter a name.'),name);
+       if(!key)return report(t('ID mit a–z oder 0–9 eingeben.','Enter an ID using a–z or 0–9.'),id);
+       id.value=key;
+       if(data[type+'s'].some(m=>m.id===key))return report(t('ID bereits vorhanden · ','ID already exists · ')+key,id);
+       if(type==='maker'&&!/^[A-Z]{2}$/.test(land))return report(t('Bitte das Herstellerland mit zwei Buchstaben angeben.','Enter a two-letter manufacturer country code.'),country);
+       if(!reason.value.trim())return report(t('Bitte eine Begründung eingeben.','Enter a reason.'),reason);
+       const payload={kind:type,id:key,name:title,country:land,markup:0,minimum:0,reason:reason.value.trim()};
+       if(type==='group')for(const [field,input] of [['markup',markup],['minimum',minimum]]){
+         try{payload[field]=decimal(input.value,2);if(payload[field]>100000)throw Error();}
+         catch{return report(t('0 bis 1000 %, maximal zwei Nachkommastellen.','0 to 1000%, up to two decimals.'),input);}
+       }
+       feedback.textContent=t('Speichern …','Saving …');
+       try{await api('catalog/master',payload);}
+       catch(err){
+         if(err.status===401)throw err;
+         return report(t('Nicht bestätigt. Liste neu laden und ID prüfen. HTTP ','Unconfirmed. Reload the list and check the ID. HTTP ')+(err.status||'–'),id);
+       }
+       const saved=t('Gespeichert · ','Saved · ')+names[type]+' · '+title+' ('+key+')';
+       await catalogue();
+       panel.querySelector('details').open=true;
+       el('status').textContent=el('mFeedback').textContent=saved;
+       el('masterCounts').scrollIntoView({block:'nearest'});
+     });
+   };
    for(const [key,title] of Object.entries(names)){
      add(master,'h3',title+(key==='group'?t(' · Aufschlag / Minimum (%) / Rundung · neu Cent',' · Markup / minimum (%) / rounding · new groups use cents'):''));
      for(const m of data[key+'s'])add(master,'p',[m.id,m.name,key==='group'?m.info.split('/').map((x,i)=>i<2?x/100:x).join(' / '):m.info].filter(Boolean).join(' · '));
@@ -194,6 +240,7 @@
        action(nav,'open'+x.number,t('Öffnen','Open'),()=>catalogue(x.number));
        action(nav,'copy'+x.number,t('Kopieren','Duplicate'),()=>catalogue(x.number,true));
      }
+     if(!list.children.length)add(list,'p',t('Keine passenden Artikel.','No matching products.'));
    };search.oninput();
  }
  async function editProduct(data,item,copy=false,seed={}){
@@ -644,7 +691,10 @@
  el('refreshJobs').onclick=()=>{monitorUntil=Date.now()+120000;run(jobs);};
  el('jobState').onchange=()=>run(jobs);
  function clearUsers(){el('accounts').replaceChildren();}
- el('catalog').onclick=()=>{rememberView('catalog');el('jobs').hidden=true;el('users').hidden=true;el('products').hidden=false;el('status').textContent=t('Artikel','Products');};
+ el('catalog').onclick=()=>run(async()=>{
+   rememberView('catalog');el('jobs').hidden=true;el('users').hidden=true;el('products').hidden=false;
+   await list();
+ });
  el('people').onclick=()=>run(people);
  async function people(){rememberView('people');el('jobs').hidden=true;
    el('products').hidden=true;el('users').hidden=false;
@@ -677,6 +727,7 @@
    const data=await api('artikel');
    const items=el('items');
    items.replaceChildren();
+   if(!data.artikel.length)add(items,'p',t('Noch keine Artikel. Hersteller, Warengruppen und Lieferanten findest Du in der Artikelpflege.','No products yet. Find manufacturers, groups and suppliers in the product editor.'));
    for(const a of data.artikel){
      const row=document.createElement('p');
      const price=a.brutto_cent===null?t('Preis offen','Price pending'):(Number(a.brutto_cent)/100).toLocaleString(en?'en-GB':'de-AT',{style:'currency',currency:'EUR'});
