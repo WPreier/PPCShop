@@ -1,0 +1,544 @@
+# Deutsch<TAB>Englisch. {} = eingesetzter Wert, in gleicher Reihenfolge; {n} waehlt den n-ten Wert (ab 0).
+Bytes nach dem Wert	Bytes after the value
+zu kurz	too short
+Länge	length
+unbestimmte Länge oder reserviert	indefinite length or reserved
+nicht kürzeste Form	not the shortest form
+zu tief verschachtelt	nested too deeply
+kein UTF-8	not UTF-8
+zu viele Einträge	too many entries
+doppelter Schlüssel	duplicate key
+Gleitkomma oder einfacher Wert nicht erlaubt	floating point or simple value not allowed
+Tags nicht erlaubt	tags not allowed
+{}: Geheimnis nicht hex	{}: secret is not hex
+{}: Geheimnis zu kurz	{}: secret too short
+Anmeldung abgelehnt	Sign-in rejected
+Körper: {}	Body: {}
+{}: kein base64url	{}: not base64url
+Zufallsquelle des Betriebssystems nicht verfügbar	Operating system random source unavailable
+nur aus dem Büronetz (O-30)	office network only (O-30)
+Anfrage zu groß	Request too large
+interner Fehler	internal error
+keine Sitzung	no session
+Datenzeile fehlt	Data row missing
+Genau eine gültige Artikelzeile in Stück erwartet	Exactly one valid product row in pieces expected
+Hersteller oder Gruppe unbekannt	Unknown manufacturer or group
+Steuersatz passt nicht zur Gruppe	Tax rate does not match the group
+Artikel ungültig	Invalid product
+Artikel bereits vorhanden	Product already exists
+Musterzeile ersetzen	Replace the sample row
+Entwurf konnte nicht angelegt werden	Draft could not be created
+Anmeldung fehlt	Sign-in missing
+Sitzung unbekannt	Unknown session
+Sitzung beendet	Session ended
+Sitzung beendet ({})	Session ended ({})
+Stufe ungültig	Invalid level
+Anmeldung ungültig	Invalid sign-in
+Zeit ungültig	Invalid time
+Zeit außerhalb des Fensters	Time outside the window
+Nonce ungültig	Invalid nonce
+Nonce schon verwendet	Nonce already used
+Maschinenzugang nur Stufe 1 (lesen)	Machine access is level 1 only (read)
+Konto darf höchstens Stufe {}	Account is limited to level {}
+Bestätigung ungültig	Invalid confirmation
+Bestätigung ungültig, abgelaufen oder für eine andere Anfrage	Confirmation invalid, expired or issued for another request
+Stufe 3: Passkey-Bestätigung oder Freigabesitzung nötig	Level 3: passkey confirmation or approval session required
+Stufe 4: zuerst Freigabesitzung öffnen	Level 4: open an approval session first
+Konto ungültig	Invalid account
+challenge_id ungültig	Invalid challenge_id
+Challenge unbekannt, verbraucht oder abgelaufen	Challenge unknown, used or expired
+Challenge unbekannt	Unknown challenge
+Passkey unbekannt	Unknown passkey
+Passkey gehört zu einem anderen Konto	Passkey belongs to another account
+Passkey widerrufen	Passkey revoked
+Konto gesperrt	Account locked
+Einrichtungscode unbekannt, verbraucht oder abgelaufen	Enrollment code unknown, used or expired
+Bezeichnung 1 bis 100 Zeichen	Label must have 1 to 100 characters
+Einrichtungscode schon verbraucht	Enrollment code already used
+Hardware-Schlüssel verlangt, Passkey ist synchronisierbar	Hardware key required, but the passkey can be synchronised
+nur mit Sitzung	session required
+Konto hat keine Stufe 3	Account does not have level 3
+pfad fehlt	pfad (path) is missing
+art: freigabesitzung oder aktion	art (type): freigabesitzung or aktion
+Grund 1 bis 2000 Zeichen	Reason must have 1 to 2000 characters
+Konto unbekannt	Unknown account
+Konto unbekannt oder schon gesperrt	Account unknown or already locked
+Passkey unbekannt oder schon widerrufen	Passkey unknown or already revoked
+Aktion {} ist kein Vorgang der Stufe 4	Action {} is not a level 4 operation
+Vorgang ist {}	Operation is {}
+Vorgang abgelaufen	Operation expired
+Nur bestätigen, wenn Aktion und Inhalt genau so gewollt sind. Ausführung frühestens 24 h nach der Bestätigung.	Confirm only if action and content are exactly as intended. Execution no earlier than 24 h after confirmation.
+Challenge gehört zu einem anderen Vorgang	Challenge belongs to another operation
+Stufe 4 nur mit Hardware-Schlüssel eines Kontos der Stufe 4	Level 4 requires the hardware key of a level 4 account
+Vorgang unbekannt	Unknown operation
+Vorgang ist {}, nicht bestätigt	Operation is {}, not confirmed
+Wartezeit läuft bis {}	Waiting period ends at {}
+unbekannte Aktion	unknown action
+unbekannt	unknown
+Vorgang unbekannt oder nicht mehr offen	Operation unknown or no longer open
+Absender unbekannt	Unknown sender
+inhalt.konto fehlt	inhalt.konto (account) is missing
+inhalt.konto ungültig	inhalt.konto (account) is invalid
+Konto gibt es schon	Account already exists
+inhalt.name 1 bis 200 Zeichen	inhalt.name must have 1 to 200 characters
+inhalt.hoechste_stufe 1 bis 4	inhalt.hoechste_stufe (highest level) must be 1 to 4
+Konto unbekannt oder gesperrt	Account unknown or locked
+inhalt.hardware true oder false	inhalt.hardware must be true or false
+Konto unbekannt oder nicht gesperrt	Account unknown or not locked
+Konto: 2 bis 40 Zeichen a-z, 0-9, . _ -, Beginn mit Buchstabe	Account: 2 to 40 characters a-z, 0-9, . _ -, starting with a letter
+Es gibt schon Admin-Zugänge mit Passkey: neue Zugänge nur als Vorgang der Stufe 4	Admin accounts with passkeys already exist: create new ones as a level 4 operation
+Erstzugang über die Server-Konsole	First access through the server console
+PPC_DATABASE_URL fehlt	PPC_DATABASE_URL is missing
+ppc-admin {} auf {}	ppc-admin {} on {}
+{}: /Präfix fehlt	{}: /prefix is missing
+{}: keine IP-Adresse	{}: not an IP address
+{}: Präfix ungültig	{}: invalid prefix
+{}: Präfix größer als {}	{}: prefix larger than {}
+{}: Host-Bits gesetzt	{}: host bits are set
+authenticatorData zu kurz	authenticatorData too short
+rpIdHash passt nicht	rpIdHash does not match
+Anwesenheit (UP) fehlt	User presence (UP) missing
+Benutzerprüfung (UV) fehlt	User verification (UV) missing
+BS ohne BE	BS without BE
+attestedCredentialData zu kurz	attestedCredentialData too short
+credentialId ungültig	Invalid credentialId
+Bytes nach authenticatorData	Bytes after authenticatorData
+type {} statt {}	type {} instead of {}
+challenge nicht base64url	challenge is not base64url
+challenge passt nicht	challenge does not match
+origin {} nicht zugelassen	origin {} not allowed
+EC2-Schlüssel unvollständig oder nicht P-256	EC2 key incomplete or not P-256
+EC2-Koordinaten nicht 32 Bytes	EC2 coordinates are not 32 bytes
+OKP-Schlüssel unvollständig oder nicht Ed25519	OKP key incomplete or not Ed25519
+Ed25519-Schlüssel nicht 32 Bytes	Ed25519 key is not 32 bytes
+RSA-Schlüssel unvollständig	RSA key incomplete
+RSA-Schlüssel: 2048 bis 4096 Bit	RSA key: 2048 to 4096 bits
+Verfahren nicht zugelassen (nur ES256, EdDSA, RS256)	Algorithm not allowed (ES256, EdDSA, RS256 only)
+fmt fehlt	fmt is missing
+fmt ungültig	Invalid fmt
+attStmt fehlt	attStmt is missing
+authData fehlt	authData is missing
+kein Schlüssel in authData (AT fehlt)	no key in authData (AT missing)
+AT bei der Anmeldung	AT present during sign-in
+Signatur ungültig	Invalid signature
+Zähler nicht gestiegen (geklonter Schlüssel?)	Counter did not increase (cloned key?)
+Typ	Type
+Kurzname	Short name
+Auslöser	Trigger
+Mögliche Entscheidungen	Possible decisions
+Frist und Automatik	Deadline and automation
+Admin-Stufe	Admin level
+Bestellung wartet auf PPC-Freigabe	Order awaiting PPC approval
+2 Werktage, dringend nach 1; danach erlischt die Bestellung (O-91)	2 working days, urgent after 1; then the order lapses (O-91)
+Firmenfreigabe überfällig (nur Hinweis)	Company approval overdue (notice only)
+A-07, 10 Tage ohne Entscheidung beim Kunden	A-07, 10 days without a decision by the customer
+Bestellung erlischt nach 14 Tagen	Order lapses after 14 days
+Offene Bestellung ohne Fortschritt	Open order without progress
+Auftrag angenommen, nach 2 Werktagen weder bestellt noch kommissioniert	Order accepted, neither purchased nor picked after 2 working days
+täglich neu bewertet	reassessed daily
+Storno-Anfrage	Cancellation request
+A-06 „AB nach Annahme“ bei bestellter Ware	A-06 “cancel after acceptance” for goods already ordered
+1 Werktag	1 working day
+Preisfreigabe	Price approval
+24 h; danach vorübergehend nicht bestellbar, wenn der Mindestaufschlag unterschritten ist (O-94)	24 h; then temporarily not orderable if below the minimum markup (O-94)
+Mindestlager unterschritten	Below minimum stock
+Kap. {}	Ch. {}
+sofort sichtbar; dringend, wenn der freie Bestand 0 ist	visible immediately; urgent when free stock is 0
+Lieferant hat abgelehnt	Supplier declined
+1 Werktag; Ersatzbestellung läuft schon	1 working day; replacement order already in progress
+Kein Lieferant mehr	No supplier left
+1 Werktag, dann kritisch; keine automatische Stornierung	1 working day, then critical; no automatic cancellation
+Lieferant antwortet nicht	Supplier does not respond
+A-13, 24 Stunden ohne Bestätigung	A-13, 24 hours without confirmation
+dringend	urgent
+Lieferung überfällig	Delivery overdue
+täglich	daily
+Ausweichen auf „vermeiden“	Fallback to “avoid”
+Kap. 48 §4: nur noch ein Lieferant der Kategorie „vermeiden“	Ch. 48 §4: only one supplier of category “avoid” left
+Hinweis; bestellt wird trotzdem automatisch	Notice; the order is still placed automatically
+Zahlungen	Payments
+A-09 bis A-12	A-09 to A-12
+je Ablauf	depends on process
+Rückabwicklung	Reversal
+A-18 bis A-20, A-31	A-18 to A-20, A-31
+gesetzliche Fristen	statutory deadlines
+Ware	Goods
+Pflichten	Obligations
+gesetzlich, z. B. 24 h (kritisch)	statutory, e.g. 24 h (critical)
+Betrieb	Operations
+Feed-Fehler, Siegel, Integritätswarnung, Schreibstopp, Release	Feed errors, seals, integrity warning, write stop, release
+offener Punkt {} unbekannt	unknown open item {}
+Punkt {} ist {}	Item {} is {}
+Punkt {} wartet auf kein Ticket	Item {} is not waiting for a ticket
+Kreis: zwei Großbuchstaben A bis Z	Series: two capital letters A to Z
+Jahr: 2026 bis 2999	Year: 2026 to 2999
+Nummer: 1 bis 999999	Number: 1 to 999999
+Format: <Kreis>-<Jahr>-<6 Ziffern> bzw. 16 Ziffern	Format: <series>-<year>-<6 digits> or 16 digits
+Prüfziffer passt nicht	Check digit does not match
+{} Ereignisse exportiert	{} events exported
+angewendet {}, schon da {}, neuere Version {}	applied {}, already present {}, newer version {}
+Migration {} zurückgenommen	Migration {} rolled back
+{} Reservierungen abgelaufen und frei	{} reservations expired and released
+{} Artikel vorübergehend nicht bestellbar: {}	{} products temporarily not orderable: {}
+{} fehlt	{} is missing
+{} Belegdateien im WORM-Speicher abgelegt	{} document files stored in WORM storage
+GTIN {} ungültig	Invalid GTIN {}
+{}: Name fehlt	{}: name is missing
+{}: Verpackungskomponente mit 0 g	{}: packaging component with 0 g
+{}: Maße müssen > 0 mm sein	{}: dimensions must be > 0 mm
+{}: Rezyklatanteil über 100 %	{}: recycled content above 100%
+{}: Ampel Rot	{}: status red
+{}: Hersteller fehlt (GPSR)	{}: manufacturer missing (GPSR)
+{}: Herstelleranschrift fehlt (GPSR Art. 9)	{}: manufacturer address missing (GPSR Art. 9)
+{}: Support-Zeitraum fehlt (CRA)	{}: support period missing (CRA)
+CCE-Version {} nicht unterstützt	CCE version {} not supported
+CCE-Kennung {} ungültig	Invalid CCE identifier {}
+CRADiPa nicht erreichbar: {}	CRADiPa unreachable: {}
+CRADiPa lehnt ab: HTTP {} {}	CRADiPa rejects: HTTP {} {}
+CRADiPa-Antwort unbrauchbar: {}	Unusable CRADiPa response: {}
+Abfragewert {} ungültig	Invalid query value {}
+Zufall: {}	Random source: {}
+Geheimnis zu kurz	Secret too short
+kein Versuch	no attempt
+kein SHA-256 (64 Hex-Zeichen): {}	not a SHA-256 (64 hex characters): {}
+Prozentwert ohne Nachkommastelle	Percentage without decimal place
+Prozentwert {} ungültig	Invalid percentage {}
+Prozentwert {} über 100	Percentage {} above 100
+{}: Geheimnis kürzer als {} Bytes	{}: secret shorter than {} bytes
+Land oder Sprache ungültig	Invalid country or language
+Datenbank: {}	Database: {}
+seq {}: payload_kanon ist kein UTF-8	seq {}: payload_kanon is not UTF-8
+Schreiben: {}	Write: {}
+Migration {} {} wurde nach dem Anwenden verändert	Migration {} {} was changed after being applied
+Migration {} ist in der Datenbank, aber nicht in diesem Programm	Migration {} is in the database but not in this program
+keine Migration zum Zurücknehmen	no migration to roll back
+Siegel: {}	Seal: {}
+Datenbankadresse: {}	Database address: {}
+Wurzelzertifikate: {}	Root certificates: {}
+TLS-Einstellung: {}	TLS setting: {}
+Verbindung: {}	Connection: {}
+kein Zertifikat gefunden	no certificate found
+WARNUNG: Datenbank nur klassisch verbunden (Rückfall Nr. {})	WARNING: database connected with classical key exchange only (fallback no. {})
+Netzverbindung zur Datenbank nur mit TLS: PPC_DATABASE_CA setzen	Network connections to the database require TLS: set PPC_DATABASE_CA
+{}: Hash im Speicher passt nicht	{}: stored hash does not match
+Pflichtangaben fehlen: {}	Mandatory details missing: {}
+Beträge außerhalb des Bereichs	Amounts out of range
+Vorlage: {}	Template: {}
+Ablage: {}	Storage: {}
+Wert {} fehlt im gesetzten Beleg	Value {} is missing from the rendered document
+ungültiger Pfad {}	invalid path {}
+ungültiges Datum	invalid date
+Metadaten-Objekt fehlt	metadata object missing
+startxref ungültig	invalid startxref
+kein klassischer Trailer	no classic trailer
+Trailer ohne {}	trailer without {}
+ISO-3166-Code mit zwei Großbuchstaben	ISO 3166 code with two capital letters
+unbekannte Modellfassung	unknown model version
+derzeit nur EUR	currently EUR only
+Kreis passt nicht zur Belegart	Series does not match the document type
+Jahr der Nummer ist nicht das Jahr des Ausstellungsdatums	Year in the number differs from the year of issue
+keine gültige Belegnummer	not a valid document number
+Positionen laufend ab 1 nummerieren	number the items consecutively from 1
+handelsübliche Bezeichnung fehlt	customary trade description missing
+Menge muss größer 0 sein	quantity must be greater than 0
+Einheit nach UN/ECE Rec. 20	unit according to UN/ECE Rec. 20
+Preis und Rabatt nicht negativ (Gutschrift statt Minus)	price and discount must not be negative (use a credit note)
+Steuersatz passt nicht zur Kategorie	tax rate does not match the category
+Kategorie E braucht einen Befreiungsgrund; derzeit nicht vorgesehen	category E needs an exemption reason; currently not supported
+Ende vor Beginn	end before start
+Angaben der Mahnung fehlen	reminder details missing
+kein offener Posten	no open item
+offener Betrag muss größer 0 sein	open amount must be greater than 0
+Spesen und Zinsen nicht negativ	charges and interest must not be negative
+Mahnung hat keine Positionen, nur offene Posten	a reminder has open items only, no line items
+mindestens eine Position	at least one line item
+nur bei der Mahnung	reminders only
+Angebot braucht ein Gültigkeitsdatum ab dem Ausstellungstag	a quotation needs a validity date on or after the date of issue
+Gutschrift braucht die Originalrechnung (Kap. 12)	a credit note needs the original invoice (ch. 12)
+Auftragsbestätigungen enthalten keine Zahlungsdaten	order confirmations contain no payment data
+Fälligkeit vor dem Ausstellungsdatum	due date before the date of issue
+nicht negativ	not negative
+Skonto: Datum zwischen Ausstellung und Fälligkeit, Satz über 0 und unter 100 %	Early payment discount: date between issue and due date, rate above 0 and below 100%
+Lastschrift braucht Mandat, Gläubiger-ID und IBAN des Kunden	direct debit needs mandate, creditor ID and customer IBAN
+IBAN für Überweisung und Zahlcode fehlt	IBAN for bank transfer and payment code missing
+Zahlungsbedingungen fehlen	payment terms missing
+Tag oder Zeitraum der Lieferung bzw. Leistung fehlt	date or period of delivery or service missing
+UID des Lieferanten fehlt oder ist ungültig	supplier VAT ID missing or invalid
+UID des Empfängers ungültig	invalid recipient VAT ID
+UID des Empfängers nötig (über 10.000 € brutto, ig Lieferung oder Reverse Charge)	recipient VAT ID required (above €10,000 gross, intra-Community supply or reverse charge)
+ig Lieferung nur in einen anderen EU-Mitgliedstaat	intra-Community supply only to another EU member state
+Ausfuhrlieferung nur außerhalb der EU	export supply only outside the EU
+Rechnungsbetrag muss größer 0 sein	invoice amount must be greater than 0
+Peppol: elektronische Adresse fehlt ({})	Peppol: electronic address missing ({})
+Peppol: Bestellzeichen des Kunden fehlt	Peppol: customer order reference missing
+Käufer	buyer
+Verkäufer	seller
+Gleitkommazahl bei {} (Beträge als Zeichenkette in Cent)	floating point number at {} (amounts as strings in cents)
+Zahl bei {} außerhalb ±(2^53-1)	number at {} outside ±(2^53-1)
+Inhalt muss ein JSON-Objekt sein	content must be a JSON object
+kein gültiges JSON: {}	invalid JSON: {}
+Bruch bei seq {}: erwartet seq {}	Break at seq {}: expected seq {}
+Bruch bei seq {}: prev_hash passt nicht	Break at seq {}: prev_hash does not match
+Bruch bei seq {}: Hash passt nicht zum Inhalt (berechnet {})	Break at seq {}: hash does not match the content (computed {})
+Bruch bei seq {}: {}	Break at seq {}: {}
+Hash muss 32 Bytes haben	hash must have 32 bytes
+Vertrag {} unbekannt	unknown contract {}
+seq {}: zeitpunkt passt nicht zu zeitpunkt_us	seq {}: zeitpunkt does not match zeitpunkt_us
+seq {}: Kanonisierung weicht ab	seq {}: canonical form differs
+seq {}: Hash-Eingabe weicht ab	seq {}: hash input differs
+{}: 1 bis {} Zeichen	{}: 1 to {} characters
+{}: Steuerzeichen	{}: control characters
+Kennung {} ungültig	Invalid identifier {}
+Land: zwei Großbuchstaben (ISO 3166)	Country: two capital letters (ISO 3166)
+Artikelnummer {}: Form A-000001	Product number {}: format A-000001
+GTIN {} ungültig (Prüfziffer)	Invalid GTIN {} (check digit)
+GTIN oder Herstellernummer nötig (Zuordnung, Kap. 07)	GTIN or manufacturer number required (matching, ch. 07)
+Hersteller-Kennung ungültig	Invalid manufacturer identifier
+Gruppen-Kennung ungültig	Invalid group identifier
+Beschreibung: höchstens 20 000 Zeichen	Description: 20,000 characters at most
+Produktrabatt 0 bis 90 %	Product discount 0 to 90%
+Zoll und Paketabgabe nicht negativ	Customs duty and parcel levy must not be negative
+Prozentsatz zu groß	Percentage too large
+Kategorie zu groß	Category too large
+Artikel {} nicht veröffentlichbar: Lagerregel fehlt für {}	Product {} cannot be published: warehouse rule missing for {}
+Artikel {} unbekannt	Unknown product {}
+Datei zu groß	File too large
+Lieferant {} unbekannt	Unknown supplier {}
+Format von {}: {}	Format of {}: {}
+zu viele Zeilen	too many rows
+Preis wieder innerhalb der Schutzregel	Price is within the protection rule again
+Neuer Preis {} für {} braucht Freigabe: {}	New price {} for {} needs approval: {}
+Vorschlag unbekannt	Unknown proposal
+Vorschlag ist {}, nicht offen	Proposal is {}, not open
+Preisfreigabe ist Admin-Stufe 3: Passkey oder Freigabesitzung	Price approval is admin level 3: passkey or approval session
+A-26 Preisfreigabe	A-26 price approval
+{} – Frist abgelaufen, vorübergehend nicht bestellbar	{} – deadline passed, temporarily not orderable
+Zeile {}: Zuschlag unlesbar oder negativ	Row {}: surcharge unreadable or negative
+Zeile {}: negativer Lagerstand {}	Row {}: negative stock {}
+Zeile {}: Lagerstand {} unlesbar	Row {}: stock {} unreadable
+Zeile {}: Lieferzeit unlesbar	Row {}: delivery time unreadable
+Zeile {}: GTIN {} ungültig, ohne GTIN übernommen	Row {}: invalid GTIN {}, imported without GTIN
+Preisliste ohne Zeilen	Price list without rows
+nur {} Zeilen statt zuletzt {}: Datei deutlich kleiner als üblich	only {} rows instead of {} last time: file much smaller than usual
+Art {} unbekannt	Unknown type {}
+Hinweis: {}	Note: {}
+Lauf {}: {} Zeilen übernommen	Run {}: {} rows imported
+Lauf {} verworfen, alter Stand gilt: {}	Run {} discarded, previous data remains valid: {}
+Format nicht erlaubt (AVIF, WebP, JPEG, PNG oder GLB 2.0)	Format not allowed (AVIF, WebP, JPEG, PNG or GLB 2.0)
+Datei ist {}, erwartet {}	File is {}, expected {}
+Datei größer als {} MiB	File larger than {} MiB
+Bildgröße {}×{}: jede Kante {} bis {} Pixel	Image size {}×{}: each side {} to {} pixels
+Alternativtext: 1 bis 300 Zeichen ohne Steuerzeichen	Alternative text: 1 to 300 characters without control characters
+{} Bilder, höchstens {}	{} images, at most {}
+höchstens eine 3D-Ansicht	at most one 3D view
+3D-Ansicht hat Position 1	3D view has position 1
+Bildpositionen müssen 1 bis {} lückenlos sein	Image positions must run from 1 to {} without gaps
+verlötet	soldered
+Stück	pieces
+Stück je Packung	pieces per pack
+GB je Packung	GB per pack
+Merkmal {} gibt es in der Vorlage {} nicht	Attribute {} does not exist in template {}
+Merkmal {} hat den falschen Typ	Attribute {} has the wrong type
+Merkmal {}: Wert leer oder länger als 80 Zeichen	Attribute {}: value empty or longer than 80 characters
+Merkmal {}: Wert „{}“ nicht erlaubt	Attribute {}: value “{}” not allowed
+Merkmal {}: Zahl außerhalb 0 bis 1 000 000	Attribute {}: number outside 0 to 1,000,000
+Pflichtmerkmal {} fehlt	Mandatory attribute {} missing
+passt nicht	does not fit
+Merkmal {} fehlt, Kompatibilität nicht prüfbar	Attribute {} missing, compatibility cannot be checked
+Sockel {} passt	Socket {} fits
+CPU hat Sockel {}, das Mainboard {}	CPU has socket {}, the mainboard {}
+Speichertyp {} wird unterstützt	Memory type {} is supported
+Arbeitsspeicher ist {}, unterstützt wird nur {}	Memory is {}, only {} is supported
+Bauform {} passt	Form factor {} fits
+Arbeitsspeicher ist {}, Steckplätze sind {}	Memory is {}, slots are {}
+läuft, aber nur mit höchstens {} MT/s statt {} MT/s	works, but at no more than {} MT/s instead of {} MT/s
+{} Module für {} Steckplätze	{} modules for {} slots
+{} Module, aber nur {} Steckplätze	{} modules, but only {} slots
+{} GB Arbeitsspeicher, unterstützt werden höchstens {} GB	{} GB of memory, at most {} GB is supported
+Formfaktor {} passt ins Gehäuse	Form factor {} fits the case
+Mainboard ist {}, das Gehäuse nimmt {}	Mainboard is {}, the case accepts {}
+Grafikkarte {} mm, Platz für {} mm	Graphics card {} mm, room for {} mm
+Grafikkarte ist {} mm lang, das Gehäuse fasst {} mm	Graphics card is {} mm long, the case holds {} mm
+Bedarf {} W (mit {} W Grundlast), Netzteil nur {} W	Demand {} W (including {} W base load), power supply only {} W
+reicht knapp: Bedarf {} W, empfohlen ab {} W, Netzteil {} W	barely sufficient: demand {} W, recommended from {} W, power supply {} W
+Netzteil {} W für {} W Bedarf	Power supply {} W for {} W demand
+{} Laufwerke {} für {} Plätze	{} drives {} for {} bays
+{} Laufwerke {}, aber nur {} Plätze	{} drives {}, but only {} bays
+verbindbar über {}	connects via {}
+braucht {}, vorhanden ist nur {}	needs {}, only {} available
+{} oder {}	{} or {}
+läuft unter {}	runs on {}
+unterstützt {}, das Gerät hat {}	supports {}, the device has {}
+{} ist {}: Dienstleistungen, Abos und Pakete haben keine Lagerregel	{} is {}: services, subscriptions and bundles have no warehouse rule
+Lagerregel je Artikel (Kap. 48 §3)	Warehouse rule per product (ch. 48 §3)
+{}: am Lagerort {}/{} ist nicht genug Bestand	{}: not enough stock at location {}/{}
+{}: am Lagerort {}/{} ist kein Bestand	{}: no stock at location {}/{}
+Menge muss positiv sein	Quantity must be positive
+Bestellung {} ist nicht offen oder für einen anderen Artikel	Order {} is not open or is for another product
+Menge darf nicht negativ sein	Quantity must not be negative
+Grund fehlt	Reason missing
+{}: im Lager {} sind nur {} Stück frei (Rest reserviert)	{}: only {2} pieces are free in warehouse {1} (the rest is reserved)
+Umlagerung unbekannt oder schon eingegangen	Transfer unknown or already received
+Ablauf liegt nicht in der Zukunft	Expiry is not in the future
+Menge zu groß	Quantity too large
+Reservierung nicht aktiv	Reservation not active
+Reservierung unbekannt	Unknown reservation
+Ablauf (G-04)	Expiry (G-04)
+{} ist {}: Verfügbarkeit nur für Ware (Pakete erben sie von den Bestandteilen)	{} is {}: availability applies to goods only (bundles inherit it from their components)
+Lagerregel „extern genügt“	Warehouse rule “external is sufficient”
+Bestand wieder ausreichend oder schon bestellt	Stock sufficient again or already ordered
+{} im Lager {}: frei {}, Mindestlager {}. Vorschlag: {} Stück bei {}	{} in warehouse {}: free {}, minimum stock {}. Proposal: {} pieces from {}
+{} im Lager {}: frei {}, Mindestlager {}. Vorschlag: {} Stück, derzeit kein Lieferant verfügbar	{} in warehouse {}: free {}, minimum stock {}. Proposal: {} pieces, currently no supplier available
+offener Punkt {} unbekannt oder abgeschlossen	open item {} unknown or closed
+{} ist kein Mindestlager-Punkt	{} is not a minimum stock item
+Punkt ohne Artikel	Item without product
+Punkt ohne Lager	Item without warehouse
+Menge fehlt oder ist nicht positiv	Quantity missing or not positive
+kein Lieferant: bitte einen wählen	no supplier: please select one
+Lieferant {} ist gesperrt	Supplier {} is blocked
+Nachbestellvorschlag (Kap. 48 §3.3)	Reorder proposal (ch. 48 §3.3)
+nachbestellen {} bei {}	reorder {} from {}
+Mindestlagerstand muss mindestens 1 sein	Minimum stock must be at least 1
+Zielbestand muss mindestens so groß wie der Mindestlagerstand sein	Target stock must be at least the minimum stock
+Verpackungseinheit muss mindestens 1 sein	Packaging unit must be at least 1
+Auf Lager (mehr als 10)	In stock (more than 10)
+Auf Lager ({} Stück)	In stock ({} pieces)
+Lieferbar in {} bis {} Tagen	Available in {} to {} days
+Derzeit nicht bestellbar	Currently not orderable
+Vorübergehend nicht bestellbar	Temporarily not orderable
+Nicht im Verkauf	Not for sale
+BuErf-Exporte bucht ppc-buerf	BuErf exports are booked by ppc-buerf
+Siegel {} gibt es nicht	Seal {} does not exist
+Siegeldatei: {}	Seal file: {}
+Siegeldatei passt nicht zu Siegel {}	Seal file does not match seal {}
+{}: Jahr	{}: year
+PPC_SIGNER_GEHEIMNIS: kein hex	PPC_SIGNER_GEHEIMNIS: not hex
+Siegel {} über seq {} bis {} ({} Belege)	Seal {} covering seq {} to {} ({} documents)
+nichts zu siegeln	nothing to seal
+{} Zeitstempel geholt	{} timestamps retrieved
+{} Siegel im WORM-Speicher abgelegt	{} seals stored in WORM storage
+{} Siegel geschrieben	{} seals written
+unbekannte Art {} (siegel_repo oder worm)	unknown type {} (siegel_repo or worm)
+Siegel {} veröffentlicht: seq {}	Seal {} published: seq {}
+Siegel {} war schon als veröffentlicht gebucht (seq {})	Seal {} was already booked as published (seq {})
+Seite mit {} Siegeln geschrieben	Page with {} seals written
+keine Zertifikate in der PEM-Datei	no certificates in the PEM file
+Gestehungspreis nicht positiv	Cost price is not positive
+{} = {} bp außerhalb des Bereichs	{} = {} bp out of range
+Staffel ab {} Stück: erst ab {} erlaubt	Volume price from {} pieces: allowed only from {}
+{}-Rabatt {} bp außerhalb 0..9000	{} discount {} bp outside 0..9000
+Menge 0	Quantity 0
+kein Betrag: {}	not an amount: {}
+höchstens zwei Nachkommastellen: {}	at most two decimal places: {}
+erster Preis, noch kein Referenzpreis	first price, no reference price yet
+{} gegen den Referenzpreis	{} against the reference price
+Mindestaufschlag nicht erfüllt	Minimum markup not met
+Preissprung {} gegen den aktuellen Preis	Price jump {} against the current price
+Preis 0	Price 0
+Schlüssel-ID: nur Buchstaben, Ziffern und Bindestrich	Key ID: letters, digits and hyphen only
+Seed muss 32 Bytes haben	Seed must have 32 bytes
+Signierdienst: {}	Signing service: {}
+zu groß	too large
+Schlüssel ist für {}, nicht für Journal-Siegel	Key is for {}, not for journal seals
+abgelehnt, Form: {}	rejected, format: {}
+abgelehnt, kein Anschluss an das letzte Siegel: {}	rejected, does not follow the last seal: {}
+Zustand/Protokoll: {}	State/log: {}
+nr {} statt {}	nr {} instead of {}
+von_seq {} statt {}	von_seq {} instead of {}
+vorgaenger passt nicht	vorgaenger (predecessor) does not match
+bis_seq vor von_seq	bis_seq before von_seq
+Hashes müssen 64 Hex-Zeichen (klein) sein	Hashes must be 64 lowercase hex characters
+erstellt ist kein RFC-3339-Zeitpunkt	erstellt (created) is not an RFC 3339 timestamp
+unbekannter Zweck {}	unknown purpose {}
+{} gibt es schon	{} already exists
+Schlüssel {} angelegt in {}	Key {} created in {}
+ppc-signer {} lauscht auf {}	ppc-signer {} listening on {}
+Testuhr läuft nur vorwärts: jetzt {}, verlangt {}	Test clock only moves forward: now {}, requested {}
+Testuhr: Zeitpunkt außerhalb des gültigen Bereichs	Test clock: time outside the valid range
+BRUCH ab seq {}: {}	BREAK from seq {}: {}
+prev_hash ist nicht 32 Bytes lang	prev_hash is not 32 bytes long
+OK: {} Ereignisse, letzte seq {}, letzter Hash {}	OK: {} events, last seq {}, last hash {}
+OK: {} Siegel, gesiegelt bis seq {}, beide Signaturen je Siegel gültig	OK: {} seals, sealed up to seq {}, both signatures valid for each seal
+Siegel: Feld {} fehlt	Seal: field {} missing
+Ed25519-Schlüssel: 32 Bytes	Ed25519 key: 32 bytes
+Ed25519-Signatur: 64 Bytes	Ed25519 signature: 64 bytes
+Ed25519-Signatur ungültig	Invalid Ed25519 signature
+ML-DSA-65-Schlüssel: 1952 Bytes	ML-DSA-65 key: 1952 bytes
+ML-DSA-65-Signatur: falsches Format	ML-DSA-65 signature: wrong format
+ML-DSA-65-Signatur ungültig	Invalid ML-DSA-65 signature
+Siegel {}: {}	Seal {}: {}
+unbekannte Art oder Version	unknown type or version
+folgt auf Siegel {}	follows seal {}
+Bereich {}..{} schließt nicht an {} an	Range {}..{} does not follow {}
+Vorgänger-Hash passt nicht	Predecessor hash does not match
+Schlüssel {} unbekannt	Unknown key {}
+Export deckt den Bereich nicht ab	Export does not cover the range
+letzter_hash passt nicht zu seq {}	letzter_hash does not match seq {}
+Merkle-Wurzel über die Belege passt nicht	Merkle root over the documents does not match
+nicht kanonisierbar	cannot be canonicalised
+Endpunkt muss mit https:// beginnen	Endpoint must start with https://
+{} nach dem Ablegen nicht da	{} not found after storing
+{}: Sperre oder Inhalt nach dem Ablegen falsch ({} bis {})	{}: lock or content wrong after storing ({} until {})
+Zeitstempel: {}	Timestamp: {}
+falscher Inhaltstyp {}	wrong content type {}
+Dienst lehnt ab (Status {})	Service rejects (status {})
+kein Token	no token
+Nonce passt nicht (Wiederholung?)	Nonce does not match (replay?)
+kein SignedData	no SignedData
+Inhalt ist kein TSTInfo	Content is not TSTInfo
+TSTInfo fehlt	TSTInfo missing
+Hash im Zeitstempel passt nicht zum Siegel	Hash in the timestamp does not match the seal
+genau eine Signatur erwartet	exactly one signature expected
+signierte Attribute fehlen	signed attributes missing
+Signaturzertifikat fehlt im Token	signing certificate missing from the token
+Signaturzertifikat nicht im Token	signing certificate not in the token
+Attribut {} fehlt	Attribute {} missing
+Attribut {} mehrfach	Attribute {} appears more than once
+contentType passt nicht	contentType does not match
+messageDigest passt nicht zum TSTInfo	messageDigest does not match TSTInfo
+Hashverfahren {} nicht unterstützt	Hash algorithm {} not supported
+RSA mit diesem Hash nicht unterstützt	RSA with this hash not supported
+RSA-PSS mit diesem Hash nicht unterstützt	RSA-PSS with this hash not supported
+Signaturverfahren {} mit Schlüssel {} nicht unterstützt	Signature algorithm {} with key {} not supported
+Zertifikat ohne erweiterten Schlüsselzweck	Certificate without extended key usage
+Zertifikat ist nicht nur für Zeitstempel bestimmt	Certificate is not restricted to timestamping
+Zertifikat war zur Zeit des Stempels nicht gültig	Certificate was not valid at the time of the stamp
+Zertifikat stammt von keinem Vertrauensanker	Certificate does not chain to a trust anchor
+PEM unvollständig	PEM incomplete
+keine Zertifikate gefunden	no certificates found
+Pass für {} statt {}	Passport for {} instead of {}
+XMP ohne rdf:RDF	XMP without rdf:RDF
+kein /Metadata im Katalog	no /Metadata in the catalog
+XMP ist kein UTF-8	XMP is not UTF-8
+XMP hat schon Factur-X-Angaben	XMP already has Factur-X data
+startxref fehlt	startxref missing
+fehlt	missing
+Ereignistyp fehlt	event type missing
+Geschäftsreferenz zu lang ({} Bytes)	business reference too long ({} bytes)
+kein UTF-8 (Byte {})	not UTF-8 (byte {})
+Format: Trennzeichen ungültig	Format: invalid separator
+Spalte {} fehlt	Column {} missing
+weitere Fehler nicht gezeigt	further errors not shown
+Zeile {}: Händlernummer fehlt oder zu lang	Row {}: supplier number missing or too long
+Zeile {}: Händlernummer {} doppelt	Row {}: duplicate supplier number {}
+Zeile {}: Währung {}, erwartet EUR	Row {}: currency {}, expected EUR
+PNG ohne gültigen IHDR-Block	PNG without a valid IHDR chunk
+JPEG ohne lesbaren SOF-Block	JPEG without a readable SOF segment
+WebP ohne lesbaren Kopf	WebP without a readable header
+GLB: nur Version 2	GLB: version 2 only
+GLB: Längenangabe passt nicht zur Datei	GLB: stated length does not match the file
+Siegel nennt Schlüssel {}, geprüft wird mit {}	Seal names key {}, but {} is used for checking
+Signierdienst hat einen anderen Siegelkörper signiert	signing service signed a different seal body
+öffentlicher Schlüssel {} nicht konfiguriert	public key {} not configured
+Zweck journal nicht erlaubt	purpose journal not allowed
+kein Schlüssel für journal	no key for journal
+Feld länger als 65535 Bytes	field longer than 65535 bytes
+event_id ist keine UUID: {}	event_id is not a UUID: {}
+prev_hash ist nicht der Hash des Vorgängers	prev_hash is not the hash of the predecessor
+payload_kanon ist nicht kanonisch (RFC 8785, Kap. 40)	payload_kanon is not canonical (RFC 8785, ch. 40)
+gespeicherter Hash {} passt nicht, berechnet {}	stored hash {} does not match, calculated {}
+Vertrag {} wird nicht unterstützt	contract {} is not supported
+Siegelkörper nicht kanonisierbar	seal body cannot be canonicalised
+{} liegt schon mit anderem Inhalt oder ohne Sperre im Speicher	{} is already stored with different content or without a lock
+{}: Inhalt passt nicht zum Hash	{}: content does not match the hash
+sprachen.json: {}.{} fehlt	sprachen.json: {}.{} missing

@@ -13,6 +13,7 @@ name = "ppc-feed"
 path = "src/main.rs"
 
 [dependencies]
+ppc-sprache.workspace = true
 ppc-preis.workspace = true
 ppc-db.workspace = true
 ppc-journal.workspace = true

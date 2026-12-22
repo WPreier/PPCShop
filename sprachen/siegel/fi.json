@@ -1,0 +1,13 @@
+{
+ "title": "Päiväkirjan sinetit",
+ "intro": "Kaupan päiväkirja sinetöidään joka päivä. Sinetti sisältää tapahtumien välin, viimeisen tapahtuman tiivisteen ja Merkle-juuren kaikkien tositteiden tiivisteistä. Se on allekirjoitettu kahdesti, Ed25519- ja ML-DSA-65-menetelmällä (FIPS 204); molempien allekirjoitusten on oltava voimassa. Sinetti ei sisällä liiketoimintatietoja. Lisäksi eIDAS-asetuksen mukainen hyväksytty luottamuspalvelun tarjoaja vahvistaa aikaleimalla (RFC 3161), milloin sinetti oli olemassa.",
+ "verify": "Jos sinulla on lasku, kirjanpitopaketti tai kopio päiväkirjasta, voit osoittaa avoimen lähdekoodin ohjelmalla {programm} ja julkisilla avaimilla, ettei niitä ole muutettu sinetöinnin jälkeen:",
+ "number": "Nro",
+ "created": "Luotu (UTC)",
+ "events": "Tapahtumat",
+ "documents": "Tositteet",
+ "lastHash": "Viimeinen tiiviste",
+ "sealHash": "Sinetin tiiviste",
+ "key": "Avain",
+ "timestamp": "Aikaleima"
+}

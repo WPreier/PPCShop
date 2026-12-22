@@ -58,10 +58,11 @@ if [[ -n "${TMP:-}" ]]; then
   "${LAEUFER[@]}" "$PGBIN/createdb" -h "$TMP" -p "$PORT" -U postgres ppc_rauch
   export PPC_DATABASE_URL="host=$TMP port=$PORT user=postgres dbname=ppc_rauch"
   cargo run --locked -q -p ppc-core -- migrieren
-  cargo run --locked -q -p ppc-core -- migrieren | grep -q "angewendet \[\]"
-  # First access to the admin API via the console (set up ppc-admin), second call without passkey
-  # takes the same account (new code).
-  cargo run --locked -q -p ppc-admin -- einrichten wolfgang "Rauchtest" | grep -q "Einrichtungscode"
+  cargo run --locked -q -p ppc-core -- migrieren | grep "angewendet \[\]" >/dev/null
+  # First access to the admin API needs an interactive console (0.8.13 and later), so a script is refused.
+  if cargo run --locked -q -p ppc-admin -- bootstrap wolfgang "Rauchtest" </dev/null >/dev/null 2>&1; then
+    echo "ppc-admin bootstrap ohne Konsole angenommen" >&2; exit 1
+  fi
   cargo run --locked -q -p ppc-admin -- --version
   psql -h "$TMP" -p "$PORT" -U postgres -d ppc_rauch -q -v ON_ERROR_STOP=1 -c \
     "SET ROLE ppc_core; SELECT * FROM journal.buchen(gen_random_uuid(), 'KUNDE_ANGELEGT', 1::smallint, current_date, 'rauchtest', convert_to('{\"kunde\":\"K-1\"}', 'UTF8'));" >/dev/null
@@ -92,7 +93,8 @@ if [[ -n "${TMP:-}" ]]; then
     "SELECT count(*) FROM journal.export WHERE art = 'siegel_repo'")"
   [[ "$n" == 2 ]] || { echo "erwartet 2 Veröffentlichungen, gefunden $n" >&2; exit 1; }
   grep -q 'siegel/siegel-000002.json' "$TMP/siegel-repo/index.html"
-  git -C "$TMP/siegel-server.git" log --oneline main | grep -q "Siegel "
+  git -C "$TMP/siegel-repo" ls-files --error-unmatch index.en.html index.fr.html >/dev/null
+  git -C "$TMP/siegel-server.git" log --oneline main | grep "Siegel " >/dev/null
   cargo run --locked -q -p ppc-core -- journal-export > "$TMP/journal.jsonl"
   cargo run --locked -q -p ppc-verify -- siegel "$TMP/siegel-repo/siegel" "$TMP/journal.jsonl" \
     "$TMP/schluessel/journal-rauch.oeffentlich.json"
@@ -109,7 +111,11 @@ if [[ -n "${TMP:-}" ]]; then
   cargo run --locked -q -p ppc-core -- preisfristen
   cargo run --locked -q -p ppc-core -- reservierungen-ablaufen
   cargo run --locked -q -p ppc-core -- offene-punkte
-  cargo run --locked -q -p ppc-core -- aufgabentypen | grep -q "Mindestlager unterschritten"
+  cargo run --locked -q -p ppc-core -- aufgabentypen | grep "Mindestlager unterschritten" >/dev/null
+  # Output language: PPC_LANG=en changes the messages, never the exported journal.
+  PPC_LANG=en cargo run --locked -q -p ppc-core -- journal-export > "$TMP/journal-en.jsonl" 2> "$TMP/meldung-en"
+  grep -q "events exported" "$TMP/meldung-en"
+  cargo run --locked -q -p ppc-core -- journal-export 2>/dev/null | cmp - "$TMP/journal-en.jsonl"
   cargo run --locked -q -p ppc-core -- journal-export > "$TMP/journal.jsonl"
   cargo run --locked -q -p ppc-verify -- kette "$TMP/journal.jsonl"
   echo "Rauchtest ppc-core/ppc-signer/ppc-ledger/ppc-verify/siegel-taeglich/ppc-feed: in Ordnung"

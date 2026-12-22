@@ -1,0 +1,13 @@
+{
+ "title": "Sigilli del registro",
+ "intro": "Il registro del negozio viene sigillato ogni giorno. Il sigillo contiene l’intervallo degli eventi, l’hash dell’ultimo evento e una radice di Merkle sugli hash di tutti i documenti. È firmato due volte, con Ed25519 e con ML-DSA-65 (FIPS 204); entrambe le firme devono essere valide. Il sigillo non contiene dati aziendali. Inoltre, un prestatore di servizi fiduciari qualificato ai sensi di eIDAS conferma con una marca temporale (RFC 3161) quando esisteva il sigillo.",
+ "verify": "Chi possiede una fattura, un pacchetto contabile o una copia del registro può dimostrare con il programma open source {programm} e le chiavi pubbliche che non sono stati modificati dopo il sigillo:",
+ "number": "N.",
+ "created": "Creato (UTC)",
+ "events": "Eventi",
+ "documents": "Documenti",
+ "lastHash": "Ultimo hash",
+ "sealHash": "Hash del sigillo",
+ "key": "Chiave",
+ "timestamp": "Marca temporale"
+}

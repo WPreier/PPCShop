@@ -73,8 +73,17 @@
      if(view==='people'){await people();}
      if(view==='queue'){monitorUntil=Date.now()+120000;el('products').hidden=true;el('jobs').hidden=false;await jobs();}
  }
- const en=new URLSearchParams(location.search).get('lang')==='en';
- const t=(de,english)=>en?english:de;
+ // German and English are written side by side in every call of t. Further languages come from
+ // sprachen.js (generated from sprachen/admin/*.json) and use the English text as key.
+ const requested=new URLSearchParams(location.search).get('lang')||'de';
+ const extra=Object.hasOwn(ADMIN_SPRACHEN,requested)?ADMIN_SPRACHEN[requested]:null;
+ const en=requested!=='de';
+ const locale=extra?requested:en?'en-GB':'de-AT';
+ const t=(de,english)=>en?extra?.texts[english]??english:de;
+ for(const [code,{name}] of Object.entries(ADMIN_SPRACHEN)){
+   const link=document.createElement('a');link.href='?lang='+code;link.lang=code;link.textContent=name;
+   el('moreLanguages').append(' ',link);
+ }
  const templates={confirmation:t('Bestellbestätigung','Order confirmation'),invoice:t('Rechnung','Invoice'),correction:t('Korrektur','Correction'),withdrawal:t('Rücktritt','Withdrawal')};
  for(const [key,name] of Object.entries(templates))el('mailKind').add(new Option(name,key));
  let lastActivity=Date.now();
@@ -101,13 +110,13 @@
  'Zugänge verwalten Administratoren interaktiv auf dem Server, lokal oder per SSH.':'Administrators manage access interactively on the server, locally or over SSH.'
  };
  if(en){
-   document.documentElement.lang='en';
+   document.documentElement.lang=extra?requested:'en';
    const tree=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT);
    while(tree.nextNode()){
      const node=tree.currentNode;
-     if(Object.hasOwn(labels,node.data.trim()))node.data=labels[node.data.trim()];
+     if(Object.hasOwn(labels,node.data.trim())){const english=labels[node.data.trim()];node.data=extra?.texts[english]??english;}
    }
-   el('label').placeholder='e.g. Office';
+   el('label').placeholder=t('z. B. Büro','e.g. Office');
  }
  const theme=el('theme');
  let dark=matchMedia('(prefers-color-scheme: dark)').matches;
@@ -129,7 +138,7 @@
    expired:t('Frist überschritten','Deadline passed'),lease_lost:t('Bearbeitungszeit abgelaufen','Lease expired')
  };
  for(const [key,value] of Object.entries(states))el('jobState').add(new Option(value,key));
- const date=value=>new Date(value).toLocaleString(en?'en-GB':'de-AT');
+ const date=value=>new Date(value).toLocaleString(locale);
  function add(parent,tag,text){
    const item=document.createElement(tag);item.textContent=text;parent.append(item);return item;
  }
@@ -150,7 +159,7 @@
  el('manage').textContent=t('Artikelpflege','Product editor');
  el('editFromList').textContent=t('Artikel und Stammdaten bearbeiten','Edit products and master data');
  el('editFromList').onclick=el('manage').onclick=()=>run(()=>catalogue());
- const priceLabel=cents=>(cents/100).toLocaleString(en?'en-IE':'de-AT',{style:'currency',currency:'EUR'});
+ const priceLabel=cents=>(cents/100).toLocaleString(extra?locale:en?'en-IE':'de-AT',{style:'currency',currency:'EUR'});
  const productStates={active:t('Freigegeben','Released'),draft:t('Entwurf','Draft'),locked:t('Gesperrt','Locked'),archived:t('Archiviert','Archived')};
  function decimal(value,digits){
    const parts=value.trim().replace(',','.').split('.');
@@ -1050,7 +1059,7 @@
      for(const p of keys){
        const line=document.createElement('p');
        line.textContent=p.bezeichnung+' · '+(p.hardware?t('gerätegebunden','device-bound'):t('synchronisierbar','syncable'))+' · '+
-        (p.zuletzt_benutzt?t('zuletzt ','last used ')+new Date(p.zuletzt_benutzt).toLocaleString(en?'en-GB':'de-AT'):t('noch nie verwendet','never used'));
+        (p.zuletzt_benutzt?t('zuletzt ','last used ')+new Date(p.zuletzt_benutzt).toLocaleString(locale):t('noch nie verwendet','never used'));
        card.append(line);
      }
      el('accounts').append(card);
@@ -1070,8 +1079,8 @@
    if(!data.artikel.length)add(items,'p',t('Noch keine Artikel. Hersteller, Warengruppen und Lieferanten findest Du in der Artikelpflege.','No products yet. Find manufacturers, groups and suppliers in the product editor.'));
    for(const a of data.artikel){
      const row=document.createElement('p');
-     const price=a.brutto_cent===null?t('Preis offen','Price pending'):(Number(a.brutto_cent)/100).toLocaleString(en?'en-GB':'de-AT',{style:'currency',currency:'EUR'});
-     row.textContent=a.nummer+' · '+a.name+' · '+(en?({entwurf:'draft',aktiv:'active',gesperrt:'locked'}[a.status]||a.status):a.status)+' · '+price+t(' · Bestand ',' · Stock ')+(a.bestand??t('unbekannt','unknown'))+t(' · Bilder ',' · Images ')+a.bilder;
+     const price=a.brutto_cent===null?t('Preis offen','Price pending'):(Number(a.brutto_cent)/100).toLocaleString(locale,{style:'currency',currency:'EUR'});
+     row.textContent=a.nummer+' · '+a.name+' · '+({entwurf:t('Entwurf','draft'),aktiv:t('aktiv','active'),gesperrt:t('gesperrt','locked')}[a.status]||a.status)+' · '+price+t(' · Bestand ',' · Stock ')+(a.bestand??t('unbekannt','unknown'))+t(' · Bilder ',' · Images ')+a.bilder;
      items.append(row);
    }
    el('status').textContent=data.weitere?t('Neueste 100 Artikel','Latest 100 products'):data.artikel.length+t(' Artikel',' products');

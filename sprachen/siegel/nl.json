@@ -1,0 +1,13 @@
+{
+ "title": "Zegels van het journaal",
+ "intro": "Het journaal van de winkel wordt elke dag verzegeld. Het zegel bevat het bereik van de gebeurtenissen, de hash van de laatste gebeurtenis en een Merkle-wortel over de hashes van alle documenten. Het is dubbel ondertekend, met Ed25519 en met ML-DSA-65 (FIPS 204); beide handtekeningen moeten geldig zijn. Het zegel bevat geen bedrijfsgegevens. Daarnaast bevestigt een gekwalificeerde vertrouwensdienstverlener volgens eIDAS met een tijdstempel (RFC 3161) wanneer het zegel bestond.",
+ "verify": "Wie een factuur, een boekhoudpakket of een kopie van het journaal heeft, kan met het opensourceprogramma {programm} en de openbare sleutels aantonen dat die sinds de verzegeling niet is gewijzigd:",
+ "number": "Nr.",
+ "created": "Gemaakt (UTC)",
+ "events": "Gebeurtenissen",
+ "documents": "Documenten",
+ "lastHash": "Laatste hash",
+ "sealHash": "Zegelhash",
+ "key": "Sleutel",
+ "timestamp": "Tijdstempel"
+}

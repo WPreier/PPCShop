@@ -4,7 +4,7 @@
 
 [AP-12 · Mailtest ohne Zustellung](docs/ap12.md)
 
-[English](en/README.md) · [Serverkonsole](docs/console.md)
+[English](en/README.md) · [Serverkonsole](docs/console.md) · [Sprachen](docs/sprachen.md)
 
 [AP-10 und CSV-Vorlagen](docs/ap10.md) · Co-Autor: OpenAI Codex
 
@@ -15,7 +15,7 @@ Simulatoren für Bank und Paketdienst: Repository [ShopTest](https://github.com/
 
 ## Stand
 
-**Version 0.8.28. Modulwoche 3 umfasst den Belegkern ([Belege](docs/belege.md)). Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise mit Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite `/siegel/`, Zeitstempel, WORM und Signierdienst; echte Anbieter noch offen, geprüft gegen die ShopTest-Simulatoren). Dazu die Anbindung von CRADiPa (`ppc-cradipa`, Vertrag SD-04 bis SD-09, getestet gegen das echte CRADiPa) und Modulwoche 4 Katalog und Preise (Artikel mit bis zu 10 Bildern und einer 3D-Ansicht, Preislisten der Distributoren, Kalkulation, Schutzregeln, Freigabe) mit Kompatibilitätsprüfung, Lägern, Verfügbarkeit K-07 und der Seite „Offene Punkte“. Aus Modulwoche 5 der Kern der Admin-API (`ppc-admin`: Passkeys, vier Admin-Stufen, Sitzungen, nur Büronetz).**
+**Version 0.8.29. Modulwoche 3 umfasst den Belegkern ([Belege](docs/belege.md)). Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise mit Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite `/siegel/`, Zeitstempel, WORM und Signierdienst; echte Anbieter noch offen, geprüft gegen die ShopTest-Simulatoren). Dazu die Anbindung von CRADiPa (`ppc-cradipa`, Vertrag SD-04 bis SD-09, getestet gegen das echte CRADiPa) und Modulwoche 4 Katalog und Preise (Artikel mit bis zu 10 Bildern und einer 3D-Ansicht, Preislisten der Distributoren, Kalkulation, Schutzregeln, Freigabe) mit Kompatibilitätsprüfung, Lägern, Verfügbarkeit K-07 und der Seite „Offene Punkte“. Aus Modulwoche 5 der Kern der Admin-API (`ppc-admin`: Passkeys, vier Admin-Stufen, Sitzungen, nur Büronetz).**
 Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). Befund zu `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Täglicher Siegellauf: [docs/betrieb-siegel.md](docs/betrieb-siegel.md). Katalog und Preise: [docs/katalog-preis.md](docs/katalog-preis.md). Läger, Kompatibilität, offene Punkte: [docs/lager-kompat.md](docs/lager-kompat.md). Admin-API: [docs/admin-api.md](docs/admin-api.md).
 
 | Crate | Pfad | Zweck |
@@ -40,6 +40,7 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 | `ppc-lager` | `crates/ppc-lager` | Läger, Lagerorte, Bestand, Reservierungen, Umlagerung, Lagerregel, Verfügbarkeit K-07, Nachbestellvorschlag |
 | `ppc-docgen` | `crates/ppc-docgen` | Belege als PDF/A-3b mit Typst, E-Rechnung ebInterface 6.1 und Factur-X eingebettet, Peppol-UBL, EPC-QR, Ablage mit Hash im Journal und WORM ([docs/belege.md](docs/belege.md)) |
 | `ppc-admin` | `crates/ppc-admin` | Admin-API: Passkey-Anmeldung (WebAuthn), vier Admin-Stufen, Sitzungen, Vorgänge der Stufe 4, nur Büronetz |
+| `ppc-sprache` | `crates/ppc-sprache` | englische Fassung der Meldungen bei der Ausgabe ([docs/sprachen.md](docs/sprachen.md)) |
 
 | Ordner | Inhalt |
 |---|---|
@@ -49,6 +50,7 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 | `betrieb/` | täglicher Siegellauf (`siegel-taeglich.sh`) mit systemd-Dienst und -Timer |
 | `oeffentlich/` | Transparenz- und CRA-Seite, Grundgerüst (`security.txt`); Shop-FAQ (`faq/`) |
 | `sicherheit/` | Bewertungen von Sicherheitsmeldungen, Audits ([Verfahren](docs/sicherheitsaudit.md), [SECURITY.md](SECURITY.md)) |
+| `sprachen/` | Texte aller Oberflächen je Sprache und englische Meldungen ([docs/sprachen.md](docs/sprachen.md)) |
 | `vorlagen/` | Typst-Vorlage der Belege (`belege/beleg.typ`) und Schrift Source Sans 3 (`schriften/`) |
 | `docs/schnittstellen/` | Verträge SD-01 bis SD-03 zu Signierdienst, Zeitstempel und WORM |
 
@@ -57,7 +59,7 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 Rust ab 1.88 (Edition 2024; `ppc-docgen` und damit `ppc-core` wegen Typst ab 1.92), kein `unsafe`, keine Gleitkommazahlen bei Beträgen (Clippy verbietet `float_arithmetic`).
 
 ```sh
-ci/pruefen.sh          # Format, Clippy, Tests, Testvektoren mit ppc-verify, Geheimnissuche
+ci/pruefen.sh          # Format, Clippy, Tests, Testvektoren mit ppc-verify, Sprachen, Geheimnissuche
 ci/db-test.sh          # Datenbank- und TLS-Tests gegen eine Wegwerf-PostgreSQL (ab 16) oder PPC_TEST_DATABASE_URL, dazu Rauchtest
 ci/sicherheitsbericht.sh # Sicherheitsbericht nach CRA (Ampel, Markdown + JSON), online auf dem Zweig sicherheitsberichte
 ci/sim-test.sh         # Siegellauf gegen die ShopTest-Simulatoren (SHOPTEST=../shoptest), mit Störungen

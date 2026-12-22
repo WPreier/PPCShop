@@ -2230,7 +2230,18 @@ impl Dienst {
     }
 }
 
+/// Every answer that carries a German `fehler` or `hinweis` gets the English text next to it, in
+/// `error` and `hint`. The German fields stay as they are.
 fn antwort(status: u16, v: &Value) -> Antwort {
+    let mut v = v.clone();
+    if let Some(o) = v.as_object_mut() {
+        for (deutsch, englisch) in [("fehler", "error"), ("hinweis", "hint")] {
+            if let Some(t) = o.get(deutsch).and_then(Value::as_str) {
+                let t = ppc_sprache::englisch(t);
+                o.insert(englisch.into(), t.into());
+            }
+        }
+    }
     Antwort {
         status,
         koerper: v.to_string(),

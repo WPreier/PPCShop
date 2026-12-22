@@ -1,0 +1,13 @@
+{
+ "title": "A napló pecsétjei",
+ "intro": "Az áruház naplóját minden nap lepecsételjük. A pecsét tartalmazza az események tartományát, az utolsó esemény hash-értékét és az összes bizonylat hash-értékéből képzett Merkle-gyökeret. Kétszer van aláírva, Ed25519 és ML-DSA-65 (FIPS 204) eljárással; mindkét aláírásnak érvényesnek kell lennie. A pecsét nem tartalmaz üzleti adatokat. Emellett egy eIDAS szerinti minősített bizalmi szolgáltató időbélyeggel (RFC 3161) igazolja, hogy a pecsét mikor létezett.",
+ "verify": "Akinek van számlája, könyvelési csomagja vagy másolata a naplóról, a nyílt forráskódú {programm} programmal és a nyilvános kulcsokkal igazolhatja, hogy azok a lepecsételés óta nem változtak:",
+ "number": "Sz.",
+ "created": "Létrehozva (UTC)",
+ "events": "Események",
+ "documents": "Bizonylatok",
+ "lastHash": "Utolsó hash",
+ "sealHash": "Pecsét hash-értéke",
+ "key": "Kulcs",
+ "timestamp": "Időbélyeg"
+}

@@ -9,7 +9,10 @@ use std::path::PathBuf;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ziel = PathBuf::from(std::env::args().nth(1).ok_or("Verzeichnis fehlt")?);
     std::fs::create_dir_all(&ziel)?;
-    for b in ppc_docgen::beispiel::alle() {
+    for b in ppc_docgen::beispiel::alle()
+        .into_iter()
+        .chain(ppc_docgen::beispiel::alle_englisch())
+    {
         let a = ppc_docgen::erzeugen(&b)?;
         std::fs::write(ziel.join(&a.pdf.name), &a.pdf.inhalt)?;
         for x in &a.xml {

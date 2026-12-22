@@ -23,13 +23,13 @@ fn main() -> ExitCode {
 
 fn einlesen(lieferant: &str, datei: &str) -> ExitCode {
     let Ok(url) = std::env::var("PPC_DATABASE_URL") else {
-        eprintln!("PPC_DATABASE_URL fehlt");
+        eprintln!("{}", ppc_sprache::text("PPC_DATABASE_URL fehlt"));
         return ExitCode::from(2);
     };
     let daten = match std::fs::read(datei) {
         Ok(d) => d,
         Err(e) => {
-            eprintln!("{datei}: {e}");
+            eprintln!("{}", ppc_sprache::text(format!("{datei}: {e}")));
             return ExitCode::from(1);
         }
     };
@@ -48,20 +48,26 @@ fn einlesen(lieferant: &str, datei: &str) -> ExitCode {
             hinweise,
         }) => {
             for h in &hinweise {
-                eprintln!("Hinweis: {h}");
+                eprintln!("{}", ppc_sprache::text(format!("Hinweis: {h}")));
             }
-            println!("Lauf {id}: {zeilen} Zeilen übernommen");
+            println!(
+                "{}",
+                ppc_sprache::text(format!("Lauf {id}: {zeilen} Zeilen übernommen"))
+            );
             ExitCode::SUCCESS
         }
         Ok(Lauf::Verworfen { id, gruende }) => {
             eprintln!(
-                "Lauf {id} verworfen, alter Stand gilt: {}",
-                gruende.join("; ")
+                "{}",
+                ppc_sprache::text(format!(
+                    "Lauf {id} verworfen, alter Stand gilt: {}",
+                    gruende.join("; ")
+                ))
             );
             ExitCode::from(3)
         }
         Err(e) => {
-            eprintln!("{e}");
+            eprintln!("{}", ppc_sprache::text(e));
             ExitCode::from(1)
         }
     }

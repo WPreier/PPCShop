@@ -1,0 +1,13 @@
+{
+ "title": "Selos do diario",
+ "intro": "O diario da tenda séllase cada día. O selo contén o intervalo de eventos, o hash do último evento e unha raíz de Merkle sobre os hashes de todos os documentos. Está asinado dúas veces, con Ed25519 e con ML-DSA-65 (FIPS 204); ambas as sinaturas deben ser válidas. O selo non contén datos comerciais. Ademais, un prestador cualificado de servizos de confianza segundo eIDAS confirma cun selo de tempo (RFC 3161) cando existía o selo.",
+ "verify": "Quen teña unha factura, un paquete contable ou unha copia do diario pode demostrar co programa de código aberto {programm} e as claves públicas que non se modificaron desde o selado:",
+ "number": "N.º",
+ "created": "Creado (UTC)",
+ "events": "Eventos",
+ "documents": "Documentos",
+ "lastHash": "Último hash",
+ "sealHash": "Hash do selo",
+ "key": "Clave",
+ "timestamp": "Selo de tempo"
+}

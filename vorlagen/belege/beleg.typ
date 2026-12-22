@@ -1,6 +1,6 @@
-// Co-author: OpenAI Codex. Version 2.
+// Co-author: OpenAI Codex. Version 3.
 // Vorlage für alle Belege von PPCShop (ppc-docgen, ShopPlan Kap. 12).
-// Fassung 2. Daten kommen aufbereitet aus Rust (/daten.json, crate
+// Fassung 3 (Deutsch und Englisch). Daten kommen aufbereitet aus Rust (/daten.json, crate
 // ppc-docgen, Modul ansicht); hier wird nur gesetzt, nicht gerechnet.
 //
 // Gestaltung (Auslegung bis zur Vorgabe durch PPC, Kap. 23): Schrift
@@ -8,6 +8,8 @@
 // nach DIN 5008 Form B (Fensterkuvert DL/C5 links).
 
 #let d = json("/daten.json")
+// Beschriftung in der Sprache des Belegs.
+#let t(de, en) = if d.sprache == "en" { en } else { de }
 #let farbe = rgb(if d.layout == none { "#1f4e79" } else { d.layout.color })
 #let grau = rgb("#5a5a5a")
 #let linie = 0.5pt + rgb("#b0b0b0")
@@ -17,7 +19,7 @@
   author: d.verkaeufer.zeilen.at(0),
   date: datetime(year: d.jahr, month: d.monat, day: d.tag),
 )
-#set text(font: "Source Sans 3", size: if d.layout != none { d.layout.size * 1pt } else if d.art == "auftragsbestaetigung" { 11pt } else { 10pt }, lang: "de", region: "AT")
+#set text(font: "Source Sans 3", size: if d.layout != none { d.layout.size * 1pt } else if d.art == "auftragsbestaetigung" { 11pt } else { 10pt }, lang: d.sprache, region: t("AT", "GB"))
 #set par(justify: false, leading: 0.55em)
 
 // E-Rechnung einbetten (PDF/A-3b, AFRelationship /Alternative).
@@ -47,7 +49,7 @@
       column-gutter: 4mm,
       ..d.fuss.map(spalte => spalte.join[\ ]),
       align(right)[
-        Seite #counter(page).display() von #counter(page).final().first() \
+        #t("Seite", "Page") #counter(page).display() #t("von", "of") #counter(page).final().first() \
         #d.nummer
       ],
     )
@@ -83,14 +85,14 @@
 #v(0.6em)
 
 #if d.lieferadresse != none [
-  #text(fill: grau)[Lieferanschrift:] #d.lieferadresse.zeilen.join(", ")
+  #text(fill: grau)[#t("Lieferanschrift:", "Delivery address:")] #d.lieferadresse.zeilen.join(", ")
   #v(0.4em)
 ]
 
 // Positionen.
-#let kopfzelle(t, rechts: false) = {
+#let kopfzelle(inhalt, rechts: false) = {
   set text(weight: "bold", fill: white, size: 9.5pt)
-  if rechts { align(right, t) } else { t }
+  if rechts { align(right, inhalt) } else { inhalt }
 }
 #let zeile-inhalt(z) = [
   #z.bezeichnung
@@ -105,10 +107,10 @@
       fill: (x, y) => if y == 0 { farbe },
       inset: (x: 1mm, y: 1.6mm),
       table.header(
-        kopfzelle[Pos.], kopfzelle[Art.-Nr.], kopfzelle[Bezeichnung],
-        kopfzelle(rechts: true)[Menge], kopfzelle[Einh.],
-        kopfzelle(rechts: true)[Preis/Einh. €], kopfzelle(rechts: true)[USt],
-        kopfzelle(rechts: true)[Betrag €],
+        kopfzelle[#t("Pos.", "No.")], kopfzelle[#t("Art.-Nr.", "Item no.")], kopfzelle[#t("Bezeichnung", "Description")],
+        kopfzelle(rechts: true)[#t("Menge", "Qty")], kopfzelle[#t("Einh.", "Unit")],
+        kopfzelle(rechts: true)[#t("Preis/Einh. €", "Unit price €")], kopfzelle(rechts: true)[#t("USt", "VAT")],
+        kopfzelle(rechts: true)[#t("Betrag €", "Amount €")],
       ),
       ..d.zeilen.map(z => (
         z.nr, text(size: 9.5pt)[#z.artikelnummer], zeile-inhalt(z),
@@ -123,8 +125,8 @@
       fill: (x, y) => if y == 0 { farbe },
       inset: (x: 1mm, y: 1.6mm),
       table.header(
-        kopfzelle[Pos.], kopfzelle[Art.-Nr.], kopfzelle[Bezeichnung],
-        kopfzelle(rechts: true)[Menge], kopfzelle[Einh.],
+        kopfzelle[#t("Pos.", "No.")], kopfzelle[#t("Art.-Nr.", "Item no.")], kopfzelle[#t("Bezeichnung", "Description")],
+        kopfzelle(rechts: true)[#t("Menge", "Qty")], kopfzelle[#t("Einh.", "Unit")],
       ),
       ..d.zeilen.map(z => (
         z.nr, text(size: 9.5pt)[#z.artikelnummer], zeile-inhalt(z),
@@ -142,8 +144,8 @@
     fill: (x, y) => if y == 0 { farbe },
     inset: (x: 1mm, y: 1.6mm),
     table.header(
-      kopfzelle[Beleg], kopfzelle[vom], kopfzelle[fällig seit],
-      kopfzelle(rechts: true)[offen €],
+      kopfzelle[#t("Beleg", "Document")], kopfzelle[#t("vom", "of")], kopfzelle[#t("fällig seit", "due since")],
+      kopfzelle(rechts: true)[#t("offen €", "open €")],
     ),
     ..d.posten.map(p => (p.nummer, p.datum, p.faellig, align(right)[#p.offen])).flatten(),
   )
@@ -176,18 +178,18 @@
     #for z in d.zahlung [#z \ ]
     #if d.zahlhinweis [
       #v(0.3em)
-      Zahlungsreferenz (Verwendungszweck):
+      #t("Zahlungsreferenz (Verwendungszweck):", "Payment reference (remittance information):")
       #text(weight: "bold", size: 11pt)[#d.zahlungsreferenz_gruppiert] \
-      #text(size: 9pt, fill: grau)[Bitte geben Sie diese Referenz bei der Überweisung an.]
+      #text(size: 9pt, fill: grau)[#t("Bitte geben Sie diese Referenz bei der Überweisung an.", "Please quote this reference with your bank transfer.")]
     ] else if d.zahlungsreferenz != "" [
       #v(0.3em)
-      #text(size: 9.5pt, fill: grau)[Referenz für Rückfragen: #d.zahlungsreferenz_gruppiert]
+      #text(size: 9.5pt, fill: grau)[#t("Referenz für Rückfragen:", "Reference for enquiries:") #d.zahlungsreferenz_gruppiert]
     ]
   ],
   ..if d.zahlcode {
     (align(center)[
-      #image("/zahlcode.svg", width: 28mm, alt: "EPC-QR-Code zum Bezahlen")
-      #text(size: 7pt, fill: grau)[Überweisung per Banking-App]
+      #image("/zahlcode.svg", width: 28mm, alt: t("EPC-QR-Code zum Bezahlen", "EPC QR code for payment"))
+      #text(size: 7pt, fill: grau)[#t("Überweisung per Banking-App", "Transfer by banking app")]
     ],)
   } else { () },
 ))
@@ -199,7 +201,7 @@
 
 #if d.eingebettet.len() > 0 [
   #v(0.6em)
-  #text(size: 8.5pt, fill: grau)[Eingebettete Rechnungsdaten: #d.eingebettet.join(" und ") (PDF/A-3).]
+  #text(size: 8.5pt, fill: grau)[#t("Eingebettete Rechnungsdaten:", "Embedded invoice data:") #d.eingebettet.join(t(" und ", " and ")) (PDF/A-3).]
 ]
 #v(1fr)
-#align(right, text(size: 6.5pt, fill: grau)[Vorlage #d.vorlage])
+#align(right, text(size: 6.5pt, fill: grau)[#t("Vorlage", "Template") #d.vorlage])

@@ -4,7 +4,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(__dirname+'/shoplab
 (async()=>{
  const browser=await chromium.launch({channel:'msedge',args:url==='https://shoplab.ppc.at/'?['--host-resolver-rules=MAP shoplab.ppc.at 82.149.107.70','--no-proxy-server']:[]});
  try{for(const width of [390,1366]){
- const p=await browser.newPage({viewport:{width,height:850}});
+ const p=await browser.newPage({viewport:{width,height:850},locale:'de-AT'});
  p.setDefaultTimeout(4500);
  const errors=[];p.on('pageerror',e=>errors.push(String(e)));p.on('request',r=>{if(r.method()!=='GET'&&!r.url().endsWith('/account/me'))errors.push(r.method())});
  // Keep fixture tests deterministic even when the real catalog grows.
@@ -35,6 +35,8 @@ const url=process.argv[2]||require('node:url').pathToFileURL(__dirname+'/shoplab
    assert.ok((await p.textContent('#accessLogin')).length>0);
    await p.click('#mode');
    assert.equal(await p.locator('html').getAttribute('lang'),locale);
+   assert.equal(new URL(p.url()).searchParams.get('lang'),locale);
+   if(locale!=='de')assert.doesNotMatch(await p.innerText('body'),/Warenkorb|Zubehör|Empfohlen|undefined/,locale);
    assert.equal(await p.locator('article').count(),6);
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),locale);
    await p.locator('[data-add]').first().click();await p.click('#cart');await p.click('#review');await p.click('#finish');await p.click('#close');
@@ -45,7 +47,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(__dirname+'/shoplab
    const path=new URL(r.request().url()).pathname;
    if(path==='/account/me')return r.fulfill({json:{person:null}});
    if(path==='/catalog.json')return r.fulfill({json:[{name:'<b>USB</b>',number:'A-123456',maker:'Lab',group:'USB',groups:['USB','Test'],features:{RAM_GB:'16'},description:'<i>spec</i>',variant:'Red',specs:'2 m',gross:1440,image:''}]});
-   if(!['/','/lab.js','/portal.js'].includes(path))return r.abort();
+   if(!['/','/sprachen.js','/lab.js','/portal.js'].includes(path))return r.abort();
    return r.fulfill({path:__dirname+'/shoplab/'+(path==='/'?'index.html':path.slice(1))});
  });
  await p.goto('https://store.example.test/?sku=A-123456');

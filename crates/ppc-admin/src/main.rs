@@ -42,7 +42,7 @@ fn main() -> ExitCode {
         Some("serve" | "dienst") => match laufen() {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
-                eprintln!("ERROR: {e}");
+                eprintln!("ERROR: {}", ppc_sprache::text(e));
                 ExitCode::FAILURE
             }
         },
@@ -68,7 +68,7 @@ fn main() -> ExitCode {
                     ExitCode::SUCCESS
                 }
                 Err(e) => {
-                    eprintln!("ERROR: {e}");
+                    eprintln!("ERROR: {}", ppc_sprache::text(e));
                     ExitCode::FAILURE
                 }
             }
@@ -112,7 +112,13 @@ fn laufen() -> Result<(), String> {
     let mut c = datenbank()?;
     let adresse = umgebung("PPC_ADMIN_ADRESSE", "127.0.0.1:8095");
     let server = tiny_http::Server::http(&adresse).map_err(|e| e.to_string())?;
-    eprintln!("ppc-admin {} auf {adresse}", env!("CARGO_PKG_VERSION"));
+    eprintln!(
+        "{}",
+        ppc_sprache::text(format!(
+            "ppc-admin {} auf {adresse}",
+            env!("CARGO_PKG_VERSION")
+        ))
+    );
     Dienst::neu(e, Box::new(SystemUhr)).laufen(&mut c, &server);
     Ok(())
 }

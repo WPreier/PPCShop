@@ -1,0 +1,13 @@
+{
+ "title": "Sigiliile jurnalului",
+ "intro": "Jurnalul magazinului este sigilat în fiecare zi. Sigiliul conține intervalul evenimentelor, hashul ultimului eveniment și o rădăcină Merkle peste hashurile tuturor documentelor. Este semnat de două ori, cu Ed25519 și cu ML-DSA-65 (FIPS 204); ambele semnături trebuie să fie valide. Sigiliul nu conține date comerciale. În plus, un prestator calificat de servicii de încredere conform eIDAS confirmă printr-o marcă temporală (RFC 3161) când exista sigiliul.",
+ "verify": "Oricine are o factură, un pachet contabil sau o copie a jurnalului poate dovedi, cu programul open source {programm} și cu cheile publice, că acestea nu au fost modificate de la sigilare:",
+ "number": "Nr.",
+ "created": "Creat (UTC)",
+ "events": "Evenimente",
+ "documents": "Documente",
+ "lastHash": "Ultimul hash",
+ "sealHash": "Hashul sigiliului",
+ "key": "Cheie",
+ "timestamp": "Marcă temporală"
+}

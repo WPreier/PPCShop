@@ -1,4 +1,4 @@
-# Co-author: OpenAI Codex (Versional alignment 0.8.28)
+# Co-author: OpenAI Codex (Versional alignment 0.8.29)
 [workspace]
 resolver = "3"
 members = [
@@ -22,11 +22,11 @@ members = [
     "crates/ppc-lager",
     "crates/ppc-docgen",
     "crates/ppc-admin",
-
+    "crates/ppc-sprache",
 ]
 
 [workspace.package]
-version = "0.8.28"
+version = "0.8.29"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/WPreier/PPCShop"
@@ -58,6 +58,7 @@ hmac = "0.12"
 csv = "1.3"
 ppc-siegel = { path = "crates/ppc-siegel" }
 ppc-signer = { path = "crates/ppc-signer" }
+ppc-sprache = { path = "crates/ppc-sprache" }
 ppc-uhr = { path = "crates/ppc-uhr" }
 ppc-journal = { path = "crates/ppc-journal" }
 ppc-verify = { path = "crates/ppc-verify" }

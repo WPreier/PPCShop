@@ -8,6 +8,10 @@ Module week 3, Work package AP-2 (ShopPlan chap. 08, 12, 17, 40; tests BEL-01, B
 
 PPCShop uses ppcshop.at and rechnung@ppcshop.at. ShopLab test invoices and credit notes use the Sparkasse Baden IBAN from the private file ~/shoplab/secrets/sample-iban (0600). A missing or invalid value stops the test. Never commit this file. Public fixtures use a synthetic example. Austrian domestic documents omit the BIC, including the electronic payment fields. The discount date must be between issue and due date inclusive. An order confirmation shows the order total without payment data, reference or bank details. ShopLab sample PDFs never include a payment QR code.
 
+## Template 3 · 0.8.29 · English documents
+
+With `"sprache": "en"` in the document model, titles, labels, payment text, tax notes, dates and numbers appear in English, also in the e-invoice. Without it the document stays German and the stored model does not change. German documents look the same as with template 2, only the template identifier is new. Product texts, discount reasons and seller notes come from the data and are not translated. Which version of an English document is legally binding still has to be settled with the tax adviser.
+
 ## Procedure
 
 1. The shop builds up from order, demand or delivery **Model of evidence** `beleg/1` (`ppc_docgen::modell::Beleg`, JSON). Amounts are whole cents, quantities thousandths, tax rates hundredths of a percent. There are no floating point numbers.
@@ -54,7 +58,7 @@ The PDF is **PDF/A-3b** and contains as associated files (`AFRelationship /Alter
 
 ## Database (migration 0009)
 
-* `beleg.beleg`: number, type, circle, year, date, recipient, net/tax/gross/payable, payment reference, reference, model (jsonb), template (`beleg-2@<hash>`), Journal Event. CHECKs: Circle fits the type, year to number, gross = net + tax, credit only with reference; trigger checks the payment reference against `beleg.zahlungsreferenz(nummer)`.
+* `beleg.beleg`: number, type, circle, year, date, recipient, net/tax/gross/payable, payment reference, reference, model (jsonb), template (`beleg-3@<hash>`), Journal Event. CHECKs: Circle fits the type, year to number, gross = net + tax, credit only with reference; trigger checks the payment reference against `beleg.zahlungsreferenz(nummer)`.
 * `beleg.datei`: Content (bytea) with `CHECK (sha256 = sha256(inhalt))`, PDF starts with `%PDF-`.
 * `beleg.archiv`: WORM key, version, lockdown period.
 * All three are **Invariable** (no UPDATE, DELETE, TRUNCATE, also for `postgres`). `ppc_core` SELECT and INSERT may: `ppc_verify` only SELECT.
@@ -63,7 +67,7 @@ The PDF is **PDF/A-3b** and contains as associated files (`AFRelationship /Alter
 ## Commands
 
 ```sh
-cargo run -p ppc-docgen --example beispiele -- ziel/belege          # 8 Beispielbelege
+cargo run -p ppc-docgen --example beispiele -- ziel/belege          # 16 sample documents (German and English)
 PPC_DATABASE_URL=… cargo run -p ppc-core -- beleg-erzeugen beleg.json [beleg.pdf]
 PPC_DATABASE_URL=… PPC_WORM_ENDPUNKT=… PPC_WORM_BUCKET=… PPC_WORM_SCHLUESSEL_ID=… \
   PPC_WORM_GEHEIMNIS=datei cargo run -p ppc-core -- belege-archivieren
@@ -104,4 +108,4 @@ Wolfgang Preier confirmed all ten interpretations on 16.12.2026 at 00:52.
 * Mail (M-Con) and Peppol access point.
 * Match the document number format with the tax consultation.
 * Handing over to the accounting department (Ch. 12, waiting for O-01).
-* Multilingual documents (currently German).
+* Documents in further languages (currently German and English, [Languages](sprachen.md)).

@@ -1,0 +1,13 @@
+{
+ "title": "Pieczęcie dziennika",
+ "intro": "Dziennik sklepu jest pieczętowany codziennie. Pieczęć zawiera zakres zdarzeń, skrót ostatniego zdarzenia i korzeń Merkle’a ze skrótów wszystkich dokumentów. Jest podpisana dwukrotnie, za pomocą Ed25519 i ML-DSA-65 (FIPS 204); oba podpisy muszą być ważne. Pieczęć nie zawiera danych handlowych. Dodatkowo kwalifikowany dostawca usług zaufania zgodnie z eIDAS potwierdza znacznikiem czasu (RFC 3161), kiedy pieczęć istniała.",
+ "verify": "Każdy, kto ma fakturę, pakiet księgowy lub kopię dziennika, może za pomocą otwartego programu {programm} i kluczy publicznych wykazać, że nie zostały one zmienione od chwili opieczętowania:",
+ "number": "Nr",
+ "created": "Utworzono (UTC)",
+ "events": "Zdarzenia",
+ "documents": "Dokumenty",
+ "lastHash": "Ostatni skrót",
+ "sealHash": "Skrót pieczęci",
+ "key": "Klucz",
+ "timestamp": "Znacznik czasu"
+}

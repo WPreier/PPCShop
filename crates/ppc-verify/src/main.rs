@@ -26,7 +26,7 @@ fn main() -> ExitCode {
     let text = match std::fs::read_to_string(pfad) {
         Ok(t) => t,
         Err(e) => {
-            eprintln!("{pfad}: {e}");
+            eprintln!("{}", ppc_sprache::text(format!("{pfad}: {e}")));
             return ExitCode::from(2);
         }
     };
@@ -37,20 +37,23 @@ fn main() -> ExitCode {
     let zeilen = match zeilen {
         Ok(z) => z,
         Err(e) => {
-            eprintln!("{pfad}: {e}");
+            eprintln!("{}", ppc_sprache::text(format!("{pfad}: {e}")));
             return ExitCode::from(2);
         }
     };
     match ppc_verify::kette_pruefen(&zeilen) {
         Ok(b) => {
             println!(
-                "OK: {} Ereignisse, letzte seq {}, letzter Hash {}",
-                b.anzahl, b.letzte_seq, b.letzter_hash
+                "{}",
+                ppc_sprache::text(format!(
+                    "OK: {} Ereignisse, letzte seq {}, letzter Hash {}",
+                    b.anzahl, b.letzte_seq, b.letzter_hash
+                ))
             );
             ExitCode::SUCCESS
         }
         Err(f) => {
-            println!("{f}");
+            println!("{}", ppc_sprache::text(f));
             ExitCode::from(1)
         }
     }
@@ -93,15 +96,15 @@ fn siegel(ordner: &str, export: &str, schluessel: &[String]) -> ExitCode {
     })();
     match ergebnis {
         Ok(Ok(t)) => {
-            println!("{t}");
+            println!("{}", ppc_sprache::text(t));
             ExitCode::SUCCESS
         }
         Ok(Err(t)) => {
-            println!("{t}");
+            println!("{}", ppc_sprache::text(t));
             ExitCode::from(1)
         }
         Err(e) => {
-            eprintln!("{e}");
+            eprintln!("{}", ppc_sprache::text(e));
             ExitCode::from(2)
         }
     }

@@ -1,0 +1,12 @@
+[
+ "gesperrt",
+ "widerrufen",
+ "/v1/passkeys/x/widerrufen",
+ "| Typ | Kurzname | Auslöser | Mögliche Entscheidungen | Frist und Automatik | Admin-Stufe |\\n|---|---|---|---|---|---|",
+ "keine",
+ " oder ",
+ "Der Betrag ist bereits bezahlt.",
+ "Zahlbar bis {} ohne Abzug.",
+ "Bei Zahlung bis {} erhalten Sie {} % Skonto ({} €). Bitte überweisen Sie dann {} €. Ohne Skonto ist der volle Betrag bis {} fällig.",
+ "HMAC nimmt jede Schlüssellänge"
+]

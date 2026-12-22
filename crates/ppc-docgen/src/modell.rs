@@ -51,14 +51,14 @@ impl Art {
     }
 
     /// Title on the receipt.
-    pub fn titel(self) -> &'static str {
+    pub fn titel(self, s: Sprache) -> &'static str {
         match self {
-            Art::Rechnung => "Rechnung",
-            Art::Gutschrift => "Gutschrift",
-            Art::Lieferschein => "Lieferschein",
-            Art::Auftragsbestaetigung => "Auftragsbestätigung",
-            Art::Mahnung => "Zahlungserinnerung",
-            Art::Angebot => "Angebot",
+            Art::Rechnung => s.w("Rechnung", "Invoice"),
+            Art::Gutschrift => s.w("Gutschrift", "Credit note"),
+            Art::Lieferschein => s.w("Lieferschein", "Delivery note"),
+            Art::Auftragsbestaetigung => s.w("Auftragsbestätigung", "Order confirmation"),
+            Art::Mahnung => s.w("Zahlungserinnerung", "Payment reminder"),
+            Art::Angebot => s.w("Angebot", "Quotation"),
         }
     }
 
@@ -93,6 +93,48 @@ impl Art {
 
     pub fn aus_kreis(kreis: &str) -> Option<Art> {
         Art::ALLE.into_iter().find(|a| a.kreis() == kreis)
+    }
+}
+
+/// Language of the visible texts of a document. Numbers, codes and amounts are the same in both.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Sprache {
+    #[default]
+    De,
+    En,
+}
+
+impl Sprache {
+    pub fn ist_deutsch(&self) -> bool {
+        *self == Sprache::De
+    }
+
+    pub fn code(self) -> &'static str {
+        self.w("de", "en")
+    }
+
+    /// Selects the text for this language.
+    pub fn w(self, deutsch: &'static str, englisch: &'static str) -> &'static str {
+        match self {
+            Sprache::De => deutsch,
+            Sprache::En => englisch,
+        }
+    }
+
+    /// Turns a number in German spelling (`1.234,56`) into the spelling of this language.
+    pub fn zahl(self, text: String) -> String {
+        match self {
+            Sprache::De => text,
+            Sprache::En => text
+                .chars()
+                .map(|c| match c {
+                    '.' => ',',
+                    ',' => '.',
+                    c => c,
+                })
+                .collect(),
+        }
     }
 }
 
@@ -175,17 +217,22 @@ impl Kategorie {
 
     /// Note on the supporting document and the ground for exemption (BT-120) for categories without
     /// tax.
-    pub fn vermerk(self) -> Option<&'static str> {
+    pub fn vermerk(self, s: Sprache) -> Option<&'static str> {
         match self {
             Kategorie::S | Kategorie::Z => None,
-            Kategorie::E => Some("Steuerfrei"),
-            Kategorie::AE => Some(
+            Kategorie::E => Some(s.w("Steuerfrei", "VAT exempt")),
+            Kategorie::AE => Some(s.w(
                 "Übergang der Steuerschuld auf den Leistungsempfänger (Reverse Charge, § 19 UStG bzw. Art. 196 MwStSystRL)",
-            ),
-            Kategorie::K => Some(
+                "Reverse charge: the recipient is liable for the VAT (§ 19 UStG, Art. 196 VAT Directive 2006/112/EC)",
+            )),
+            Kategorie::K => Some(s.w(
                 "Steuerfreie innergemeinschaftliche Lieferung (Art. 6 Abs. 1 und Art. 7 UStG, Art. 138 MwStSystRL)",
-            ),
-            Kategorie::G => Some("Steuerfreie Ausfuhrlieferung (§ 7 UStG)"),
+                "VAT-exempt intra-Community supply (Art. 6(1) and Art. 7 UStG, Art. 138 VAT Directive 2006/112/EC)",
+            )),
+            Kategorie::G => Some(s.w(
+                "Steuerfreie Ausfuhrlieferung (§ 7 UStG)",
+                "VAT-exempt export supply (§ 7 UStG)",
+            )),
         }
     }
 
@@ -362,6 +409,10 @@ pub struct Beleg {
     /// Currency, currently only `EUR`.
     #[serde(default = "eur")]
     pub waehrung: String,
+    /// Language of the texts. German is not written, so that the stored model and its hash stay the
+    /// same as before this field existed.
+    #[serde(default, skip_serializing_if = "Sprache::ist_deutsch")]
+    pub sprache: Sprache,
 }
 
 fn eur() -> String {
@@ -389,6 +440,7 @@ impl Beleg {
             gueltig_bis: None,
             hinweise: Vec::new(),
             waehrung: eur(),
+            sprache: Sprache::De,
         }
     }
 }
