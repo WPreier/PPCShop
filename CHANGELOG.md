@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.8.31 – 2026-12-23
+
+Claude im Auftrag von Wolfgang Preier. Alle Oberflächen gibt es jetzt in 31 europäischen Sprachen ([Sprachen](docs/sprachen.md)).
+
+* Neu: Maltesisch, Luxemburgisch, Norwegisch, Isländisch, Albanisch, Bosnisch und Serbisch in lateinischer Schrift.
+* Administration: vollständig in allen 31 Sprachen, bisher nur Deutsch und Englisch. Eine Auswahlliste ersetzt die Links, die geöffnete Ansicht bleibt beim Sprachwechsel erhalten.
+* Siegel-Seite: jetzt auch in Irisch und Türkisch.
+* Shop erkennt Browser mit Norwegisch (`no`, `nn`) und Montenegrinisch (`cnr`).
+* Programme, Datenbank, Journal und Siegel sind unverändert. Fehlermeldungen des Servers bleiben Deutsch und Englisch.
+* Die Übersetzungen stammen von einer KI und sind noch nicht von Muttersprachlern geprüft.
+
 ## 0.8.30 – 2026-12-23
 
 Claude im Auftrag von Wolfgang Preier. Ordner und Dateien der Siegel heißen jetzt wie im Repository `ppcshop-seal`.

@@ -1,0 +1,13 @@
+{
+ "title": "Innsigli dagbókarinnar",
+ "intro": "Dagbók verslunarinnar er innsigluð á hverjum degi. Innsiglið inniheldur svið atburða, tætigildi síðasta atburðar og Merkle-rót yfir tætigildi allra fylgiskjala. Það er undirritað tvisvar, með Ed25519 og með ML-DSA-65 (FIPS 204); báðar undirskriftir verða að vera gildar. Innsiglið inniheldur engin viðskiptagögn. Auk þess staðfestir fullgildur traustþjónustuveitandi samkvæmt eIDAS með tímastimpli (RFC 3161) hvenær innsiglið lá fyrir.",
+ "verify": "Hver sem hefur reikning, bókhaldspakka eða afrit af dagbókinni getur með opna forritinu {programm} og opinberu lyklunum sýnt fram á að þeim hafi ekki verið breytt frá innsiglun:",
+ "number": "Nr.",
+ "created": "Búið til (UTC)",
+ "events": "Atburðir",
+ "documents": "Fylgiskjöl",
+ "lastHash": "Síðasta tætigildi",
+ "sealHash": "Tætigildi innsiglis",
+ "key": "Lykill",
+ "timestamp": "Tímastimpill"
+}

@@ -1,0 +1,13 @@
+{
+ "title": "Séalaí an dialainne",
+ "intro": "Séalaítear dialann an tsiopa gach lá. Tá raon na n-imeachtaí, hais an imeachta dheireanaigh agus fréamh Merkle thar haiseanna na ndoiciméad uile sa séala. Sínítear faoi dhó é, le Ed25519 agus le ML-DSA-65 (FIPS 204); caithfidh an dá shíniú a bheith bailí. Níl aon sonraí gnó sa séala. Ina theannta sin, deimhníonn soláthraí cáilithe seirbhísí iontaoibhe faoi eIDAS le stampa ama (RFC 3161) cathain a bhí an séala ann.",
+ "verify": "Is féidir le duine ar bith a bhfuil sonrasc, pacáiste cuntasaíochta nó cóip den dialann aige a chruthú leis an gclár foinse oscailte {programm} agus leis na heochracha poiblí nár athraíodh iad ó séalaíodh iad:",
+ "number": "Uimh.",
+ "created": "Cruthaithe (UTC)",
+ "events": "Imeachtaí",
+ "documents": "Doiciméid",
+ "lastHash": "Hais dheireanach",
+ "sealHash": "Hais an tséala",
+ "key": "Eochair",
+ "timestamp": "Stampa ama"
+}
