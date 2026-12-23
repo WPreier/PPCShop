@@ -1,5 +1,16 @@
 # Änderungen
 
+## Unveröffentlicht: Kunden und Aufträge auf Rechnung (AP-5, 23.12.2026)
+
+Claude im Auftrag von Wolfgang Preier. Datenmodell und Abläufe ohne Weboberfläche ([Kunden und Aufträge](docs/kunden-auftraege.md)). Die Versionsnummer kommt beim Merge.
+
+* Neu `ppc-kunde`: Konto für Firma oder Privat, Benutzer mit Rolle, Freigaberecht und Monatsbudget, Adressen, Kundenkonditionen, Sperre und Löschantrag nach Kap. 39.
+* Neu `ppc-auftrag`: Kassenstand mit Prüfsumme, Bestellung mit festem Preis und Reservierung, Bestellgrenze 1.000 €, Freigabe durch Firma und PPC, Sofortannahme, Rückzug, Storno und Fristen.
+* Migration 0023 mit den Schemas `kunde`, `kunde_gesperrt` und `auftrag`, Kundenkonditionen und dem Nummernkreis `BE`. Das Zurücknehmen ist gesperrt, sobald es Kunden oder Bestellungen gibt.
+* Neuer Befehl `ppc-core bestellungen-ablaufen` (`expire-orders`).
+* `ppc-lager`: Reservierungen eines Vorgangs lesen und verlängern.
+* Die ShopLab-Simulation ist unverändert. Neun Auslegungen warten auf Bestätigung.
+
 ## Dokumentation zu 0.8.32 (23.12.2026)
 
 Claude im Auftrag von Wolfgang Preier. Anleitung „Neue Version einspielen“ nach dem Einspielen von 0.8.32 auf dem ShopLab-Server berichtigt: Pfade zum Bauen, Datenbanksicherung im Skript, Programmname von `shoplab-admin`, Timer während des Tauschs. Kein neuer Programmstand.

@@ -2382,6 +2382,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "ppc-auftrag"
+version = "0.8.32"
+dependencies = [
+ "jiff",
+ "postgres",
+ "ppc-aufgabe",
+ "ppc-db",
+ "ppc-journal",
+ "ppc-katalog",
+ "ppc-kunde",
+ "ppc-lager",
+ "ppc-preis",
+ "serde_json",
+ "sha2 0.10.9",
+ "uuid",
+]
+
+[[package]]
 name = "ppc-beleg"
 version = "0.8.32"
 
@@ -2392,6 +2410,7 @@ dependencies = [
  "hex",
  "jiff",
  "ppc-aufgabe",
+ "ppc-auftrag",
  "ppc-db",
  "ppc-docgen",
  "ppc-katalog",
@@ -2501,6 +2520,20 @@ version = "0.8.32"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "ppc-kunde"
+version = "0.8.32"
+dependencies = [
+ "jiff",
+ "postgres",
+ "ppc-db",
+ "ppc-journal",
+ "ppc-katalog",
+ "ppc-preis",
+ "serde_json",
+ "uuid",
 ]
 
 [[package]]
