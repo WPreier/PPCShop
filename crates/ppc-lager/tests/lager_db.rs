@@ -465,6 +465,7 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
     let kette = ppc_db::journal::lesen(&mut d.client, 1).unwrap();
     ppc_journal::kette::pruefen_ganz(&kette).unwrap();
 
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 25);
     // 0024 refuses as long as a sent ticket exists.
     let e = migration::zuruecknehmen(&mut d.client).unwrap_err();
     assert!(e.to_string().contains("Rückbau von 0024 verweigert"), "{e}");

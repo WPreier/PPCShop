@@ -48,7 +48,7 @@ What exactly is implemented and what is still missing: [docs/stufe-0.md](docs/st
 
 | Folder | Contents |
 |---|---|
-| `migrationen/` | SQL migrations `NNNN_name.sql` with reverse script `NNNN_name.zurueck.sql` (0001 journal, 0002 seals and number series, 0003 exports and admin actions, 0004 6-digit document number and payment reference, 0005 timestamps, 0006 CRADiPa evidence, 0007 catalogue, purchasing, prices, 0008 warehouses, attributes, open items, 0009 documents, 0010 admin access, 0011 to 0022 ShopLab, 0023 customers and orders, 0024 IT tickets) |
+| `migrationen/` | SQL migrations `NNNN_name.sql` with reverse script `NNNN_name.zurueck.sql` (0001 journal, 0002 seals and number series, 0003 exports and admin actions, 0004 6-digit document number and payment reference, 0005 timestamps, 0006 CRADiPa evidence, 0007 catalogue, purchasing, prices, 0008 warehouses, attributes, open items, 0009 documents, 0010 admin access, 0011 to 0022 ShopLab, 0023 customers and orders, 0024 IT tickets, 0025 evidence and highest limits) |
 | `journal/vektoren-v1.json` | 20 fixed test vectors of the hash contract (ch. 40); every implementation must pass them |
 | `ci/` | all checks as scripts, independent of GitHub (ADR-26) |
 | `betrieb/` | daily seal run (`siegel-taeglich.sh`) with systemd service and timer, ticket run and receiver for ticket notifications |

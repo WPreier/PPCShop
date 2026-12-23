@@ -566,6 +566,11 @@ impl Dienst {
                     action @ ("release" | "preview" | "printed"),
                 ],
             ) if lab_probes() => self.template_action(tx, &wer, a, jetzt, action),
+            // Chapter 48 §2: everything that waits for an admin, most urgent first.
+            ("GET", ["v1", "offene-punkte"]) => {
+                self.stufe(tx, &wer, Stufe::Lesen, a, jetzt)?;
+                offene_punkte(tx)
+            }
             ("GET", ["v1", "jobs"]) => {
                 self.stufe(tx, &wer, Stufe::Lesen, a, jetzt)?;
                 let filter = abfrage.strip_prefix("state=").unwrap_or("all");
@@ -2230,6 +2235,32 @@ impl Dienst {
     }
 }
 
+/// Open points with their ticket. The link comes from the ticket system and only counts as https.
+fn offene_punkte(tx: &mut Transaction<'_>) -> Result<(u16, Value), F> {
+    let tickets = ppc_aufgabe::ticket::anzeige(tx).map_err(|e| f(500, &e))?;
+    let punkte: Vec<Value> = ppc_aufgabe::offene(tx)
+        .map_err(|e| f(500, &e))?
+        .iter()
+        .map(|p| {
+            let t = tickets.get(&p.nummer);
+            json!({
+                "nummer": p.nummer,
+                "typ": p.typ.als_text(),
+                "bezug": p.bezug,
+                "satz": p.satz,
+                "prioritaet": p.prioritaet.als_text(),
+                "frist": p.frist.map(|x| x.to_string()),
+                "admin_stufe": p.admin_stufe,
+                "status": p.status,
+                "bearbeiter": p.bearbeiter,
+                "ticket": t.and_then(|t| t.it_ticket_id.clone()),
+                "ticket_link": t.and_then(|t| t.link.clone()).filter(|l| l.starts_with("https://")),
+            })
+        })
+        .collect();
+    Ok((200, json!({"punkte": punkte})))
+}
+
 /// Every answer that carries a German `fehler` or `hinweis` gets the English text next to it, in
 /// `error` and `hint`. The German fields stay as they are.
 fn antwort(status: u16, v: &Value) -> Antwort {
@@ -2404,6 +2435,7 @@ fn network_route(method: &str, path: &str) -> bool {
                 | "/v1/catalog"
                 | "/v1/templates"
                 | "/v1/jobs"
+                | "/v1/offene-punkte"
         ) | (
             "POST",
             "/v1/anmeldung/start"

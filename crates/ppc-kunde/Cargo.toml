@@ -13,6 +13,7 @@ ppc-db.workspace = true
 ppc-journal.workspace = true
 ppc-katalog.workspace = true
 ppc-preis.workspace = true
+ppc-uhr.workspace = true
 postgres.workspace = true
 serde_json.workspace = true
 uuid.workspace = true

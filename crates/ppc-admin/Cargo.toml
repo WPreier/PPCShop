@@ -10,6 +10,7 @@ rust-version = "1.92"
 publish = false
 
 [dependencies]
+ppc-aufgabe.workspace = true
 ppc-sprache.workspace = true
 ppc-docgen.workspace = true
 csv.workspace = true

@@ -173,6 +173,12 @@ pub const MIGRATIONEN: &[Migration] = &[
         vorwaerts: include_str!("../../../migrationen/0024_tickets.sql"),
         zurueck: include_str!("../../../migrationen/0024_tickets.zurueck.sql"),
     },
+    Migration {
+        nummer: 25,
+        name: "nachweis_grenzen",
+        vorwaerts: include_str!("../../../migrationen/0025_nachweis_grenzen.sql"),
+        zurueck: include_str!("../../../migrationen/0025_nachweis_grenzen.zurueck.sql"),
+    },
 ];
 
 /// Key of Advisory Block for Migrations ('PPCM').

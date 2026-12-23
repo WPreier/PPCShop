@@ -7,10 +7,16 @@
 //! Checks that belong to later modules are not here yet: offers (K-04), promotion codes and
 //! vouchers (K-09, K-10), delivery type, area, costs and time slots (K-12 to K-15), other
 //! countries (K-16). See docs/kunden-auftraege.md.
+//!
+//! If a price had to be raised to the minimum surcharge, the checkout opens an open point
+//! (A-AUF-04): the agreement with the customer cannot be kept, and an admin has to know.
 
 use postgres::GenericClient;
+use ppc_aufgabe::{self as aufgabe, Meldung, Prioritaet, Typ};
 use ppc_journal::kanon;
 use ppc_katalog::db::{self as katalog, Admin, Zeit};
+use ppc_katalog::nachweis;
+use ppc_kunde::vorgabe::{self, Bestellgrenzen, Zahlart};
 use ppc_kunde::{self as kunde, Benutzer, Konto, Kundenart, db};
 use ppc_lager::{Verfuegbarkeit, db as lager};
 use ppc_preis::kondition::{self, Bedingungen, Staffel};
@@ -78,6 +84,30 @@ pub struct Position {
     pub ware: bool,
     /// Text for the customer, e.g. "Auf Lager" or "Lieferbar in 2 bis 4 Tagen".
     pub lieferung: String,
+    /// Revision of the article the customer saw (migration 0025).
+    pub artikel_revision: i32,
+    /// Evidence that released the article for the country; services have none.
+    pub nachweis: Option<i64>,
+    /// Supplier of what does not come from own stock.
+    pub lieferant: Option<String>,
+    /// Weight and volume of the whole quantity; `None` = not entered yet.
+    pub versand: Option<Versand>,
+    pub(crate) anhebung: Option<Anhebung>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Versand {
+    pub gewicht_g: i64,
+    pub volumen_mm3: i64,
+}
+
+/// The price of the customer was below the minimum surcharge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Anhebung {
+    /// Net per unit according to the conditions.
+    vereinbart: Cent,
+    mindest: Cent,
+    festpreis: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -158,6 +188,13 @@ pub fn kassenstand<C: GenericClient>(
         hindernis("K-01", "Diese Rolle darf nicht bestellen".into());
     }
 
+    // K-13: addresses. The country decides which evidence an item needs.
+    let rechnung = kunde::adresse(c, &a.kundennummer, a.rechnungsadresse)?;
+    let lieferung = kunde::adresse(c, &a.kundennummer, a.lieferadresse)?;
+    if rechnung.art != kunde::Adressart::Rechnung {
+        return Err("Das ist keine Rechnungsadresse".into());
+    }
+
     // K-02 to K-07 per item.
     if a.positionen.is_empty() {
         return Err("Der Warenkorb ist leer".into());
@@ -181,18 +218,19 @@ pub fn kassenstand<C: GenericClient>(
             );
             continue;
         }
-        match position(c, &konto.kundennummer, nr, *menge, z)? {
-            Ok(p) => positionen.push(p),
+        match position(c, &konto.kundennummer, nr, *menge, &lieferung.land, z)? {
+            Ok(p) => {
+                anhebung_melden(c, &konto.kundennummer, &p, z)?;
+                if p.ware && p.versand.is_none() {
+                    hindernis("K-05", format!("{nr}: Gewicht und Maße fehlen noch"));
+                }
+                positionen.push(p);
+            }
             Err((pruefung, text)) => hindernis(pruefung, format!("{nr}: {text}")),
         }
     }
 
-    // K-13, K-16: addresses. Only delivery within Austria until the other countries are approved.
-    let rechnung = kunde::adresse(c, &a.kundennummer, a.rechnungsadresse)?;
-    let lieferung = kunde::adresse(c, &a.kundennummer, a.lieferadresse)?;
-    if rechnung.art != kunde::Adressart::Rechnung {
-        return Err("Das ist keine Rechnungsadresse".into());
-    }
+    // K-16: only delivery within Austria until the other countries are approved.
     if lieferung.land != "AT" {
         hindernis("K-16", "Lieferung derzeit nur innerhalb Österreichs".into());
     }
@@ -204,6 +242,16 @@ pub fn kassenstand<C: GenericClient>(
 
     let (netto, steuer) = summen(&positionen);
     let brutto = Cent(netto.0 + steuer.0);
+
+    // K-05, K-17: highest limits per order. Anything above has to be agreed with PPC.
+    let grenzen = vorgabe::grenzen_fuer(
+        c,
+        &konto.kundennummer,
+        konto.art,
+        Zahlart::Rechnung,
+        z.datum,
+    )?;
+    befunde.extend(ueber_hoechstgrenze(&grenzen, brutto, &positionen));
 
     // K-18: budgets of the company, counted per calendar month over all orders not cancelled.
     if konto.art == Kundenart::Firma {
@@ -268,6 +316,7 @@ pub fn kassenstand<C: GenericClient>(
             "netto_cent": p.netto.0.to_string(),
             "ust_bp": p.ust.0,
             "lieferung": p.lieferung,
+            "artikel_revision": p.artikel_revision,
         })).collect::<Vec<_>>(),
         "netto_cent": netto.0.to_string(),
         "steuer_cent": steuer.0.to_string(),
@@ -341,6 +390,110 @@ fn summen(p: &[Position]) -> (Cent, Cent) {
     (Cent(netto), Cent(steuer))
 }
 
+/// `500000`, 3 → `500`; `500`, 3 → `0,5`.
+fn dezimal(wert: i64, stellen: usize) -> String {
+    let t = format!("{wert:0>b$}", b = stellen + 1);
+    let (ganz, rest) = t.split_at(t.len() - stellen);
+    match rest.trim_end_matches('0') {
+        "" => ganz.into(),
+        rest => format!("{ganz},{rest}"),
+    }
+}
+
+fn ueber_hoechstgrenze(g: &Bestellgrenzen, brutto: Cent, positionen: &[Position]) -> Vec<Befund> {
+    let summe = |f: fn(&Versand) -> i64| -> i64 {
+        positionen
+            .iter()
+            .filter_map(|p| p.versand.as_ref())
+            .map(f)
+            .fold(0, i64::saturating_add)
+    };
+    let mut b = Vec::new();
+    let mut melden = |pruefung, grenze: String| {
+        b.push(Befund {
+            pruefung,
+            art: Art::Hindernis,
+            text: format!(
+                "Über der Höchstgrenze von {grenze} je Bestellung: bitte mit PPC vereinbaren"
+            ),
+        });
+    };
+    if brutto > g.betrag {
+        melden("K-17", format!("{} auf Rechnung", g.betrag));
+    }
+    if summe(|v| v.volumen_mm3) > g.volumen_cm3.saturating_mul(1000) {
+        melden("K-05", format!("{} m³", dezimal(g.volumen_cm3, 6)));
+    }
+    if summe(|v| v.gewicht_g) > g.gewicht_g {
+        melden("K-05", format!("{} kg", dezimal(g.gewicht_g, 3)));
+    }
+    b
+}
+
+/// A-AUF-04: open point (and with it a ticket) as soon as a price is raised to the minimum
+/// surcharge. One per customer and article. What an admin decided to leave does not come back until
+/// the prices change.
+fn anhebung_melden<C: GenericClient>(
+    c: &mut C,
+    kundennummer: &str,
+    p: &Position,
+    z: &Zeit,
+) -> Result<(), String> {
+    let typ = Typ::Mindestaufschlag;
+    let bezug = format!("{}:ARTIKEL:{}", kunde::bezug(kundennummer), p.artikelnummer);
+    let offen = aufgabe::offener(c, typ, &bezug)?;
+    let Some(a) = p.anhebung else {
+        // A smaller quantity can have a higher price, that settles nothing.
+        let menge = |p: &aufgabe::Punkt| p.daten["menge"].as_u64().unwrap_or(0);
+        if offen.is_some_and(|o| u64::from(p.menge) >= menge(&o)) {
+            aufgabe::hinfaellig_falls_offen(
+                c,
+                typ,
+                &bezug,
+                "Preis liegt wieder über dem Mindestaufschlag",
+                z.jetzt,
+                z.datum,
+            )?;
+        }
+        return Ok(());
+    };
+    let gleich = json!({
+        "vereinbart_cent": a.vereinbart.0.to_string(),
+        "mindest_cent": a.mindest.0.to_string(),
+    });
+    if offen.is_some_and(|o| {
+        o.daten["vereinbart_cent"] == gleich["vereinbart_cent"]
+            && o.daten["mindest_cent"] == gleich["mindest_cent"]
+    }) || aufgabe::schon_entschieden(c, typ, &bezug, &gleich)?
+    {
+        return Ok(());
+    }
+    aufgabe::melden(
+        c,
+        &Meldung {
+            typ,
+            bezug,
+            satz: format!(
+                "{}: Kundenpreis {} netto liegt unter dem Mindestaufschlag, verrechnet werden {}",
+                p.artikelnummer, a.vereinbart, p.einzel_netto
+            ),
+            frist: None,
+            prioritaet: Prioritaet::Normal,
+            daten: json!({
+                "kundennummer": kundennummer,
+                "artikelnummer": p.artikelnummer,
+                "menge": p.menge,
+                "festpreis": a.festpreis,
+                "vereinbart_cent": gleich["vereinbart_cent"],
+                "mindest_cent": gleich["mindest_cent"],
+            }),
+        },
+        z.jetzt,
+        z.datum,
+    )?;
+    Ok(())
+}
+
 type Hindernis = (&'static str, String);
 
 fn position<C: GenericClient>(
@@ -348,6 +501,7 @@ fn position<C: GenericClient>(
     kundennummer: &str,
     nr: &str,
     menge: u32,
+    land: &str,
     z: &Zeit,
 ) -> Result<Result<Position, Hindernis>, String> {
     // Price first, then inventory; both stay as they are until the end of the transaction.
@@ -362,9 +516,12 @@ fn position<C: GenericClient>(
     let artikel = c
         .query_opt(
             "SELECT a.name, a.art, a.status, a.gruppe_id,
-                    coalesce(a.mindestaufschlag_bp, g.mindestaufschlag_bp)
+                    coalesce(a.mindestaufschlag_bp, g.mindestaufschlag_bp),
+                    a.gewicht_g::bigint, a.laenge_mm::bigint * a.breite_mm * a.hoehe_mm,
+                    (SELECT max(revision) FROM katalog.artikel_revision r
+                      WHERE r.artikelnummer = a.artikelnummer)
                FROM katalog.artikel a JOIN katalog.artikelgruppe g ON g.id = a.gruppe_id
-              WHERE a.artikelnummer = $1",
+              WHERE a.artikelnummer = $1 FOR SHARE OF a",
             &[&nr],
         )
         .map_err(db)?;
@@ -375,12 +532,24 @@ fn position<C: GenericClient>(
     if artikel.get::<_, String>(2) != "aktiv" {
         return Ok(Err(("K-02", "nicht im Verkauf".into())));
     }
-    let lieferung = match art.as_str() {
-        "ware" => match lieferbar(c, nr, menge, z)? {
-            Ok(t) => t,
-            Err(t) => return Ok(Err(("K-07", t))),
-        },
-        "dienstleistung" if preis.get::<_, bool>(4) => "nach Vereinbarung".into(),
+    let mut nachweis_id = None;
+    let (lieferung, lieferant) = match art.as_str() {
+        "ware" => {
+            // Chapter 44 §1, 51: without valid evidence for the country no sale.
+            let s = nachweis::stand(c, nr, land, z.jetzt)?;
+            if s.lage.sperrt() {
+                return Ok(Err((
+                    "K-02",
+                    format!("derzeit nicht bestellbar, {}", s.lage.text()),
+                )));
+            }
+            nachweis_id = s.id;
+            match lieferbar(c, nr, menge, z)? {
+                Ok(t) => t,
+                Err(t) => return Ok(Err(("K-07", t))),
+            }
+        }
+        "dienstleistung" if preis.get::<_, bool>(4) => ("nach Vereinbarung".into(), None),
         "dienstleistung" => {
             return Ok(Err(("K-02", "vorübergehend nicht bestellbar".into())));
         }
@@ -402,11 +571,27 @@ fn position<C: GenericClient>(
     let e = kondition::endpreis(listen_netto, gestehung, mindest, ust, menge, &bedingungen)
         .map_err(|e| e.to_string())?;
     // An agreed price wins if it is lower, but never goes below the minimum surcharge.
+    let untergrenze = gestehung.plus_prozent(mindest).cent_auf();
     let einzel = match festpreis {
-        Some(f) => e
-            .netto
-            .min(f.max(gestehung.plus_prozent(mindest).cent_auf())),
+        Some(f) => e.netto.min(f.max(untergrenze)),
         None => e.netto,
+    };
+    let vereinbart = festpreis.map_or(e.rechnerisch_netto, |f| f.min(e.rechnerisch_netto));
+    let anhebung = (vereinbart < untergrenze).then_some(Anhebung {
+        vereinbart,
+        mindest: untergrenze,
+        festpreis: festpreis == Some(vereinbart),
+    });
+    let menge_i = i64::from(menge);
+    let versand = match (
+        artikel.get::<_, Option<i64>>(5),
+        artikel.get::<_, Option<i64>>(6),
+    ) {
+        (Some(g), Some(v)) => Some(Versand {
+            gewicht_g: g.saturating_mul(menge_i),
+            volumen_mm3: v.saturating_mul(menge_i),
+        }),
+        _ => None,
     };
     Ok(Ok(Position {
         artikelnummer: nr.into(),
@@ -415,11 +600,16 @@ fn position<C: GenericClient>(
         preis_version: preis.get(0),
         listen_netto,
         einzel_netto: einzel,
-        netto: Cent(einzel.0 * i64::from(menge)),
+        netto: Cent(einzel.0 * menge_i),
         ust,
         gestehung,
         ware: art == "ware",
         lieferung,
+        artikel_revision: artikel.get(7),
+        nachweis: nachweis_id,
+        lieferant,
+        versand,
+        anhebung,
     }))
 }
 
@@ -470,16 +660,19 @@ fn bedingungen<C: GenericClient>(
 }
 
 /// K-07 for the whole quantity: own stock, the rest from a supplier who reports enough of it.
+/// Result: text for the customer, and that supplier.
 fn lieferbar<C: GenericClient>(
     c: &mut C,
     nr: &str,
     menge: u32,
     z: &Zeit,
-) -> Result<Result<String, String>, String> {
+) -> Result<Result<(String, Option<String>), String>, String> {
     let v = lager::verfuegbarkeit(c, nr, z)?;
     let menge = i64::from(menge);
     let frei = match v {
-        Verfuegbarkeit::AufLager { menge: m } if m >= menge => return Ok(Ok("Auf Lager".into())),
+        Verfuegbarkeit::AufLager { menge: m } if m >= menge => {
+            return Ok(Ok(("Auf Lager".into(), None)));
+        }
         Verfuegbarkeit::AufLager { menge: m } => m,
         Verfuegbarkeit::Lieferbar { .. } => 0,
         _ => return Ok(Err(v.text())),
@@ -490,9 +683,21 @@ fn lieferbar<C: GenericClient>(
         .filter(|q| q.bestand >= menge - frei)
         .collect();
     let rest = ppc_lager::verfuegbarkeit(0, &quellen, None, z.jetzt);
-    Ok(if rest.bestellbar() {
-        Ok(rest.text())
-    } else {
-        Err(format!("{menge} Stück sind derzeit nicht verfügbar"))
+    Ok(match &rest {
+        Verfuegbarkeit::Lieferbar { lieferant, .. } => Ok((rest.text(), Some(lieferant.clone()))),
+        _ => Err(format!("{menge} Stück sind derzeit nicht verfügbar")),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::dezimal;
+
+    #[test]
+    fn grenzen_als_text() {
+        assert_eq!(dezimal(500_000, 6), "0,5");
+        assert_eq!(dezimal(250_000, 3), "250");
+        assert_eq!(dezimal(1_250, 3), "1,25");
+        assert_eq!(dezimal(5, 3), "0,005");
+    }
 }

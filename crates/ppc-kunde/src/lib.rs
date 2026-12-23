@@ -10,6 +10,8 @@
 //! Every function runs in the transaction of the caller and books its event there (O-79).
 //! Role: `ppc_core`. No event contains a name, address or mail address (chapter 39 rule 2).
 
+pub mod vorgabe;
+
 use jiff::civil::Date;
 use postgres::{GenericClient, Row};
 use ppc_db::journal::{self, Antrag};
@@ -504,6 +506,16 @@ pub fn benutzer_anlegen<C: GenericClient>(
         return Err("Weitere Benutzer gibt es nur im Firmenkonto".into());
     }
     verwalter(c, nr, wer, &[Rolle::Inhaber, Rolle::Admin])?;
+    // Customers add users only while PPC can be reached (A-AUF-10); PPC itself at any time.
+    if matches!(wer, Akteur::Benutzer(_)) {
+        let naechste = vorgabe::erreichbarkeit(c)?.naechste_oeffnung(z.jetzt)?;
+        if naechste != z.jetzt {
+            return Err(format!(
+                "Neue Benutzer lassen sich wieder ab {} anlegen",
+                vorgabe::ortszeit(naechste)?
+            ));
+        }
+    }
     let id = Uuid::new_v4();
     c.execute(
         "INSERT INTO kunde.benutzer (id, kundennummer, name, email, rolle, budget_monat_cent, angelegt)
@@ -745,6 +757,64 @@ fn regel_buchen<C: GenericClient>(
         Some(ev),
     )?;
     Ok(())
+}
+
+/// Higher limits per order that PPC agreed with one customer (A-AUF-11). `None` = general limit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Vereinbarung {
+    /// Gross.
+    pub betrag: Option<Cent>,
+    pub volumen_cm3: Option<i64>,
+    pub gewicht_g: Option<i64>,
+    /// Last day on which orders can use it.
+    pub gueltig_bis: Date,
+}
+
+/// Sets, replaces or (with `None`) ends the agreement (admin level 3, KUNDENREGEL_GEAENDERT).
+pub fn vereinbarung_setzen<C: GenericClient>(
+    c: &mut C,
+    nr: &str,
+    v: Option<&Vereinbarung>,
+    grund: &str,
+    a: &Admin,
+    z: &Zeit,
+) -> Result<(), String> {
+    konto_sperren(c, nr)?;
+    c.execute(
+        "DELETE FROM kunde.vereinbarung WHERE kundennummer = $1",
+        &[&nr],
+    )
+    .map_err(db)?;
+    if let Some(v) = v {
+        c.execute(
+            "INSERT INTO kunde.vereinbarung (kundennummer, betrag_cent, volumen_cm3, gewicht_g,
+                 gueltig_bis) VALUES ($1, $2, $3, $4, $5)",
+            &[
+                &nr,
+                &v.betrag.map(|b| b.0),
+                &v.volumen_cm3,
+                &v.gewicht_g,
+                &v.gueltig_bis,
+            ],
+        )
+        .map_err(db)?;
+    }
+    let inhalt = v.map(|v| {
+        json!({
+            "betrag_cent": v.betrag.map(|b| b.0.to_string()),
+            "volumen_cm3": v.volumen_cm3.map(|x| x.to_string()),
+            "gewicht_g": v.gewicht_g.map(|x| x.to_string()),
+            "gueltig_bis": v.gueltig_bis.to_string(),
+        })
+    });
+    regel_buchen(
+        c,
+        nr,
+        json!({"kunde": nr, "vereinbarung": inhalt}),
+        grund,
+        a,
+        z,
+    )
 }
 
 /// What a customer condition applies to.
@@ -997,7 +1067,7 @@ pub fn loeschen<C: GenericClient>(
         )
         .map_err(db)
     };
-    let konditionen = weg("preis.kundenkondition")?;
+    let konditionen = weg("preis.kundenkondition")? + weg("kunde.vereinbarung")?;
     let adressen = weg("kunde.adresse")?;
     let benutzer = weg("kunde.benutzer")?;
     weg("kunde.konto")?;

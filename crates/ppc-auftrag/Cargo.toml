@@ -22,5 +22,8 @@ uuid.workspace = true
 sha2.workspace = true
 jiff.workspace = true
 
+[dev-dependencies]
+ppc-cradipa.workspace = true
+
 [lints]
 workspace = true

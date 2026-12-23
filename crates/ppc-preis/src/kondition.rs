@@ -42,6 +42,8 @@ pub struct Endpreis {
     pub staffel: Bp,
     pub kunde: Bp,
     pub aktion: Bp,
+    /// Net after the discounts, before raising to the minimum price.
+    pub rechnerisch_netto: Cent,
     /// Net before the payment method discount (after raising to the minimum price).
     pub vor_zahlart_netto: Cent,
     pub mindestaufschlag_angehoben: bool,
@@ -131,6 +133,7 @@ pub fn endpreis(
         staffel,
         kunde,
         aktion,
+        rechnerisch_netto: nach,
         vor_zahlart_netto: vor_zahlart,
         mindestaufschlag_angehoben: angehoben,
         zahlart,

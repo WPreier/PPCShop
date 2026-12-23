@@ -1,4 +1,4 @@
-//! Database tests for orders on invoice (migration 0023; chapters 42, 47 A-05 to A-08, 53).
+//! Database tests for orders on invoice (migrations 0023 and 0025; chapters 42, 47 A-05 to A-08, 53).
 //! Scenarios (without mails and web pages, which come with later modules): ZAH-14, ZAH-15, ZAH-24,
 //! KON-06, KON-11, KON-12, VK-01, VK-07 to VK-10, VK-14, VK-22, VK-23, VK-24, VK-26, RF-01, RF-05,
 //! RF-06, RF-10, RF-11, RF-12, RF-18, RF-21, PH-02, DSG-01, DSG-07.
@@ -12,14 +12,17 @@ use postgres::{Client, NoTls, Transaction};
 use ppc_aufgabe::{self as aufgabe, Prioritaet, Typ};
 use ppc_auftrag::kasse::{Anfrage, Besteller, Kassenstand, kassenstand};
 use ppc_auftrag::{self as auftrag, Ausgang, Status};
+use ppc_cradipa::antworten::{Ampel, Entscheidung};
 use ppc_db::migration;
 use ppc_db::protokoll::Bestaetigung;
 use ppc_katalog::artikel::{Artikel, Gruppe, Hersteller};
 use ppc_katalog::db::{self, Admin, Ergebnis, Zeit};
 use ppc_katalog::feed::Format;
+use ppc_katalog::nachweis::{self, Lage};
+use ppc_kunde::vorgabe;
 use ppc_kunde::{
     self as kunde, Adressart, Adresse, Akteur, Geltung, Kondition, Kundenart, Loeschung,
-    NeuerKunde, Regel, Rolle, Sperrgrund, Weg,
+    NeuerKunde, Regel, Rolle, Sperrgrund, Vereinbarung, Weg,
 };
 use ppc_lager::Lagerregel;
 use ppc_lager::db::{self as lager, Eingang};
@@ -188,7 +191,9 @@ fn sortiment(d: &mut TestDb) {
                 &z,
             )
             .unwrap();
+            db::versandmasse_setzen(tx, nr, &MASSE, "w", &z).unwrap();
             db::status_setzen(tx, nr, "aktiv", "w", &z).unwrap();
+            pruefen(tx, nr, Ampel::Green, 30, &z);
         }
     });
     preisliste(d, "100,00", 5, &z);
@@ -204,6 +209,33 @@ fn sortiment(d: &mut TestDb) {
             db::vorschlag_freigeben(tx, id, &stufe3(), &z).unwrap();
         }
     });
+}
+
+/// 2 kg, 40 × 25 × 10 cm = 0.01 m³.
+const MASSE: db::Versandmasse = db::Versandmasse {
+    gewicht_g: 2_000,
+    laenge_mm: 400,
+    breite_mm: 250,
+    hoehe_mm: 100,
+};
+
+/// Evidence for Austria, valid for `tage` days.
+fn pruefen(tx: &mut Transaction<'_>, nr: &str, ampel: Ampel, tage: i64, z: &Zeit) {
+    nachweis::ablegen(
+        tx,
+        nr,
+        "AT",
+        &"ab".repeat(32),
+        &Entscheidung {
+            engine_id: "cradipa-test".into(),
+            policy_pack_version: "eu-core-2027.01".into(),
+            overall: ampel,
+            findings: vec![],
+        },
+        z.jetzt + SignedDuration::from_hours(24 * tage),
+        z,
+    )
+    .unwrap();
 }
 
 const ARTIKEL: [(&str, &str, &str); 2] = [
@@ -625,7 +657,8 @@ fn ph_02_vk_01_hindernisse() {
     let mut a = k.anfrage(&[("A-000001", 1)]);
     a.besteller = Besteller::Benutzer(leser);
     a.lieferadresse = ausland;
-    assert_eq!(pruefungen(&stand(&mut d, &a, &z)), ["K-01", "K-16"]);
+    // Evidence exists only for Austria.
+    assert_eq!(pruefungen(&stand(&mut d, &a, &z)), ["K-01", "K-02", "K-16"]);
 
     d.als("ppc_core", |tx| {
         kunde::regel_setzen(tx, &k.nr, &Regel::default(), "Entzogen", &stufe3(), &z).unwrap();
@@ -1150,4 +1183,330 @@ fn dsg_01_loeschantrag_mit_bestellung() {
         kunde::gesperrte_aufraeumen(tx, &falsch)
     });
     assert!(e.contains("gesperrt"), "{e}");
+}
+
+fn offene(d: &mut TestDb, typ: Typ) -> Vec<aufgabe::Punkt> {
+    d.als("ppc_core", |tx| aufgabe::offene(tx).unwrap())
+        .into_iter()
+        .filter(|p| p.typ == typ)
+        .collect()
+}
+
+/// A-AUF-04: a fixed price below the minimum surcharge raises a warning with a ticket, once.
+#[test]
+fn preis_unter_mindestaufschlag_meldet_sich() {
+    let mut d = db!();
+    sortiment(&mut d);
+    let k = kunde_neu(&mut d);
+    let z = zeit(1);
+    let a = k.anfrage(&[("A-000001", 1)]);
+    let festpreis = |d: &mut TestDb, cent: Option<i64>| {
+        d.als("ppc_core", |tx| {
+            let p = cent.map(|c| Kondition::Festpreis(Cent(c)));
+            let art = Geltung::Artikel("A-000001");
+            kunde::kondition_setzen(tx, &k.nr, art, p, "Vereinbarung", &stufe3(), &z).unwrap();
+        });
+    };
+    // Cost 100.00 + 8 % = 108.00: exactly the limit is fine.
+    festpreis(&mut d, Some(10_800));
+    stand(&mut d, &a, &z);
+    assert!(offene(&mut d, Typ::Mindestaufschlag).is_empty());
+
+    festpreis(&mut d, Some(9_000));
+    assert_eq!(
+        stand(&mut d, &a, &z).positionen[0].einzel_netto,
+        Cent(10_800)
+    );
+    let (_, s) = bestellen(&mut d, &a, &z);
+    assert_eq!(s, Status::Angenommen);
+    let p = offene(&mut d, Typ::Mindestaufschlag);
+    assert_eq!(p.len(), 1);
+    assert_eq!(p[0].daten["kundennummer"], k.nr);
+    assert!(
+        p[0].satz.contains("90,00 €") && p[0].satz.contains("108,00 €"),
+        "{}",
+        p[0].satz
+    );
+    // The ticket goes out with the next run of `tickets-senden`.
+    assert_eq!(
+        anzahl(
+            &mut d,
+            "aufgabe.punkt WHERE typ = 'mindestaufschlag' AND ticket_status = 'ausstehend'"
+        ),
+        1
+    );
+
+    // Left as it is: no new ticket for the same prices, but one for a new price.
+    d.als("ppc_core", |tx| {
+        aufgabe::abschliessen(
+            tx,
+            &p[0].nummer,
+            &aufgabe::Abschluss::Erledigt {
+                entscheidung: "belassen".into(),
+                admin: "wolfgang".into(),
+                admin_event: None,
+            },
+            z.jetzt,
+            z.datum,
+        )
+        .unwrap();
+    });
+    stand(&mut d, &a, &z);
+    assert!(offene(&mut d, Typ::Mindestaufschlag).is_empty());
+    festpreis(&mut d, Some(8_000));
+    stand(&mut d, &a, &z);
+    assert_eq!(offene(&mut d, Typ::Mindestaufschlag).len(), 1);
+    // Condition corrected: the point closes itself.
+    festpreis(&mut d, None);
+    stand(&mut d, &a, &z);
+    assert!(offene(&mut d, Typ::Mindestaufschlag).is_empty());
+    ohne_personen(&mut d);
+}
+
+/// A-AUF-07, A-AUF-11: 2,000 € on invoice, 0.5 m³, 250 kg per order, more only by agreement.
+#[test]
+fn hoechstgrenzen_je_bestellung() {
+    let mut d = db!();
+    sortiment(&mut d);
+    eigener_bestand(&mut d, "A-000001", 100);
+    let k = kunde_mit(
+        &mut d,
+        Kundenart::Firma,
+        Regel {
+            sofortannahme: true,
+            ..Regel::default()
+        },
+    );
+    let z = zeit(1);
+    let texte = |d: &mut TestDb, menge, z: &Zeit| -> Vec<String> {
+        stand(d, &k.anfrage(&[("A-000001", menge)]), z)
+            .befunde
+            .into_iter()
+            .map(|b| format!("{} {}", b.pruefung, b.text))
+            .collect()
+    };
+    let masse = |d: &mut TestDb, m: db::Versandmasse| {
+        d.als("ppc_core", |tx| {
+            db::versandmasse_setzen(tx, "A-000001", &m, "w", &z).unwrap();
+        });
+    };
+    // 14 × 138.00 = 1,932.00; 15 × 138.00 = 2,070.00.
+    assert!(texte(&mut d, 14, &z).is_empty());
+    assert_eq!(
+        texte(&mut d, 15, &z),
+        [
+            "K-17 Über der Höchstgrenze von 2.000,00 € auf Rechnung je Bestellung: bitte mit PPC vereinbaren"
+        ]
+    );
+    // Ten pieces of 25 kg are exactly 250 kg, ten of 0.05 m³ exactly 0.5 m³.
+    let schwer = db::Versandmasse {
+        gewicht_g: 25_000,
+        laenge_mm: 500,
+        breite_mm: 500,
+        hoehe_mm: 200,
+    };
+    masse(&mut d, schwer);
+    assert!(texte(&mut d, 10, &z).is_empty());
+    let t = texte(&mut d, 11, &z);
+    assert_eq!(t.len(), 2, "{t:?}");
+    assert!(t[0].starts_with("K-05") && t[0].contains("0,5 m³"), "{t:?}");
+    assert!(t[1].starts_with("K-05") && t[1].contains("250 kg"), "{t:?}");
+
+    // Agreement for this customer until 2 February. It needs level 3.
+    let v = Vereinbarung {
+        betrag: Some(Cent(300_000)),
+        volumen_cm3: Some(1_000_000),
+        gewicht_g: Some(400_000),
+        gueltig_bis: jiff::civil::date(2027, 2, 2),
+    };
+    fehler(&mut d, |tx| {
+        kunde::vereinbarung_setzen(tx, &k.nr, Some(&v), "Projekt", &admin("wolfgang"), &z)
+    });
+    d.als("ppc_core", |tx| {
+        kunde::vereinbarung_setzen(tx, &k.nr, Some(&v), "Projekt", &stufe3(), &z).unwrap();
+    });
+    assert!(texte(&mut d, 15, &z).is_empty());
+    assert_eq!(texte(&mut d, 15, &zeit(49)).len(), 3);
+
+    // The general limits can be changed as well.
+    d.als("ppc_core", |tx| {
+        let mut g = vorgabe::hoechstgrenzen(tx).unwrap();
+        g.rechnung = Cent(100_000);
+        vorgabe::hoechstgrenzen_setzen(tx, &g, "Test", &stufe3(), &z).unwrap();
+    });
+    assert_eq!(texte(&mut d, 8, &zeit(49)).len(), 1);
+
+    // Goods without weight and dimensions cannot be checked.
+    d.client
+        .execute(
+            "UPDATE katalog.artikel SET gewicht_g = NULL, laenge_mm = NULL, breite_mm = NULL, hoehe_mm = NULL",
+            &[],
+        )
+        .unwrap();
+    assert_eq!(
+        texte(&mut d, 1, &z),
+        ["K-05 A-000001: Gewicht und Maße fehlen noch"]
+    );
+}
+
+/// Chapter 44 §1, 51: no sale without valid evidence; the order keeps revision, source and
+/// evidence; approval and shipping check again.
+#[test]
+fn nachweis_sperrt_position() {
+    let mut d = db!();
+    sortiment(&mut d);
+    eigener_bestand(&mut d, "A-000001", 1);
+    let k = kunde_neu(&mut d);
+    let z = zeit(1);
+    let a = k.anfrage(&[("A-000001", 2)]);
+    let grund = |d: &mut TestDb, z: &Zeit| {
+        let ks = stand(d, &a, z);
+        assert_eq!(pruefungen(&ks)[0], "K-02");
+        assert!(!ks.bestellbar() && ks.positionen.is_empty());
+        ks.befunde[0].text.clone()
+    };
+    let (nr, _) = bestellen(&mut d, &a, &z);
+    let r = d
+        .client
+        .query_one(
+            "SELECT p.artikel_revision, p.lieferant, n.ampel, r.daten->>'name', p.nachweis
+               FROM auftrag.position p JOIN katalog.nachweis n ON n.id = p.nachweis
+               JOIN katalog.artikel_revision r
+                 ON r.artikelnummer = p.artikelnummer AND r.revision = p.artikel_revision
+              WHERE p.bestellung = $1",
+            &[&nr],
+        )
+        .unwrap();
+    assert_eq!(
+        (r.get(0), r.get(1), r.get(2), r.get(3)),
+        (2, "api", "gruen", "Testartikel A-000001")
+    );
+    // Shipping: Monday 10:00 yes, Friday no.
+    d.als("ppc_core", |tx| {
+        auftrag::versand_pruefen(tx, &nr, &z).unwrap()
+    });
+    let e = fehler(&mut d, |tx| {
+        auftrag::versand_pruefen(tx, &nr, &zeit(4 * 24 + 1))
+    });
+    assert_eq!(e, "Versand erst wieder ab 08.02.2027 09:00");
+
+    // Waiting for PPC while a new check comes back red.
+    let (wartet, s) = bestellen(&mut d, &k.anfrage(&[("A-000002", 1)]), &z);
+    assert_eq!(s, Status::WartetPpc);
+    d.als("ppc_core", |tx| {
+        pruefen(tx, "A-000001", Ampel::Red, 30, &z);
+        pruefen(tx, "A-000002", Ampel::Red, 30, &z);
+    });
+    assert!(grund(&mut d, &z).contains("von CRADiPa für dieses Land gesperrt"));
+    let e = fehler(&mut d, |tx| auftrag::versand_pruefen(tx, &nr, &z));
+    assert!(e.contains("gesperrt"), "{e}");
+    let e = fehler(&mut d, |tx| {
+        auftrag::ppc_freigabe(tx, &wartet, &admin("wolfgang"), true, "Ja", &z)
+    });
+    assert!(e.contains("gesperrt"), "{e}");
+    let e = fehler(&mut d, |tx| {
+        db::status_setzen(tx, "A-000001", "aktiv", "w", &z)
+    });
+    assert!(e.contains("nicht veröffentlichbar"), "{e}");
+    d.als("ppc_core", |tx| {
+        assert_eq!(nachweis::lage_melden(tx, &z).unwrap(), 2);
+    });
+    let p = offene(&mut d, Typ::Pflichten);
+    assert_eq!(p.len(), 2);
+    assert_eq!(p[0].prioritaet, Prioritaet::Dringend);
+    assert_eq!(p[0].daten["offene_bestellungen"], 1);
+
+    // Green again: the points close themselves. Three days before the end a new one appears, and
+    // at the end the item is locked.
+    d.als("ppc_core", |tx| {
+        pruefen(tx, "A-000001", Ampel::Green, 10, &z);
+        pruefen(tx, "A-000002", Ampel::Yellow, 30, &z);
+        assert_eq!(nachweis::lage_melden(tx, &z).unwrap(), 0);
+    });
+    let p = offene(&mut d, Typ::Pflichten);
+    assert_eq!(p.len(), 1);
+    assert!(p[0].satz.contains("Hinweisen aus CRADiPa"), "{}", p[0].satz);
+    assert!(stand(&mut d, &a, &z).positionen.len() == 1);
+    d.als("ppc_core", |tx| {
+        assert_eq!(nachweis::lage_melden(tx, &zeit(1 + 7 * 24)).unwrap(), 0);
+    });
+    assert_eq!(offene(&mut d, Typ::Pflichten).len(), 2);
+    let ende = zeit(1 + 10 * 24);
+    assert!(grund(&mut d, &ende).contains("Nachweis abgelaufen"));
+
+    // Another part number is another product; a new description is not.
+    let lage = |d: &mut TestDb, sql: &str| {
+        d.client
+            .execute(
+                &format!("UPDATE katalog.artikel SET {sql} WHERE artikelnummer = 'A-000001'"),
+                &[],
+            )
+            .unwrap();
+        d.als("ppc_core", |tx| {
+            nachweis::stand(tx, "A-000001", "AT", z.jetzt).unwrap().lage
+        })
+    };
+    assert_eq!(lage(&mut d, "beschreibung = 'Neu'"), Lage::Gruen);
+    assert_eq!(lage(&mut d, "mpn = 'D-9'"), Lage::Veraltet);
+    // Price and status are not part of the revision: created, dimensions, description, number.
+    assert_eq!(lage(&mut d, "status = 'aktiv'"), Lage::Veraltet);
+    assert_eq!(
+        anzahl(
+            &mut d,
+            "katalog.artikel_revision WHERE artikelnummer = 'A-000001'"
+        ),
+        4
+    );
+    // Revisions and evidence cannot be changed.
+    for sql in [
+        "UPDATE katalog.artikel_revision SET revision = 9",
+        "DELETE FROM katalog.nachweis",
+    ] {
+        assert!(d.client.execute(sql, &[]).is_err(), "{sql}");
+    }
+    let e = ppc_db::migration::zuruecknehmen(&mut d.client).unwrap_err();
+    assert!(e.to_string().contains("Rückbau von 0025 verweigert"), "{e}");
+}
+
+/// A-AUF-06, A-AUF-10: PPC can be reached Monday to Thursday 9:00 to 17:00.
+#[test]
+fn erreichbarkeit_frist_und_neue_benutzer() {
+    let mut d = db!();
+    sortiment(&mut d);
+    eigener_bestand(&mut d, "A-000002", 1);
+    let k = kunde_neu(&mut d);
+    // Thursday 10:00: the two days are Monday and Tuesday.
+    let donnerstag = zeit(3 * 24 + 1);
+    let (nr, _) = bestellen(&mut d, &k.anfrage(&[("A-000002", 1)]), &donnerstag);
+    let frist = d.als("ppc_core", |tx| {
+        auftrag::lesen(tx, &nr).unwrap().erlischt_am
+    });
+    assert_eq!(frist, Some("2027-02-09T09:00:00Z".parse().unwrap()));
+
+    let freitag = zeit(4 * 24 + 1);
+    let anlegen = |tx: &mut Transaction<'_>, wer: &Akteur<'_>| {
+        kunde::benutzer_anlegen(
+            tx,
+            &k.nr,
+            "Neu Geheim",
+            "neu@example.test",
+            Rolle::Leser,
+            None,
+            wer,
+            &freitag,
+        )
+    };
+    let e = fehler(&mut d, |tx| anlegen(tx, &Akteur::Benutzer(k.inhaber)));
+    assert_eq!(
+        e,
+        "Neue Benutzer lassen sich wieder ab 08.02.2027 09:00 anlegen"
+    );
+    // PPC can do it at any time, and the customer as soon as Friday is opened.
+    d.als("ppc_core", |tx| {
+        let mut e = vorgabe::erreichbarkeit(tx).unwrap();
+        e.tage.push(5);
+        vorgabe::erreichbarkeit_setzen(tx, &e, "Freitag offen", &stufe3(), &freitag).unwrap();
+        assert_eq!(vorgabe::erreichbarkeit(tx).unwrap(), e);
+        anlegen(tx, &Akteur::Benutzer(k.inhaber)).unwrap();
+    });
 }

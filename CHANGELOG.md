@@ -1,5 +1,17 @@
 # Änderungen
 
+## In Arbeit
+
+Claude im Auftrag von Wolfgang Preier (Vorgaben vom 23.12.2026 zu den Auslegungen von AP-5). Beschreibung: [Kunden und Aufträge](docs/kunden-auftraege.md).
+
+* Neu: Artikelrevision und Prüfentscheidung aus CRADiPa je Artikel und Land. Fehlt der Nachweis, ist er abgelaufen oder rot, ist die Position gesperrt. Jede Auftragsposition speichert Revision, Nachweis und Bezugsquelle.
+* Neu: `ppc-core nachweise-pruefen` (`check-evidence`) für den täglichen Abgleich mit CRADiPa, mit offenen Punkten für gesperrte und bald ablaufende Artikel.
+* Neu: Höchstgrenzen je Bestellung (2.000 € auf Rechnung, 5.000 € online, 0,5 m³, 250 kg), darüber nur nach Vereinbarung.
+* Neu: Erreichbarkeit Montag bis Donnerstag 9:00 bis 17:00 Uhr ohne Feiertage in Österreich, Deutschland und Ungarn. Sie gilt für die Freigabefrist, neue Benutzer und den Versand.
+* Neu: Liegt ein Kundenpreis unter dem Mindestaufschlag, entstehen eine Warnung und ein IT-Ticket. Die Administration zeigt alle offenen Punkte nach der Anmeldung.
+* **Achtung:** Ware ohne Nachweis oder ohne Gewicht und Maße ist auf Rechnung nicht mehr bestellbar. Die ShopLab-Simulation ist davon nicht betroffen.
+* Migration 0025 mit Rückwärtsskript, neues Schema `betrieb`. A-AUF-01 bis A-AUF-09 sind bestätigt, A-AUF-10 bis A-AUF-14 sind neu.
+
 ## 0.8.34 – 2026-12-23
 
 Claude im Auftrag von Wolfgang Preier (Vorgabe vom 9.12.2026, Arbeitspaket AP-4). Anbindung an das IT-Ticketsystem. Vertrag und Einrichtung: [Ticketsystem](docs/schnittstellen/ticketsystem.md).

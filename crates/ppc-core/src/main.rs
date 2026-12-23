@@ -3,6 +3,7 @@
 //! Configure PPC_DATABASE_URL and, for TCP, PPC_DATABASE_CA.
 //! Local Unix sockets may use a host path without TLS.
 
+mod nachweise;
 mod tickets;
 
 use std::process::ExitCode;
@@ -20,6 +21,7 @@ fn main() -> ExitCode {
         "price-deadlines" => "preisfristen",
         "expire-reservations" => "reservierungen-ablaufen",
         "expire-orders" => "bestellungen-ablaufen",
+        "check-evidence" => "nachweise-pruefen",
         "open-items" => "offene-punkte",
         "create-document" => "beleg-erzeugen",
         "archive-documents" => "belege-archivieren",
@@ -58,12 +60,13 @@ fn main() -> ExitCode {
         | "beleg-erzeugen"
         | "export-showcase"
         | "belege-archivieren"
+        | "nachweise-pruefen"
         | "tickets-senden" => mit_datenbank(&befehl),
         "ticketsystem-pruefen" => tickets::pruefen(),
         "tickets-empfangen" => tickets::empfangen(),
         _ => {
             eprintln!(
-                "Usage: ppc-core export-showcase | probe-mail | probe-jobs | migrate | rollback | export-journal | calculate-prices <supplier> | price-deadlines | expire-reservations | expire-orders | open-items | create-document <document.json> [<pdf>] | archive-documents | task-types | send-tickets | receive-tickets | check-ticket-system | --version"
+                "Usage: ppc-core export-showcase | probe-mail | probe-jobs | migrate | rollback | export-journal | calculate-prices <supplier> | price-deadlines | expire-reservations | expire-orders | check-evidence | open-items | create-document <document.json> [<pdf>] | archive-documents | task-types | send-tickets | receive-tickets | check-ticket-system | --version"
             );
             ExitCode::from(2)
         }
@@ -191,6 +194,9 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
     }
     if matches!(befehl, "beleg-erzeugen" | "belege-archivieren") {
         return belege(&mut c, befehl);
+    }
+    if befehl == "nachweise-pruefen" {
+        return nachweise::pruefen(&mut c);
     }
     if befehl == "tickets-senden" {
         return tickets::senden(&mut c);

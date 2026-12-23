@@ -38,6 +38,7 @@ pub enum Typ {
     BestellungOhneFortschritt,
     StornoAnfrage,
     Preisfreigabe,
+    Mindestaufschlag,
     Mindestlager,
     LieferantAbgelehnt,
     KeinLieferant,
@@ -92,12 +93,13 @@ pub struct Beschreibung {
 }
 
 impl Typ {
-    pub const ALLE: [Typ; 16] = [
+    pub const ALLE: [Typ; 17] = [
         Typ::BestellungFreigabe,
         Typ::FirmenfreigabeUeberfaellig,
         Typ::BestellungOhneFortschritt,
         Typ::StornoAnfrage,
         Typ::Preisfreigabe,
+        Typ::Mindestaufschlag,
         Typ::Mindestlager,
         Typ::LieferantAbgelehnt,
         Typ::KeinLieferant,
@@ -119,6 +121,7 @@ impl Typ {
             Self::BestellungOhneFortschritt => "bestellung_ohne_fortschritt",
             Self::StornoAnfrage => "storno_anfrage",
             Self::Preisfreigabe => "preisfreigabe",
+            Self::Mindestaufschlag => "mindestaufschlag",
             Self::Mindestlager => "mindestlager",
             Self::LieferantAbgelehnt => "lieferant_abgelehnt",
             Self::KeinLieferant => "kein_lieferant",
@@ -179,6 +182,13 @@ impl Typ {
                 "A-26",
                 &["freigeben", "verwerfen"],
                 "24 h; danach vorübergehend nicht bestellbar, wenn der Mindestaufschlag unterschritten ist (O-94)",
+                3,
+            ),
+            Self::Mindestaufschlag => b(
+                "Kundenpreis unter dem Mindestaufschlag",
+                "A-05; Festpreis oder Rabatt läge unter der Untergrenze, verrechnet wird die Untergrenze",
+                &["kondition_aendern", "belassen"],
+                "–",
                 3,
             ),
             Self::Mindestlager => b(
@@ -632,6 +642,23 @@ pub fn abschliessen<C: GenericClient>(
     )
     .map_err(db)?;
     Ok(ev)
+}
+
+/// Has an admin already decided this very situation? `daten` are the values that make it the same;
+/// with other values it is a new one. Prevents a new ticket for something that was left as it is.
+pub fn schon_entschieden<C: GenericClient>(
+    c: &mut C,
+    typ: Typ,
+    bezug: &str,
+    daten: &Value,
+) -> Result<bool, String> {
+    c.query_one(
+        "SELECT EXISTS (SELECT 1 FROM aufgabe.punkt
+                         WHERE typ = $1 AND bezug = $2 AND status = 'erledigt' AND daten @> $3)",
+        &[&typ.als_text(), &bezug, daten],
+    )
+    .map(|r| r.get(0))
+    .map_err(db)
 }
 
 /// Close the open point to type and reference as obsolete if there is one.
