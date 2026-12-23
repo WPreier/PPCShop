@@ -50,6 +50,8 @@ cargo test --locked -p ppc-ledger --test siegel_db -- --test-threads=4 "$@"
 cargo test --locked -p ppc-katalog --test katalog_db -- --test-threads=4 --nocapture "$@"
 cargo test --locked -p ppc-lager --test lager_db -- --test-threads=4 "$@"
 cargo test --locked -p ppc-aufgabe --test ticket_db -- --test-threads=4 "$@"
+cargo test --locked -p ppc-kunde --test kunde_db -- --test-threads=4 "$@"
+cargo test --locked -p ppc-auftrag --test auftrag_db -- --test-threads=4 "$@"
 cargo test --locked -p ppc-docgen --test belege_db -- --test-threads=4 "$@"
 cargo test --locked -p ppc-admin --test admin_db -- --test-threads=4 "$@"
 
@@ -111,6 +113,7 @@ if [[ -n "${TMP:-}" ]]; then
   cargo run --locked -q -p ppc-core -- preise-berechnen rauch
   cargo run --locked -q -p ppc-core -- preisfristen
   cargo run --locked -q -p ppc-core -- reservierungen-ablaufen
+  cargo run --locked -q -p ppc-core -- bestellungen-ablaufen
   cargo run --locked -q -p ppc-core -- offene-punkte
   cargo run --locked -q -p ppc-core -- aufgabentypen | grep "Mindestlager unterschritten" >/dev/null
   # Output language: PPC_LANG=en changes the messages, never the exported journal.

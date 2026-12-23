@@ -9,8 +9,19 @@ Claude im Auftrag von Wolfgang Preier (Vorgabe vom 9.12.2026, Arbeitspaket AP-4)
 * Eine verlorene Antwort erzeugt kein zweites Ticket. Bei Ausfall bleibt die Warteschlange stehen und wird nachgeholt.
 * Neu: `ppc-core tickets-empfangen` nimmt signierte Rückmeldungen an, als eigener Prozess mit der Datenbankrolle `ppc_ticket`.
 * Neu: `ppc-core ticketsystem-pruefen`. `ppc-core offene-punkte` zeigt IT-Ticket-ID, Link, Status, letzten Fehler und Rückfrage.
-* Migration 0024 mit Rückwärtsskript. 0023 ist für Kunden und Aufträge reserviert.
+* Migration 0024 mit Rückwärtsskript.
 * Geprüft gegen `ticket-sim` aus ShopTest 0.4.0 (`ci/ticket-test.sh`), noch nicht gegen das echte Ticketsystem. Auf dem ShopLab-Server nicht eingespielt.
+
+## Unveröffentlicht: Kunden und Aufträge auf Rechnung (AP-5, 23.12.2026)
+
+Claude im Auftrag von Wolfgang Preier. Datenmodell und Abläufe ohne Weboberfläche ([Kunden und Aufträge](docs/kunden-auftraege.md)). Die Versionsnummer kommt beim Merge.
+
+* Neu `ppc-kunde`: Konto für Firma oder Privat, Benutzer mit Rolle, Freigaberecht und Monatsbudget, Adressen, Kundenkonditionen, Sperre und Löschantrag nach Kap. 39.
+* Neu `ppc-auftrag`: Kassenstand mit Prüfsumme, Bestellung mit festem Preis und Reservierung, Bestellgrenze 1.000 €, Freigabe durch Firma und PPC, Sofortannahme, Rückzug, Storno und Fristen.
+* Migration 0023 mit den Schemas `kunde`, `kunde_gesperrt` und `auftrag`, Kundenkonditionen und dem Nummernkreis `BE`. Das Zurücknehmen ist gesperrt, sobald es Kunden oder Bestellungen gibt.
+* Neuer Befehl `ppc-core bestellungen-ablaufen` (`expire-orders`).
+* `ppc-lager`: Reservierungen eines Vorgangs lesen und verlängern.
+* Die ShopLab-Simulation ist unverändert. Neun Auslegungen warten auf Bestätigung.
 
 ## Dokumentation zu 0.8.32 (23.12.2026)
 

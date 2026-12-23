@@ -44,7 +44,7 @@ Englische Befehle für ppc-core ab 0.8.12 mit unverändertem Datenvertrag
 
 ```text
 migrate  rollback  export-journal  calculate-prices  price-deadlines
-expire-reservations  open-items  create-document  archive-documents  task-types
+expire-reservations  expire-orders  open-items  create-document  archive-documents  task-types
 send-tickets  receive-tickets  check-ticket-system
 ```
 

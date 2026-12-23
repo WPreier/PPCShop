@@ -1,0 +1,26 @@
+[package]
+name = "ppc-auftrag"
+description = "Aufträge auf Rechnung: Kassenstand, Bestellgrenze, Freigaben, Annahme, Reservierung, Fristen (ShopPlan Kap. 42, 47 A-05 bis A-08, 53)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+ppc-db.workspace = true
+ppc-journal.workspace = true
+ppc-katalog.workspace = true
+ppc-kunde.workspace = true
+ppc-preis.workspace = true
+ppc-lager.workspace = true
+ppc-aufgabe.workspace = true
+postgres.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+sha2.workspace = true
+jiff.workspace = true
+
+[lints]
+workspace = true

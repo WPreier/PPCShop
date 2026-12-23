@@ -558,3 +558,54 @@ Status {} nach dem Abschluss	status {} after closing
 beide Ticket-Schlüssel müssen verschieden sein	the two ticket keys must differ
 Empfang der Ticketmeldungen auf {}	receiving ticket notifications on {}
 Ticketsystem erreichbar, Signatur angenommen	ticket system reachable, signature accepted
+Benutzer unbekannt	Unknown user
+Das Konto ist noch nicht bestätigt	The account has not been confirmed yet
+Das Konto ist für Bestellungen gesperrt, bitte PPC kontaktieren	The account is locked for orders, please contact PPC
+Diese Rolle darf nicht bestellen	This role may not place orders
+Der Warenkorb ist leer	The shopping cart is empty
+Höchstens {} Positionen je Bestellung	At most {} items per order
+Ein Artikel steht zweimal im Warenkorb	A product is in the cart twice
+{}: Menge muss zwischen 1 und {} liegen	{}: quantity must be between 1 and {}
+Das ist keine Rechnungsadresse	This is not a billing address
+Lieferung derzeit nur innerhalb Österreichs	Delivery currently only within Austria
+Rechnungskauf ist nicht freigegeben	Purchase on invoice is not approved
+Das Monatsbudget reicht nicht: Freigabe der Firma nötig	The monthly budget is not sufficient: approval by the company required
+Über der Bestellgrenze von {}: Freigabe durch PPC nötig	Above the order limit of {}: approval by PPC required
+nicht im Verkauf	not for sale
+vorübergehend nicht bestellbar	temporarily not orderable
+nach Vereinbarung	by arrangement
+Abos und Pakete sind noch nicht auf Rechnung bestellbar	Subscriptions and bundles cannot be ordered on invoice yet
+{} Stück sind derzeit nicht verfügbar	{} pieces are currently not available
+Bestellung {} unbekannt	Order {} unknown
+Dieser Warenkorb wurde schon anders bestellt	This cart has already been ordered with different content
+Skonto zu groß	Cash discount too large
+Bestellung {} über {} brutto wartet auf Freigabe (Bestellgrenze {})	Order {} for {} gross is waiting for approval (order limit {})
+Bestellung {} wartet nicht auf diese Freigabe	Order {} is not waiting for this approval
+Die Frist für Bestellung {} ist abgelaufen	The deadline for order {} has passed
+Das Konto ist gesperrt, zuerst die Sperre klären	The account is locked, settle the lock first
+Die eigene Bestellung gibt jemand anderer frei	Someone else must approve your own order
+Die selbst erfasste Bestellung gibt jemand anderer frei	Someone else must approve an order you entered yourself
+keine Berechtigung	no permission
+Nur eine noch nicht angenommene Bestellung lässt sich zurückziehen	Only an order that has not been accepted yet can be withdrawn
+Bestellung {} ist nicht angenommen	Order {} has not been accepted
+Schon verrechnet oder bezahlt: Gutschrift oder Erstattung nötig	Already invoiced or paid: credit note or refund required
+Bestellung {} wartet seit 10 Tagen auf die Freigabe der Firma	Order {} has been waiting 10 days for approval by the company
+{} Bestellungen erloschen	{} orders expired
+Kunde {} unbekannt	Customer {} unknown
+Adresse unbekannt	Unknown address
+Rechnungsadresse fehlt	Billing address missing
+Diese UID hat schon ein anderer Kunde	Another customer already has this VAT number
+Weitere Benutzer gibt es nur im Firmenkonto	Only a company account can have further users
+Diese E-Mail-Adresse gibt es im Konto schon	This e-mail address already exists in the account
+Das Konto hat schon einen Inhaber	The account already has an owner
+Budgets gibt es nur im Firmenkonto	Only a company account can have budgets
+Benutzer unbekannt oder Inhaber	Unknown user or owner
+Ein Leser kann kein Freigaberecht haben	A reader cannot have the approval right
+Konto ist schon bestätigt	Account is already confirmed
+Konto bestätigt	Account confirmed
+Sofortannahme braucht den Rechnungskauf	Immediate acceptance requires purchase on invoice
+Rabatt zu groß	Discount too large
+Kunde ist schon gesperrt	Customer is already locked
+Kunde ist nicht gesperrt	Customer is not locked
+Kunde gesperrt	Customer locked
+Löschantrag des Kunden	Deletion request of the customer

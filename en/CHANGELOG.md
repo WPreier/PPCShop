@@ -11,8 +11,19 @@ Claude on behalf of Wolfgang Preier (instruction of 9.12.2026, work package AP-4
 * A lost answer creates no second ticket. During an outage the queue is kept and caught up later.
 * New: `ppc-core receive-tickets` accepts signed notifications, as a separate process with the database role `ppc_ticket`.
 * New: `ppc-core check-ticket-system`. `ppc-core open-items` shows IT ticket ID, link, status, latest error and question.
-* Migration 0024 with reverse script. 0023 is reserved for customers and orders.
+* Migration 0024 with reverse script.
 * Tested against `ticket-sim` from ShopTest 0.4.0 (`ci/ticket-test.sh`), not yet against the real ticket system. Not installed on the ShopLab server.
+
+## Unreleased: customers and orders on invoice (AP-5, 23.12.2026)
+
+Claude on behalf of Wolfgang Preier. Data model and processes without a web interface ([customers and orders](docs/kunden-auftraege.md)). The version number is assigned at the merge.
+
+* New `ppc-kunde`: account for a company or a private person, users with role, approval right and monthly budget, addresses, customer conditions, lock and deletion request according to ch. 39.
+* New `ppc-auftrag`: checkout state with checksum, order with fixed price and reservation, order limit €1,000, approval by company and PPC, immediate acceptance, withdrawal, cancellation and deadlines.
+* Migration 0023 with the schemas `kunde`, `kunde_gesperrt` and `auftrag`, customer conditions and the number series `BE`. Rolling back is refused as soon as there are customers or orders.
+* New command `ppc-core expire-orders` (`bestellungen-ablaufen`).
+* `ppc-lager`: read and extend the reservations of a process.
+* The ShopLab simulation is unchanged. Nine interpretations are waiting for confirmation.
 
 ## Documentation for 0.8.32 (23.12.2026)
 

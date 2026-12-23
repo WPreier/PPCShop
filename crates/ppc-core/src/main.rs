@@ -19,6 +19,7 @@ fn main() -> ExitCode {
         "calculate-prices" => "preise-berechnen",
         "price-deadlines" => "preisfristen",
         "expire-reservations" => "reservierungen-ablaufen",
+        "expire-orders" => "bestellungen-ablaufen",
         "open-items" => "offene-punkte",
         "create-document" => "beleg-erzeugen",
         "archive-documents" => "belege-archivieren",
@@ -52,6 +53,7 @@ fn main() -> ExitCode {
         | "preise-berechnen"
         | "preisfristen"
         | "reservierungen-ablaufen"
+        | "bestellungen-ablaufen"
         | "offene-punkte"
         | "beleg-erzeugen"
         | "export-showcase"
@@ -61,7 +63,7 @@ fn main() -> ExitCode {
         "tickets-empfangen" => tickets::empfangen(),
         _ => {
             eprintln!(
-                "Usage: ppc-core export-showcase | probe-mail | probe-jobs | migrate | rollback | export-journal | calculate-prices <supplier> | price-deadlines | expire-reservations | open-items | create-document <document.json> [<pdf>] | archive-documents | task-types | send-tickets | receive-tickets | check-ticket-system | --version"
+                "Usage: ppc-core export-showcase | probe-mail | probe-jobs | migrate | rollback | export-journal | calculate-prices <supplier> | price-deadlines | expire-reservations | expire-orders | open-items | create-document <document.json> [<pdf>] | archive-documents | task-types | send-tickets | receive-tickets | check-ticket-system | --version"
             );
             ExitCode::from(2)
         }
@@ -179,7 +181,11 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
     }
     if matches!(
         befehl,
-        "preise-berechnen" | "preisfristen" | "reservierungen-ablaufen" | "offene-punkte"
+        "preise-berechnen"
+            | "preisfristen"
+            | "reservierungen-ablaufen"
+            | "bestellungen-ablaufen"
+            | "offene-punkte"
     ) {
         return preise(&mut c, befehl);
     }
@@ -241,6 +247,10 @@ fn preise(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
                 // G-04: Time limit for reservations (systemd timer, every minute).
                 let frei = ppc_lager::db::reservierungen_ablaufen(&mut tx, &z)?;
                 format!("{} Reservierungen abgelaufen und frei", frei.len())
+            } else if befehl == "bestellungen-ablaufen" {
+                // O-91: approvals that did not come in time (systemd timer, every minute).
+                let n = ppc_auftrag::fristen_ablaufen(&mut tx, &z)?;
+                format!("{} Bestellungen erloschen", n.len())
             } else if befehl == "offene-punkte" {
                 let tickets = ppc_aufgabe::ticket::anzeige(&mut tx)?;
                 let mut lines=ppc_aufgabe::offene(&mut tx)?
