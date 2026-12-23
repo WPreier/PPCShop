@@ -1,0 +1,37 @@
+# Ein Lauf des Ticket-Clients (ShopPlan Kap. 11 und 48 §2.3). Auslöser: ppc-tickets.timer.
+[Unit]
+Description=PPCShop: Tickets mit dem IT-Ticketsystem abgleichen
+Documentation=https://github.com/WPreier/PPCShop/blob/main/docs/schnittstellen/ticketsystem.md
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ppc-core
+Group=ppc-core
+EnvironmentFile=/etc/ppcshop/tickets.env
+ExecStart=/opt/ppcshop/aktuell/bin/ppc-core tickets-senden
+TimeoutStartSec=5min
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+UMask=0077

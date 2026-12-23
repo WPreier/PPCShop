@@ -66,6 +66,26 @@ jobs:
         env:
           SHOPTEST: ${{ github.workspace }}/shoptest
 
+  tickets:
+    name: Ticket-Client gegen ticket-sim aus ShopTest (Kap. 11, RF-30, RF-33)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: WPreier/ShopTest
+          ref: main
+          path: shoptest
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            shoptest
+      - run: ci/ticket-test.sh
+        env:
+          SHOPTEST: ${{ github.workspace }}/shoptest
+
   belege:
     name: Belege (veraPDF PDF/A-3b, ebInterface 6.1, EN 16931, Peppol BIS 3)
     runs-on: ubuntu-24.04

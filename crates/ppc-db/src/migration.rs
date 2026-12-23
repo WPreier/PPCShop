@@ -161,6 +161,13 @@ pub const MIGRATIONEN: &[Migration] = &[
         vorwaerts: include_str!("../../../migrationen/0022_checkout.sql"),
         zurueck: include_str!("../../../migrationen/0022_checkout.zurueck.sql"),
     },
+    // 0023 is reserved for customers and orders on account (work package AP-5).
+    Migration {
+        nummer: 24,
+        name: "tickets",
+        vorwaerts: include_str!("../../../migrationen/0024_tickets.sql"),
+        zurueck: include_str!("../../../migrationen/0024_tickets.zurueck.sql"),
+    },
 ];
 
 /// Key of Advisory Block for Migrations ('PPCM').

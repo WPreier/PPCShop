@@ -16,7 +16,7 @@ Auftrag: Wolfgang Preier, 10.12.2026, 23:38: „mach im Plan weiter“.
 | Crate | Inhalt |
 |---|---|
 | `ppc-kompat` | Merkmalsvorlagen je Kategorie (SV-11) und Regel-Engine, ohne Datenbank |
-| `ppc-aufgabe` | Katalog der Typen offener Punkte (Kap. 48 §2.4) und die Abläufe dazu: melden, übernehmen, zurückstellen, abschließen, Ticket eintragen |
+| `ppc-aufgabe` | Katalog der Typen offener Punkte (Kap. 48 §2.4) und die Abläufe dazu: melden, übernehmen, zurückstellen, abschließen; Ticket-Client und Empfang ([Ticketsystem](schnittstellen/ticketsystem.md)) |
 | `ppc-lager` | Lagerregel, Verfügbarkeit K-07, Nachbestellmenge (rein) und die Abläufe mit Datenbank (`db`) |
 | `ppc-katalog` | neu `kompat` (Merkmale setzen, Warenkorb prüfen, passende Artikel), Art des Artikels, Veröffentlichung nur mit Lagerregel, offener Punkt „Preisfreigabe“ |
 | `ppc-core` | neue Befehle `reservierungen-ablaufen`, `offene-punkte` und `aufgabentypen`; `preise-berechnen` frischt danach die Nachbestellvorschläge auf |
@@ -137,7 +137,7 @@ Eine automatische Nachbestellung gibt es nicht (O-101).
 * Typen sind eine Aufzählung im Code. `ppc-core aufgabentypen` gibt die Tabelle für Plan und Hilfe aus.
 * Nummer `OP-<Jahr>-<laufend>`. Je Typ und Bezug gibt es höchstens einen offenen Punkt (eindeutiger Index). Eine neue Meldung derselben Lage aktualisiert den Punkt.
 * Status: offen, in Arbeit, zurückgestellt, erledigt, hinfällig. Journal: AUFGABE_ANGELEGT und AUFGABE_ABGESCHLOSSEN (mit Dauer und IT-Ticket-ID).
-* Ticketsystem: Die Spalte `ticket_status` ist die Warteschlange (`ausstehend` → `angelegt` → `schliessen`). Die IT-Ticket-ID des Punkts steht bei jeder Admin-Aktion dazu. Der Client zum IT-Ticketsystem kommt mit der Admin-API.
+* Ticketsystem: Die Spalte `ticket_status` ist die Warteschlange (`ausstehend` → `angelegt` → `schliessen` → `geschlossen`). Die IT-Ticket-ID des Punkts steht bei jeder Admin-Aktion dazu. Den Client beschreibt [Ticketsystem](schnittstellen/ticketsystem.md).
 * Angebunden sind bisher:
   * „Preisfreigabe“ (A-26): angelegt mit dem Vorschlag, erledigt durch Freigabe oder Verwerfen, hinfällig, wenn der Preis wieder in die Schutzregel fällt; nach Ablauf der Frist „dringend“.
   * „Mindestlager unterschritten“.
@@ -158,6 +158,5 @@ Eine automatische Nachbestellung gibt es nicht (O-101).
 * Inventur je Lager mit Zählliste und INVENTUR_DIFFERENZ (LAG-03), Abwertung (LAG-04), Lagerwert je Ort (LAG-05): Woche 20.
 * Lagerwahl nach dem Weg zum Kunden (LAG-02): Woche 20.
 * Seriennummern beim Wareneingang und Kommissionierung/Entnahme: kommen mit Versand und Auftrag.
-* Client zum IT-Ticketsystem (`POST /tickets`, `PATCH /tickets/{id}`): mit der Admin-API.
 * Pakete erben die Verfügbarkeit ihrer Bestandteile: mit den Paketen (Woche 8).
 * KI-Vorschläge zur Kompatibilität: später, als „KI-Vorschlag“ gekennzeichnet; die Regel-Engine entscheidet.

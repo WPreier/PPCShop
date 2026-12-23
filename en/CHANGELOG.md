@@ -2,6 +2,18 @@
 
 # Changes
 
+## In progress – connection to the IT ticket system (version at merge)
+
+Claude on behalf of Wolfgang Preier (instruction of 9.12.2026, work package AP-4). Contract and setup: [ticket system](docs/schnittstellen/ticketsystem.md).
+
+* New: `ppc-core send-tickets` creates an IT ticket for every open item and closes it automatically as done once the decision is made in the shop.
+* If a ticket is closed without a decision in the shop, the shop reopens it or creates exactly one follow-up ticket.
+* A lost answer creates no second ticket. During an outage the queue is kept and caught up later.
+* New: `ppc-core receive-tickets` accepts signed notifications, as a separate process with the database role `ppc_ticket`.
+* New: `ppc-core check-ticket-system`. `ppc-core open-items` shows IT ticket ID, link, status, latest error and question.
+* Migration 0024 with reverse script. 0023 is reserved for customers and orders.
+* Tested against `ticket-sim` from ShopTest 0.4.0 (`ci/ticket-test.sh`), not yet against the real ticket system. Not installed on the ShopLab server.
+
 ## Documentation for 0.8.32 (23.12.2026)
 
 Claude on behalf of Wolfgang Preier. Corrected the instructions "Installing a new version" after 0.8.32 was installed on the ShopLab server: paths for building, database backup in a script, program name of `shoplab-admin`, timer during the exchange. No new program version.

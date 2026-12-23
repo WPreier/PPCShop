@@ -36,7 +36,7 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 | `ppc-preis` | `crates/ppc-preis` | Preisrechnung ganzzahlig: Kalkulation, Rundung, Rabattreihenfolge, Staffel, 30-Tage-Tiefstpreis, Schutzregel ±5 %, Lieferantenwahl |
 | `ppc-katalog` | `crates/ppc-katalog` | Artikel, Hersteller, Gruppen, Medien (10 Bilder + 3D), Preislisten (`ppc-feed`), Preisläufe, Freigabe, Fristen, Merkmale und Kompatibilität mit der Datenbank |
 | `ppc-kompat` | `crates/ppc-kompat` | Merkmalsvorlagen und Regel-Engine der Kompatibilitätsprüfung (KOM-01, KOM-02) |
-| `ppc-aufgabe` | `crates/ppc-aufgabe` | Seite „Offene Punkte“: Typenkatalog, ein Punkt je Typ und Bezug, IT-Ticket-ID |
+| `ppc-aufgabe` | `crates/ppc-aufgabe` | Seite „Offene Punkte“: Typenkatalog, ein Punkt je Typ und Bezug; Client und Empfang für das IT-Ticketsystem ([Vertrag](docs/schnittstellen/ticketsystem.md)) |
 | `ppc-lager` | `crates/ppc-lager` | Läger, Lagerorte, Bestand, Reservierungen, Umlagerung, Lagerregel, Verfügbarkeit K-07, Nachbestellvorschlag |
 | `ppc-docgen` | `crates/ppc-docgen` | Belege als PDF/A-3b mit Typst, E-Rechnung ebInterface 6.1 und Factur-X eingebettet, Peppol-UBL, EPC-QR, Ablage mit Hash im Journal und WORM ([docs/belege.md](docs/belege.md)) |
 | `ppc-admin` | `crates/ppc-admin` | Admin-API: Passkey-Anmeldung (WebAuthn), vier Admin-Stufen, Sitzungen, Vorgänge der Stufe 4, nur Büronetz |
@@ -47,7 +47,7 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 | `migrationen/` | SQL-Migrationen `NNNN_name.sql` mit Rückwärtsskript `NNNN_name.zurueck.sql` (0001 Journal, 0002 Siegel und Nummernkreise, 0003 Exporte und Admin-Aktionen, 0004 Belegnummer 6-stellig und Zahlungsreferenz, 0005 Zeitstempel, 0006 CRADiPa-Nachweise, 0007 Katalog, Einkauf, Preis, 0008 Läger, Merkmale, offene Punkte, 0009 Belege, 0010 Admin-Zugang) |
 | `journal/vektoren-v1.json` | 20 feste Testvektoren des Hash-Vertrags (Kap. 40); alle Umsetzungen müssen sie bestehen |
 | `ci/` | alle Prüfungen als Skripte, unabhängig von GitHub (ADR-26) |
-| `betrieb/` | täglicher Siegellauf (`siegel-taeglich.sh`) mit systemd-Dienst und -Timer |
+| `betrieb/` | täglicher Siegellauf (`siegel-taeglich.sh`) mit systemd-Dienst und -Timer, Ticketlauf und Empfang der Ticketmeldungen |
 | `oeffentlich/` | Transparenz- und CRA-Seite, Grundgerüst (`security.txt`); Shop-FAQ (`faq/`) |
 | `sicherheit/` | Bewertungen von Sicherheitsmeldungen, Audits ([Verfahren](docs/sicherheitsaudit.md), [SECURITY.md](SECURITY.md)) |
 | `sprachen/` | Texte aller Oberflächen je Sprache und englische Meldungen ([docs/sprachen.md](docs/sprachen.md)) |
@@ -63,6 +63,7 @@ ci/pruefen.sh          # Format, Clippy, Tests, Testvektoren mit ppc-verify, Spr
 ci/db-test.sh          # Datenbank- und TLS-Tests gegen eine Wegwerf-PostgreSQL (ab 16) oder PPC_TEST_DATABASE_URL, dazu Rauchtest
 ci/sicherheitsbericht.sh # Sicherheitsbericht nach CRA (Ampel, Markdown + JSON), online auf dem Zweig sicherheitsberichte
 ci/sim-test.sh         # Siegellauf gegen die ShopTest-Simulatoren (SHOPTEST=../shoptest), mit Störungen
+ci/ticket-test.sh      # Ticket-Client und Empfang gegen ticket-sim aus ShopTest, mit Störungen
 ci/belege-pruefen.sh   # Belege: veraPDF PDF/A-3b, XML-Schema, Schematron EN 16931 und Peppol (Java, Maven)
 ci/cradipa-test.sh     # Vertrag SD-04 bis SD-07 gegen das echte CRADiPa (CRADIPA=../cradipa, fester Commit)
 ci/tls-zertifikate.sh  # Test-CA und Serverzertifikat für die TLS-Tests

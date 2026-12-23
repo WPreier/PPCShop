@@ -49,6 +49,7 @@ cargo test --locked -p ppc-db --test journal_db --test tls_db -- --show-output -
 cargo test --locked -p ppc-ledger --test siegel_db -- --test-threads=4 "$@"
 cargo test --locked -p ppc-katalog --test katalog_db -- --test-threads=4 --nocapture "$@"
 cargo test --locked -p ppc-lager --test lager_db -- --test-threads=4 "$@"
+cargo test --locked -p ppc-aufgabe --test ticket_db -- --test-threads=4 "$@"
 cargo test --locked -p ppc-docgen --test belege_db -- --test-threads=4 "$@"
 cargo test --locked -p ppc-admin --test admin_db -- --test-threads=4 "$@"
 

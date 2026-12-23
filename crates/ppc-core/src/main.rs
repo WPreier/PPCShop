@@ -3,6 +3,8 @@
 //! Configure PPC_DATABASE_URL and, for TCP, PPC_DATABASE_CA.
 //! Local Unix sockets may use a host path without TLS.
 
+mod tickets;
+
 use std::process::ExitCode;
 
 use ppc_db::migration;
@@ -21,6 +23,9 @@ fn main() -> ExitCode {
         "create-document" => "beleg-erzeugen",
         "archive-documents" => "belege-archivieren",
         "task-types" => "aufgabentypen",
+        "send-tickets" => "tickets-senden",
+        "receive-tickets" => "tickets-empfangen",
+        "check-ticket-system" => "ticketsystem-pruefen",
         other => other,
     }
     .to_owned();
@@ -50,10 +55,13 @@ fn main() -> ExitCode {
         | "offene-punkte"
         | "beleg-erzeugen"
         | "export-showcase"
-        | "belege-archivieren" => mit_datenbank(&befehl),
+        | "belege-archivieren"
+        | "tickets-senden" => mit_datenbank(&befehl),
+        "ticketsystem-pruefen" => tickets::pruefen(),
+        "tickets-empfangen" => tickets::empfangen(),
         _ => {
             eprintln!(
-                "Usage: ppc-core export-showcase | probe-mail | probe-jobs | migrate | rollback | export-journal | calculate-prices <supplier> | price-deadlines | expire-reservations | open-items | create-document <document.json> [<pdf>] | archive-documents | task-types | --version"
+                "Usage: ppc-core export-showcase | probe-mail | probe-jobs | migrate | rollback | export-journal | calculate-prices <supplier> | price-deadlines | expire-reservations | open-items | create-document <document.json> [<pdf>] | archive-documents | task-types | send-tickets | receive-tickets | check-ticket-system | --version"
             );
             ExitCode::from(2)
         }
@@ -178,6 +186,9 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
     if matches!(befehl, "beleg-erzeugen" | "belege-archivieren") {
         return belege(&mut c, befehl);
     }
+    if befehl == "tickets-senden" {
+        return tickets::senden(&mut c);
+    }
     if befehl == "journal-export" {
         // JSON Lines auf stdout, prüfbar mit `ppc-verify kette <datei>`.
         let mut aus = std::io::BufWriter::new(std::io::stdout().lock());
@@ -231,17 +242,22 @@ fn preise(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
                 let frei = ppc_lager::db::reservierungen_ablaufen(&mut tx, &z)?;
                 format!("{} Reservierungen abgelaufen und frei", frei.len())
             } else if befehl == "offene-punkte" {
+                let tickets = ppc_aufgabe::ticket::anzeige(&mut tx)?;
                 let mut lines=ppc_aufgabe::offene(&mut tx)?
                     .iter()
                     .map(|p| {
-                        format!(
+                        let mut zeile = format!(
                             "{} [{}] {} {}: {}",
                             p.nummer,
                             p.prioritaet.als_text(),
                             p.typ.als_text(),
                             p.bezug,
                             p.satz
-                        )
+                        );
+                        if let Some(t) = tickets.get(&p.nummer) {
+                            zeile.push_str(&tickets::zusatz(t));
+                        }
+                        zeile
                     })
                     .collect::<Vec<_>>();
                 for row in tx.query("SELECT id::text,purpose,state FROM outbox.job WHERE state IN ('uncertain','failed','expired') ORDER BY created_at",&[]).map_err(|e|e.to_string())?{

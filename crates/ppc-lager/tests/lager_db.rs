@@ -366,7 +366,14 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
         aufgabe::zurueckstellen(tx, &p.nummer, morgen, "wolfgang", z25.jetzt).unwrap();
         let g = lager::mindestlager_pruefen(tx, "A-000001", &z25).unwrap();
         assert_eq!(g, vec![Gemeldet::Zurueckgestellt(p.nummer.clone())]);
-        aufgabe::ticket_eintragen(tx, &p.nummer, "IT-2027-0007").unwrap();
+        aufgabe::ticket::vorbereiten(tx, z25.jetzt).unwrap();
+        let stand = aufgabe::ticket::Stand {
+            ticket_id: "IT-2027-0007".into(),
+            shop_ref: p.nummer.clone(),
+            status: aufgabe::ticket::Status::Offen,
+            link: None,
+        };
+        aufgabe::ticket::eintragen(tx, &p.nummer, &stand, z25.jetzt).unwrap();
     });
 
     // Confirmation without supplier is not possible; with api: order 6, point done.
@@ -458,8 +465,13 @@ fn k_07_reservierung_mindestlager_nachbestellung() {
     let kette = ppc_db::journal::lesen(&mut d.client, 1).unwrap();
     ppc_journal::kette::pruefen_ganz(&kette).unwrap();
 
+    // 0024 refuses as long as a sent ticket exists.
+    let e = migration::zuruecknehmen(&mut d.client).unwrap_err();
+    assert!(e.to_string().contains("Rückbau von 0024 verweigert"), "{e}");
+    d.client.execute("DELETE FROM aufgabe.ticket", &[]).unwrap();
     // Empty 0010 (admin access) and 0009 (stocks) go back first, then 0008 refuses to dismantle due
     // to the storage data.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 24);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 22);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 21);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 20);

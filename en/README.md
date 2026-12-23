@@ -38,7 +38,7 @@ What exactly is implemented and what is still missing: [docs/stufe-0.md](docs/st
 | `ppc-preis` | `crates/ppc-preis` | Price calculation with integers: pricing, rounding, order of discounts, volume prices, 30-day lowest price, protection rule ±5 %, supplier selection |
 | `ppc-katalog` | `crates/ppc-katalog` | Products, manufacturers, groups, media (10 images + 3D), price lists (`ppc-feed`), price runs, approval, time limits, attributes and compatibility with the database |
 | `ppc-kompat` | `crates/ppc-kompat` | Attribute templates and rule engine of the compatibility check (KOM-01, KOM-02) |
-| `ppc-aufgabe` | `crates/ppc-aufgabe` | Page "Offene Punkte" (open items): catalogue of types, one item per type and reference, IT ticket ID |
+| `ppc-aufgabe` | `crates/ppc-aufgabe` | Page "Offene Punkte" (open items): catalogue of types, one item per type and reference; client and receiver for the IT ticket system ([contract](docs/schnittstellen/ticketsystem.md)) |
 | `ppc-lager` | `crates/ppc-lager` | Warehouses, storage locations, stock, reservations, transfers, stock rule, availability K-07, reorder proposal |
 | `ppc-docgen` | `crates/ppc-docgen` | Documents as PDF/A-3b with Typst, embedded e-invoice ebInterface 6.1 and Factur-X, Peppol UBL, EPC QR, storage with hash in the journal and WORM ([docs/belege.md](docs/belege.md)) |
 | `ppc-admin` | `crates/ppc-admin` | Admin API: passkey sign-in (WebAuthn), four admin levels, sessions, level 4 operations, office network only |
@@ -49,7 +49,7 @@ What exactly is implemented and what is still missing: [docs/stufe-0.md](docs/st
 | `migrationen/` | SQL migrations `NNNN_name.sql` with reverse script `NNNN_name.zurueck.sql` (0001 journal, 0002 seals and number series, 0003 exports and admin actions, 0004 6-digit document number and payment reference, 0005 timestamps, 0006 CRADiPa evidence, 0007 catalogue, purchasing, prices, 0008 warehouses, attributes, open items, 0009 documents, 0010 admin access) |
 | `journal/vektoren-v1.json` | 20 fixed test vectors of the hash contract (ch. 40); every implementation must pass them |
 | `ci/` | all checks as scripts, independent of GitHub (ADR-26) |
-| `betrieb/` | daily seal run (`siegel-taeglich.sh`) with systemd service and timer |
+| `betrieb/` | daily seal run (`siegel-taeglich.sh`) with systemd service and timer, ticket run and receiver for ticket notifications |
 | `oeffentlich/` | transparency and CRA page, basic framework (`security.txt`); shop FAQ (`faq/`) |
 | `sicherheit/` | Assessments of security advisories, audits ([procedure](docs/sicherheitsaudit.md), [SECURITY.md](SECURITY.md)) |
 | `sprachen/` | Texts of all user interfaces per language and English messages ([docs/sprachen.md](docs/sprachen.md)) |
@@ -65,6 +65,7 @@ ci/pruefen.sh          # format, Clippy, tests, test vectors with ppc-verify, la
 ci/db-test.sh          # database and TLS tests against a disposable PostgreSQL (from 16) or PPC_TEST_DATABASE_URL, plus smoke test
 ci/sicherheitsbericht.sh # security report according to the CRA (traffic light, Markdown + JSON), online on the branch sicherheitsberichte
 ci/sim-test.sh         # seal run against the ShopTest simulators (SHOPTEST=../shoptest), with faults
+ci/ticket-test.sh      # ticket client and receiver against ticket-sim from ShopTest, with faults
 ci/belege-pruefen.sh   # documents: veraPDF PDF/A-3b, XML schema, Schematron EN 16931 and Peppol (Java, Maven)
 ci/cradipa-test.sh     # contract SD-04 to SD-07 against the real CRADiPa (CRADIPA=../cradipa, fixed commit)
 ci/tls-zertifikate.sh  # test CA and server certificate for the TLS tests

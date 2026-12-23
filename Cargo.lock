@@ -2372,12 +2372,16 @@ dependencies = [
 name = "ppc-aufgabe"
 version = "0.8.32"
 dependencies = [
+ "hex",
  "jiff",
  "postgres",
  "ppc-db",
  "ppc-journal",
+ "ppc-netz",
+ "ppc-signer",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "uuid",
 ]
 
@@ -2400,6 +2404,7 @@ dependencies = [
  "ppc-sprache",
  "ppc-worm",
  "serde_json",
+ "tiny_http",
 ]
 
 [[package]]

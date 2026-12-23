@@ -12,9 +12,13 @@
 //!   `aufgabe`), jeweils in der Transaktion des Aufrufers, mit den
 //!   Journal-Ereignissen AUFGABE_ANGELEGT und AUFGABE_ABGESCHLOSSEN.
 //!
-//! The ticket in the IT ticket system (Ch. 48 §2.3) is created via the column `ticket_status` as
-//! queue: `ausstehend` → the ticket client creates it and enters the IT ticket ID
-//! ([`ticket_eintragen`]). The client itself comes with the Admin API.
+//! The ticket in the IT ticket system (Ch. 48 §2.3) uses the column `ticket_status` as its queue:
+//! `ausstehend` → [`ticket::senden`] creates the ticket and enters the IT ticket ID → `angelegt` →
+//! decision in the shop → `schliessen` → the ticket is marked as done → `geschlossen`.
+//! [`empfang`] takes the signed notifications of the ticket system.
+
+pub mod empfang;
+pub mod ticket;
 
 use jiff::civil::Date;
 use jiff::{SignedDuration, Timestamp};
@@ -616,6 +620,11 @@ pub fn abschliessen<C: GenericClient>(
         "UPDATE aufgabe.punkt SET status = $2, entscheidung = $3, grund = $4, bearbeiter = $5,
                 abgeschlossen = $6, geaendert = $6,
                 ticket_status = CASE WHEN ticket_status = 'angelegt' THEN 'schliessen'
+                                     -- Sent, but the answer was lost: the ticket may exist.
+                                     WHEN ticket_status = 'ausstehend' AND EXISTS (
+                                         SELECT FROM aufgabe.ticket t WHERE t.punkt = nummer
+                                            AND t.gesendet IS NOT NULL AND t.status <> 'geschlossen')
+                                         THEN 'schliessen'
                                      WHEN ticket_status = 'ausstehend' THEN 'entfaellt'
                                      ELSE ticket_status END
           WHERE nummer = $1",
@@ -647,25 +656,6 @@ pub fn hinfaellig_falls_offen<C: GenericClient>(
         datum,
     )?;
     Ok(Some(p.nummer))
-}
-
-/// Enters the IT ticket ID that the ticket system has supplied.
-pub fn ticket_eintragen<C: GenericClient>(
-    c: &mut C,
-    nummer: &str,
-    it_ticket_id: &str,
-) -> Result<(), String> {
-    let n = c
-        .execute(
-            "UPDATE aufgabe.punkt SET it_ticket_id = $2, ticket_status = 'angelegt'
-              WHERE nummer = $1 AND ticket_status = 'ausstehend'",
-            &[&nummer, &it_ticket_id],
-        )
-        .map_err(db)?;
-    if n != 1 {
-        return Err(format!("Punkt {nummer} wartet auf kein Ticket"));
-    }
-    Ok(())
 }
 
 /// All open points, urgent first, then by deadline.

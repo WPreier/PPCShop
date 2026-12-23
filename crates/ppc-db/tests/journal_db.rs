@@ -107,7 +107,7 @@ fn migration_ist_wiederholbar_und_protokolliert() {
     assert_eq!(
         lauf.schon_da,
         vec![
-            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22
+            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24
         ]
     );
     let n: i64 = d
@@ -360,6 +360,7 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     let a = antrag("KUNDE_ANGELEGT", "", json!({"kunde": "K-1"}));
     als_core_buchen(&mut d.client, &a).unwrap();
     // 0010 to 0002 are empty and go back, 0001 not because the journal has events.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 24);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 22);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 21);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 20);
@@ -386,6 +387,7 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
 
     // Empty database: Reassemble and reapply (REL rule chapter 36).
     let mut leer = db!();
+    assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 24);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 22);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 21);
     assert_eq!(migration::zuruecknehmen(&mut leer.client).unwrap(), 20);
@@ -420,7 +422,7 @@ fn rueckwaertsskript_nur_bei_leerem_journal() {
     assert_eq!(
         migration::migrieren(&mut leer.client).unwrap().angewendet,
         vec![
-            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22
+            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24
         ]
     );
 }
@@ -458,6 +460,7 @@ fn compliance_ereignisse_aus_cradipa() {
     // Same proof again: no second event.
     assert!(!als_core_buchen(&mut d.client, &a).unwrap().neu);
     // With events of these types 0006 denied dismantling (0010 to 0007 are empty).
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 24);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 22);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 21);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 20);
@@ -765,6 +768,7 @@ fn job_01_rollback_and_reconcile_after_lost_ack() {
             .get::<_, i64>(0),
         1
     );
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 24);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 22);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 21);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 20);

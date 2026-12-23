@@ -1,5 +1,17 @@
 # Änderungen
 
+## In Arbeit – Anbindung an das IT-Ticketsystem (Version beim Merge)
+
+Claude im Auftrag von Wolfgang Preier (Vorgabe vom 9.12.2026, Arbeitspaket AP-4). Vertrag und Einrichtung: [Ticketsystem](docs/schnittstellen/ticketsystem.md).
+
+* Neu: `ppc-core tickets-senden` legt zu jedem offenen Punkt ein IT-Ticket an und schließt es automatisch als erledigt, sobald im Shop entschieden ist.
+* Wird ein Ticket ohne Entscheidung im Shop geschlossen, öffnet der Shop es wieder oder legt genau ein Folgeticket an.
+* Eine verlorene Antwort erzeugt kein zweites Ticket. Bei Ausfall bleibt die Warteschlange stehen und wird nachgeholt.
+* Neu: `ppc-core tickets-empfangen` nimmt signierte Rückmeldungen an, als eigener Prozess mit der Datenbankrolle `ppc_ticket`.
+* Neu: `ppc-core ticketsystem-pruefen`. `ppc-core offene-punkte` zeigt IT-Ticket-ID, Link, Status, letzten Fehler und Rückfrage.
+* Migration 0024 mit Rückwärtsskript. 0023 ist für Kunden und Aufträge reserviert.
+* Geprüft gegen `ticket-sim` aus ShopTest 0.4.0 (`ci/ticket-test.sh`), noch nicht gegen das echte Ticketsystem. Auf dem ShopLab-Server nicht eingespielt.
+
 ## Dokumentation zu 0.8.32 (23.12.2026)
 
 Claude im Auftrag von Wolfgang Preier. Anleitung „Neue Version einspielen“ nach dem Einspielen von 0.8.32 auf dem ShopLab-Server berichtigt: Pfade zum Bauen, Datenbanksicherung im Skript, Programmname von `shoplab-admin`, Timer während des Tauschs. Kein neuer Programmstand.
