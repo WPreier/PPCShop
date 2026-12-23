@@ -13,6 +13,7 @@ Claude on behalf of Wolfgang Preier (instructions of 23.12.2026 on the interpret
 * New: if a customer price is below the minimum surcharge, a warning and an IT ticket are created. The administration shows all open items after sign-in.
 * **Note:** goods without evidence or without weight and dimensions can no longer be ordered on invoice. The ShopLab simulation is not affected.
 * Migration 0025 with reverse script, new schema `betrieb`. A-AUF-01 to A-AUF-09 are confirmed, A-AUF-10 to A-AUF-14 are new.
+* Checks on GitHub: ShopTest and CRADiPa are private. The three jobs that need them read them with the repository secret `QUELLEN_LESEN` (read access only).
 
 ## 0.8.34 – 2026-12-23
 

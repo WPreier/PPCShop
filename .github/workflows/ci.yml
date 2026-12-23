@@ -56,6 +56,9 @@ jobs:
           repository: WPreier/ShopTest
           ref: main
           path: shoptest
+          # Private repository: read-only token as repository secret, never used for writing.
+          token: ${{ secrets.QUELLEN_LESEN || github.token }}
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -76,6 +79,9 @@ jobs:
           repository: WPreier/ShopTest
           ref: main
           path: shoptest
+          # Private repository: read-only token as repository secret, never used for writing.
+          token: ${{ secrets.QUELLEN_LESEN || github.token }}
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -120,6 +126,9 @@ jobs:
           repository: WPreier/CRADiPa
           ref: 245668cf11170b3d0ff27ab12b519f301eb20428
           path: cradipa
+          # Private repository: read-only token as repository secret, never used for writing.
+          token: ${{ secrets.QUELLEN_LESEN || github.token }}
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
