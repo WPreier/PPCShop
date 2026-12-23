@@ -7,4 +7,4 @@ Rechtstexte stehen hier nur als Verweis.
 |---|---|---|
 | `.well-known/security.txt` | Meldeweg für Schwachstellen (RFC 9116) | Entwurf: Adresse, Ablaufdatum und Verschlüsselungsschlüssel vor Start 1 festlegen |
 
-Folgt in Modulwoche 1 und 7: Seite `/offen/` mit SBOM, VEX, Siegel-Liste (`/siegel/`), Prüfprogramm `ppc-pruefen`.
+Folgt in Modulwoche 1 und 7: Seite `/offen/` mit SBOM, VEX, Siegel-Liste (`/seal/`), Prüfprogramm `ppc-pruefen`.

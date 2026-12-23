@@ -1,7 +1,7 @@
 // Co-author: OpenAI Codex
 //! Journal events for the evidence from CRADiPa (SD-08 way 1, migration 0006). Each proof is in
 //! accordance with its SHA-256 `doc_sha256` and goes into the Merkle tree of the Tagessägel, which
-//! confirms PPC seals and the repository `ppcshop-siegel` ==References== This means that without
+//! confirms PPC seals and the repository `ppcshop-seal` ==References== This means that without
 //! any change, CRADiPa can be verified which envelope, which traffic light and which draft
 //! notification were available when.
 //!

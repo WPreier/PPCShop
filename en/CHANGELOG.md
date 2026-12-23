@@ -2,6 +2,15 @@
 
 # Amendments
 
+## 0.8.30 – 2026-12-23
+
+Claude on behalf of Wolfgang Preier. The folder and files of the seals now have the same names as in the repository `ppcshop-seal`.
+
+* Folder `siegel/` → `seal/`, files `siegel-NNNNNN.json` and `.tsr` → `seal-NNNNNN.json` and `.tsr`, repository `ppcshop-siegel` → `ppcshop-seal`, page `/siegel/` → `/seal/`. This also applies to the object names in WORM storage ([SD-03](docs/schnittstellen/worm.md)).
+* `ppc-ledger` and `ppc-verify` only read the new file names. No seals have been published yet, so nothing needs to be renamed.
+* The clone on the server is at `/var/lib/ppcshop/seal`. If you already created it at `/var/lib/ppcshop/siegel`, move the folder, change `PPC_SIEGEL_REPO` in `/etc/ppcshop/siegel.env` and reinstall `ppc-siegel.service` ([Operation](docs/betrieb-siegel.md)).
+* Unchanged: commands, script and service names, environment variables, event types, journal, hash contract and seal format.
+
 ## 0.8.29 – 2026-12-23
 
 Claude on behalf of Wolfgang Preier. The application is now also available in English and prepared for 22 EU languages ([Languages](docs/sprachen.md)).

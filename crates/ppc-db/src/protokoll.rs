@@ -17,7 +17,7 @@ use crate::journal::{self, Antrag, Gebucht};
 pub enum ExportArt {
     /// BuErf-Paket an die Steuerberatung (Ereignis EXPORT_BUERF).
     Buerf,
-    /// Siegel im öffentlichen Repository `ppcshop-siegel` (Ereignis SIEGEL_VEROEFFENTLICHT).
+    /// Siegel im öffentlichen Repository `ppcshop-seal` (Ereignis SIEGEL_VEROEFFENTLICHT).
     SiegelRepo,
     /// Siegel im WORM-Speicher (Ereignis SIEGEL_VEROEFFENTLICHT, O-09).
     Worm,
@@ -41,7 +41,7 @@ pub struct Export {
     pub bis_seq: i64,
     pub siegel_nr: Option<i64>,
     pub datei_sha256: [u8; 32],
-    /// Wohin: z. B. `ppcshop-siegel@<commit>` oder der Name des BuErf-Pakets.
+    /// Wohin: z. B. `ppcshop-seal@<commit>` oder der Name des BuErf-Pakets.
     pub ziel: String,
 }
 

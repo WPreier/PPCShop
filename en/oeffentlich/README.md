@@ -9,4 +9,4 @@ Legal texts are only a reference here.
 |---|---|---|
 | `.well-known/security.txt` | Vulnerabilities reporting pathway (RFC 9116) | Design: Set address, expiry date and encryption key before start 1 |
 
-Follows in module week 1 and 7: page `/offen/` with SBOM, VEX, seal list (`/siegel/`), test programme `ppc-pruefen`.
+Follows in module week 1 and 7: page `/offen/` with SBOM, VEX, seal list (`/seal/`), test programme `ppc-pruefen`.

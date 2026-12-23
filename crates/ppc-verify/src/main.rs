@@ -74,7 +74,7 @@ fn siegel(ordner: &str, export: &str, schluessel: &[String]) -> ExitCode {
             .filter(|p| {
                 p.file_name()
                     .and_then(|n| n.to_str())
-                    .is_some_and(|n| n.starts_with("siegel-") && n.ends_with(".json"))
+                    .is_some_and(|n| n.starts_with("seal-") && n.ends_with(".json"))
             })
             .collect();
         dateien.sort();

@@ -17,7 +17,7 @@ Simulators for bank and parcel service: Repository [ShopTest](https://github.com
 
 ## Status
 
-**Version 0.8.29. Module week 3 includes the core of the document ([Receipt](docs/belege.md)). Stage 0 ‘Fundament and internal order processing': Module Week 1 (excluding Staging and Let's Encrypt) and Module Week 2 (Seal, Number circles with payment reference, Exports, Admin actions, daily run, page `/siegel/`, Time stamp, WORM and signage service; real suppliers still open, tested against the ShopTest simulators). The connection of CRADiPa (`ppc-cradipa`, contract SD-04 to SD-09, tested against the real CRADiPa) and module week 4 catalog and prices (article with up to 10 images and a 3D view, price lists of distributors, calculation, protection rules, release) with compatibility check, lagering, availability K-07 and the page "Open Points" . From Module Week 5 of the core of the Admin API (`ppc-admin`: Passkeys, four admin levels, meetings, office network only).**
+**Version 0.8.30. Module week 3 includes the core of the document ([Receipt](docs/belege.md)). Stage 0 ‘Fundament and internal order processing': Module Week 1 (excluding Staging and Let's Encrypt) and Module Week 2 (Seal, Number circles with payment reference, Exports, Admin actions, daily run, page `/seal/`, Time stamp, WORM and signage service; real suppliers still open, tested against the ShopTest simulators). The connection of CRADiPa (`ppc-cradipa`, contract SD-04 to SD-09, tested against the real CRADiPa) and module week 4 catalog and prices (article with up to 10 images and a 3D view, price lists of distributors, calculation, protection rules, release) with compatibility check, lagering, availability K-07 and the page "Open Points" . From Module Week 5 of the core of the Admin API (`ppc-admin`: Passkeys, four admin levels, meetings, office network only).**
 What exactly is implemented and what is missing: [docs/level-0.md](docs/stufe-0.md). Findings concerning `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Daily seal run: [docs/operational seal.md](docs/betrieb-siegel.md). Catalogue and prices: [docs/catalogue-price.md](docs/katalog-preis.md). Lager, compatibility, open points: [docs/lager-kompat.md](docs/lager-kompat.md). Admin API: [docs/admin-api.md](docs/admin-api.md).
 
 | Crate | Path | Purpose |
@@ -29,7 +29,7 @@ What exactly is implemented and what is missing: [docs/level-0.md](docs/stufe-0.
 | `ppc-core` | `crates/ppc-core` | Core service; currently `migrieren`, `zuruecknehmen`, `journal-export`, `preise-berechnen`, `preisfristen`, `beleg-erzeugen`, `belege-archivieren` |
 | `ppc-siegel` | `crates/ppc-siegel` | Seal format v1, key pairs per purpose, signature Ed25519 + ML-DSA-65 (AWS-LC) |
 | `ppc-signer` | `crates/ppc-signer` | Signing service: signed only complete following seal, protocol; CLI for keys and seals |
-| `ppc-ledger` | `crates/ppc-ledger` | The journal (Merkle root of the documents) is sealed, writes `siegel-NNNNNN.json` and the page `/siegel/`, picks up timestamps, leaves in the WORK, book SIEGEL_RELECT |
+| `ppc-ledger` | `crates/ppc-ledger` | The journal (Merkle root of the documents) is sealed, writes `seal-NNNNNN.json` and the page `/seal/`, picks up timestamps, leaves in the WORK, book SIEGEL_RELECT |
 | `ppc-beleg` | `crates/ppc-beleg` | Document numbers and numerical payment reference (MOD 97-10) |
 | `ppc-netz` | `crates/ppc-netz` | common HTTP client (rustls with AWS-LC) |
 | `ppc-zeitstempel` | `crates/ppc-zeitstempel` | Get and check RFC-3161 timestamp |
@@ -77,10 +77,10 @@ PPC_DATABASE_URL=… PPC_DATABASE_CA=ca.pem cargo run -p ppc-core -- journal-exp
 cargo run -p ppc-verify -- kette journal.jsonl
 cargo run -p ppc-signer -- schluessel-erzeugen journal-2027-1 journal schluessel/
 PPC_SIGNER_SCHLUESSEL=schluessel/journal-2027-1.geheim.json PPC_SIGNER_ZUSTAND=signer/ \
-  PPC_DATABASE_URL=… cargo run -p ppc-ledger -- siegeln siegel/
-cargo run -p ppc-verify -- siegel siegel/ journal.jsonl schluessel/journal-2027-1.oeffentlich.json
-cargo run -p ppc-ledger -- siegel-seite siegel/ index.html
-PPC_DATABASE_URL=… cargo run -p ppc-ledger -- veroeffentlicht siegel/siegel-000001.json siegel_repo ppcshop-siegel@<commit>
+  PPC_DATABASE_URL=… cargo run -p ppc-ledger -- siegeln seal/
+cargo run -p ppc-verify -- siegel seal/ journal.jsonl schluessel/journal-2027-1.oeffentlich.json
+cargo run -p ppc-ledger -- siegel-seite seal/ index.html
+PPC_DATABASE_URL=… cargo run -p ppc-ledger -- veroeffentlicht seal/seal-000001.json siegel_repo ppcshop-seal@<commit>
 PPC_DATABASE_URL=… cargo run -p ppc-katalog --bin ppc-feed -- einlesen <lieferant> preisliste.csv
 PPC_DATABASE_URL=… cargo run -p ppc-core -- preise-berechnen <lieferant>
 ```

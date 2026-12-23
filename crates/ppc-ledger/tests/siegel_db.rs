@@ -277,9 +277,9 @@ fn siegel_veroeffentlicht_buchen() {
     )
     .unwrap()
     .unwrap();
-    let datei = std::fs::read(aus.join("siegel-000001.json")).unwrap();
+    let datei = std::fs::read(aus.join("seal-000001.json")).unwrap();
     let heute = jiff::civil::date(2027, 1, 5);
-    let ziel = "ppcshop-siegel@0123456789abcdef";
+    let ziel = "ppcshop-seal@0123456789abcdef";
 
     let v =
         ppc_ledger::veroeffentlicht(&mut d.client, 1, &datei, ExportArt::SiegelRepo, ziel, heute)
@@ -297,7 +297,7 @@ fn siegel_veroeffentlicht_buchen() {
         1,
         &datei,
         ExportArt::Worm,
-        "worm://siegel/000001",
+        "worm://seal/000001",
         heute,
     )
     .unwrap();
@@ -501,17 +501,17 @@ fn zeitstempel_je_siegel() {
             .unwrap()
             .is_empty()
     );
-    // Die Datei siegel-000001.tsr prüft jeder mit dem Siegel-Hash und dem Anker.
-    let token = std::fs::read(aus.join("siegel-000001.tsr")).unwrap();
+    // Die Datei seal-000001.tsr prüft jeder mit dem Siegel-Hash und dem Anker.
+    let token = std::fs::read(aus.join("seal-000001.tsr")).unwrap();
     let z = ppc_zeitstempel::token_pruefen(&token, &s1.siegel.hash().unwrap(), &anker).unwrap();
     assert_eq!(z.zeit, "2027-01-04T00:00:00Z");
     // Export rewrites the same files.
-    std::fs::remove_file(aus.join("siegel-000002.tsr")).unwrap();
+    std::fs::remove_file(aus.join("seal-000002.tsr")).unwrap();
     assert_eq!(
         ppc_ledger::zeitstempel_export(&mut d.client, &aus).unwrap(),
         2
     );
-    assert!(aus.join("siegel-000002.tsr").exists());
+    assert!(aus.join("seal-000002.tsr").exists());
 
     // A time stamp to a foreign hash is rejected; ppc_core may not be removed.
     let e = d.client.execute(
