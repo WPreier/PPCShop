@@ -1,5 +1,9 @@
 # Änderungen
 
+## Dokumentation zu 0.8.32 (23.12.2026)
+
+Claude im Auftrag von Wolfgang Preier. Anleitung „Neue Version einspielen“ nach dem Einspielen von 0.8.32 auf dem ShopLab-Server berichtigt: Pfade zum Bauen, Datenbanksicherung im Skript, Programmname von `shoplab-admin`, Timer während des Tauschs. Kein neuer Programmstand.
+
 ## 0.8.32 – 2026-12-23
 
 Claude im Auftrag von Wolfgang Preier. Dokumentation in Deutsch und Englisch, einheitliche Versionsnummer für den Server.

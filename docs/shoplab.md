@@ -42,14 +42,27 @@ Autor: Claude im Auftrag von Wolfgang Preier, 23.12.2026. Alles als `shopdeploy`
 | `betrieb/admin/publish_catalog.py` | `bin/publish_catalog.py` |
 | `betrieb/shoplab-portal.service`, `betrieb/admin/shoplab-probes.service` | Benutzer-Units von `shopdeploy` |
 
-1. Freigegebenen Commit aus `main` neben der laufenden Version auschecken und bauen: `cargo build --release --locked -p ppc-core -p ppc-admin`. Programme unter dem neuen Namen ablegen. Die alten Programme bleiben liegen.
-2. Unter `backup` einen Ordner für die laufende Version anlegen. Webroots, Units, `publish_catalog.py` und einen Datenbank-Dump (`shopctl backup`) dorthin sichern und ein Rückfallskript bereitlegen.
+1. Quellstand des freigegebenen Commits mit `git -c core.autocrlf=false archive` erzeugen und nach `releases/<Commit>` übertragen. Auf dem Server gibt es keinen Git-Checkout. Dort mit den Pfaden unten bauen und die Programme unter dem neuen Namen in `bin` ablegen. Die alten Programme bleiben liegen. `--offline` nur weglassen, wenn eine neue Fremdabhängigkeit dazugekommen ist.
+2. Unter `backup` einen Ordner für die laufende Version anlegen. Webroots, Units samt Ergänzungen (`*.service.d`) und `publish_catalog.py` dorthin sichern und ein Rückfallskript bereitlegen. Datenbank mit `pg_dump -Fc` über `podman exec` im Container `shoplab-db` sichern und den Dump mit `pg_restore -l` prüfen. `shopctl backup` verlangt ein interaktives Terminal und geht nicht in einem Skript.
 3. Prüfen, ob seit der laufenden Version Migrationen dazugekommen sind: `git diff --stat <alter Commit>..<neuer Commit> -- migrationen`. Nur dann mit dem neuen `core-NNNN migrieren` ausführen.
-4. Dateien und Units ersetzen. In der Unit `shoplab-admin` den Programmnamen von Hand anpassen, sie liegt nicht im Repository. `catalog.json` im Webroot nicht überschreiben, die Datei entsteht auf dem Server.
+4. `systemctl --user stop shoplab-probes.timer`, damit `publish_catalog.py` nicht mitten im Tausch läuft. Dateien und Units ersetzen. Bei `shoplab-admin` steht der Programmname in `~/.config/systemd/user/shoplab-admin.service.d/console.conf`. Diese Datei liegt nicht im Repository und wird von Hand angepasst. `catalog.json` im Webroot nicht überschreiben, die Datei entsteht auf dem Server.
 5. `systemctl --user daemon-reload`, danach `systemctl --user restart shoplab-admin shoplab-portal shoplab-seda shoplab-internal-seda`.
-6. Prüfen: `curl -fsS http://127.0.0.1:18095/v1/gesund` nennt die neue Version. `systemctl --user start shoplab-probes.service` läuft ohne Fehler. Shop und Anmeldeseite in zwei Sprachen öffnen, danach einmal mit Passkey anmelden.
+6. Prüfen: `curl -fsS http://127.0.0.1:18095/v1/gesund` nennt die neue Version. `systemctl --user start shoplab-probes.service` läuft ohne Fehler. Danach `systemctl --user start shoplab-probes.timer`. Shop und Anmeldeseite in zwei Sprachen öffnen, danach einmal mit Passkey anmelden.
 
-Rückfall: Webroots, Units und `publish_catalog.py` aus der Sicherung zurückkopieren, `daemon-reload` und Neustart wie oben. Die Datenbank bleibt, solange keine Migration dazugekommen ist.
+Bauen als `shopdeploy` im Ordner des Quellstands. Aus einer root-Sitzung scheitert `podman exec` mit `runuser`, dort das Skript mit `systemd-run` starten.
+
+```sh
+# als shopdeploy
+export RUSTUP_HOME=~/shoplab/rustup CARGO_HOME=~/shoplab/cargo CARGO_TARGET_DIR=~/shoplab/dev-admin/target
+~/shoplab/cargo/bin/cargo build --release --locked --offline -p ppc-core -p ppc-admin
+
+# als root
+systemd-run --machine=shopdeploy@.host --user --pipe --wait --collect -q /usr/bin/bash <Skript>
+```
+
+Ein Beispiel ist `~/shoplab/releases/deploy-0832.sh` auf dem Server, damit wurde 0.8.32 am 23.12.2026 eingespielt.
+
+Rückfall: `shoplab-probes.timer` anhalten, Webroots, Units samt Ergänzungen und `publish_catalog.py` aus der Sicherung zurückkopieren, `daemon-reload` und Neustart wie oben, Timer wieder starten. Die Datenbank bleibt, solange keine Migration dazugekommen ist.
 
 Die Versionsangabe in den Adressen `?v=NNNN` der beiden `index.html` muss bei jeder Version mitgehen. Sonst zeigen Browser alte Skripte aus dem Zwischenspeicher.
 
