@@ -4,7 +4,7 @@
 
 [AP-10 and CSV templates](ap10.md) · Co-author: OpenAI Codex
 
-Current version 0.8.29 · [Acceptance checks](abnahme.md) · [Languages](sprachen.md) · Status per module week: Section "Open in level 0-down and ShopPlan chap. 17 "Stand of implementation"
+Current version 0.8.30 · [Acceptance checks](abnahme.md) · [Languages](sprachen.md) · Status per module week: Section "Open in level 0-down and ShopPlan chap. 17 "Stand of implementation"
 
 Historical starting point 0.3.0 (Module week 1 without staging and Let's Encrypt; Module week 2 seals, number circles with 6 digits and payment reference, exports, admin actions, daily run, page / seal/, time stamp, WORLD and sign service on the net against simulators; real providers open).
 
@@ -41,7 +41,7 @@ Level 0 acceptance criteria according to chapter 17: Hash vectors passed; test i
 |---|---|---|
 | Daily seal with Ed25519 **and** ML-DSA-65, both must be valid (Ch. 06 Level 3, ADR-14) | `ppc-siegel`: Seal format v1 (area, last hash, Merkle root of the documents, predecessor seal, key ID), signed bytes `"PPC-SIEGEL" 0x00 0x01 ‖ RFC-8785-JSON`; Signature with AWS-LC | Tests: every single broken signature invalidates the seal |
 | Signing Service `ppc-signer` (Ch. 06): Keys per purpose, signed only expected form, protocol | `ppc-signer`: purpose journal, pagemanifest, buerf, release; journal seal only with complete connection (number, `seq`, predecessor hash); protocol `protokoll.jsonl`; CLI `schluessel-erzeugen` (file 0600) and `siegeln` | Tests: Vulnerability, false predecessor, double and wrong purpose are rejected |
-| `ppc-ledger` The tree forms the Merkle tree (O-79) | `ppc-ledger siegeln <ordner>`: open area since the last seal, Merkle root over `doc_sha256` (RFC 9162), sign, drop, file `siegel-NNNNNN.json` for publication; `siegel-export` | Test and smoke test |
+| `ppc-ledger` The tree forms the Merkle tree (O-79) | `ppc-ledger siegeln <ordner>`: open area since the last seal, Merkle root over `doc_sha256` (RFC 9162), sign, drop, file `seal-NNNNNN.json` for publication; `siegel-export` | Test and smoke test |
 | Seal in the database, unchangeable | Migration 0002: `journal.siegel`, only over `journal.siegel_ablegen()` (Role `ppc_ledger`), checks connection and `letzter_hash`; Protection triggers like the Journal | Test: second seal No. 1, storage by `ppc_core` and UPDATE as superuser fail |
 | `ppc-verify` independently checks seal, without access to the shop (JOU-05) | `ppc-verify siegel <ordner> <export.jsonl> <schluessel.json>`: Signatures with **RustCrypto** (`ed25519-dalek`, `ml-dsa`), with other crypto-implementation than the signing service; episode, predecessor, `letzter_hash`, Merkle root | Test: modified document hash and modified seal are noticeable |
 | Number circles (week 2) | Scheme `beleg`: Circles AN, AU, RE, GU, LS, MA; `beleg.naechste_nummer(kreis, jahr)` awarded in the transaction of the document, format `RE-2027-00001` | Test: Rollback returns the number, no gap; new year starts at 1; direct change and deletion prohibited |
@@ -54,8 +54,8 @@ Level 0 acceptance criteria according to chapter 17: Hash vectors passed; test i
 | `journal.export` and `journal.admin_aktion`, unchangeable as the Journal (Ch. 06) | Migration 0003; storage only over `journal.export_ablegen()` ==References== `journal.admin_aktion_ablegen()` in the transaction of the event; both verify that the event with the appropriate type exists | Tests: without event, with wrong type, direct INSERT by `ppc_core`, DELETE and TRUNCATE as superuser fail |
 | Admin levels 2 to 4 with confirmation (Ch. 13, chap. 41 section 4, O-82) and IT ticket per admin action (Ch. 48) | `ppc_db::protokoll::admin_aktion_buchen()`: ADMIN_ACTION with `ticket_id` in the journal and line with level, confirmation, reason, IT ticket; the database requires the transaction confirmation at level 3 passkey or release session, at level 4 | Test: Level 3 without confirmation, level 4 with passkey, level 1 and invalid action name fail including event |
 | SEEL_RELECT holds the commit (Ch. 06 "Public Seals") | `ppc-ledger veroeffentlicht <siegeldatei> <art> <ziel>` (Art `siegel_repo` or `worm`): Checks that the file contains exactly the stored seal, books the event with SHA-256 of the file and sets `journal.export` The application UUID (v5) depends only on seal, type and destination, a second run does not book twice | Test and smoke test |
-| Daily run (Ch. 06 Level 3) | `betrieb/siegel-taeglich.sh` with `betrieb/systemd/ppc-siegel.{service,timer}` (02:15 Viennese time, `Persistent=true`, hardened): seal, commit and push after `ppcshop-siegel`, only after SIEGEL_REVENUELIGHT; re-trace broken runs. Device: [operational seal.md](betrieb-siegel.md) | Smoke test in `ci/db-test.sh` with local Git server, two runs, after that `ppc-verify siegel` on the files in the repository |
-| Page `/siegel/` (Kap. 06) | `ppc-ledger siegel-seite`: static HTML without scripts and foreign sources (list with date, area, last hash, seal hash, link to the file with both signatures) | Test (order, masking), smoke test |
+| Daily run (Ch. 06 Level 3) | `betrieb/siegel-taeglich.sh` with `betrieb/systemd/ppc-siegel.{service,timer}` (02:15 Viennese time, `Persistent=true`, hardened): seal, commit and push after `ppcshop-seal`, only after SIEGEL_REVENUELIGHT; re-trace broken runs. Device: [operational seal.md](betrieb-siegel.md) | Smoke test in `ci/db-test.sh` with local Git server, two runs, after that `ppc-verify siegel` on the files in the repository |
+| Page `/seal/` (Kap. 06) | `ppc-ledger siegel-seite`: static HTML without scripts and foreign sources (list with date, area, last hash, seal hash, link to the file with both signatures) | Test (order, masking), smoke test |
 
 ### Supplement 0.3.0 (9.12.2026, order Wolfgang 22:08)
 
@@ -63,12 +63,12 @@ Level 0 acceptance criteria according to chapter 17: Hash vectors passed; test i
 |---|---|---|
 | Numbers of documents 6 digits | `<Kreis>-<Jahr>-<6 Stellen>`, z. B. `RE-2027-000001` (Migration 0004); over 999999 cancels the award | DB test |
 | Numerical Payment Reference | `ppc-beleg`: circle letters as ASCII decimal codes + year + number, before 2 test digits according to ISO 7064 MOD 97-10; example `9382692027000001`. Same function in SQL. [Payment Reference.md](zahlungsreferenz.md), Shop FAQ `oeffentlich/faq/` | Tests: every single digit and neighbor exchange detected; SQL = Rust; FAQ example = Code |
-| Qualified time stamp (O-21, V-39) | `ppc-zeitstempel` + `ppc-ledger zeitstempeln`, migration 0005, `siegel-NNNNNN.tsr`; Treaty [SD-02](schnittstellen/zeitstempel.md) | Tests with test TSA (forged), `ci/sim-test.sh` against `tsa-sim` |
+| Qualified time stamp (O-21, V-39) | `ppc-zeitstempel` + `ppc-ledger zeitstempeln`, migration 0005, `seal-NNNNNN.tsr`; Treaty [SD-02](schnittstellen/zeitstempel.md) | Tests with test TSA (forged), `ci/sim-test.sh` against `tsa-sim` |
 | WORK Store (O-09, V-08) | `ppc-worm` + `ppc-ledger worm-ablegen` (COMPLIANCE, never overwrite, post-check of the lock); contract [SD-03](schnittstellen/worm.md) | SigV4 test vector, `ci/sim-test.sh` against `worm-sim` |
 | Signing service on own VM (O-32) | `ppc-signer dienst` (Protocol v1, HMAC per client, purpose per client, idempotent); `ppc-ledger` with `PPC_SIGNER_URL`; Contract [SD-01](schnittstellen/signierdienst.md) | `crates/ppc-signer/tests/netz.rs`, `ci/sim-test.sh` against `signier-sim` |
 
 **Open at week 2:**
-* Page `www.ppcshop.at/siegel/` deliver (with the first sedat service, week 5); `ppcshop-siegel` is set.
+* Page `www.ppcshop.at/seal/` deliver (with the first sedat service, week 5); `ppcshop-seal` is set.
 * Real providers: Trust service providers (V-39) and EU object storage as blocked copy next to local MinIO (O-09); set up signer VM with Clevis/Tang (operation).
 * Book migrations as ADMIN_ACTION (Ch. 05, chap. 16).
 * Confirm number format with the tax advice.

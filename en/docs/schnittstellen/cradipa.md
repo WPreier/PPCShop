@@ -105,7 +105,7 @@ Illustration Shop → CCE (Implementation `ppc_cradipa::abbildung`):
 
 ## 7 SD-08 Seal and SD-09 MCP
 
-* SD-08 path 1 (translated to 0.4.1, `ppc_cradipa::journal`, Migration 0006): each proof becomes a journal event, the file has been bound in document reference in the canonical useful data and additionally in `doc_sha256` referenced. The event hash goes into the Merkle tree of the tag seal → PPC seals → Repository `ppcshop-siegel`. All types are information (`nur_information`), payload canonically without floating point, `event_id` as UUID v5 of type, reference and content (same proof = no second event):
+* SD-08 path 1 (translated to 0.4.1, `ppc_cradipa::journal`, Migration 0006): each proof becomes a journal event, the file has been bound in document reference in the canonical useful data and additionally in `doc_sha256` referenced. The event hash goes into the Merkle tree of the tag seal → PPC seals → Repository `ppcshop-seal`. All types are information (`nur_information`), payload canonically without floating point, `event_id` as UUID v5 of type, reference and content (same proof = no second event):
 
 | Typ | Reference | Contents | `doc_sha256` |
 |---|---|---|---|

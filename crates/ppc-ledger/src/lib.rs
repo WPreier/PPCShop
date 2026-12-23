@@ -4,16 +4,16 @@
 //!
 //! Procedure `siegeln`: determine open area (since the last seal), form Merkle root over the
 //! document hashes, sign by the signing service (checks the connection itself again), over
-//! `journal.siegel_ablegen()` file `siegel-NNNNNN.json` for publication.
+//! `journal.siegel_ablegen()` file `seal-NNNNNN.json` for publication.
 //!
 //! Ablauf `veroeffentlicht`: nachdem die Siegeldatei im Repository
-//! `ppcshop-siegel` (bzw. im WORM-Speicher) liegt, bucht ppc-ledger
+//! `ppcshop-seal` (bzw. im WORM-Speicher) liegt, bucht ppc-ledger
 //! SIEGEL_VEROEFFENTLICHT mit dem Hash der Datei und dem Ziel (Commit) und legt
 //! die Zeile in `journal.export` ab. Die Antrags-UUID hängt nur von Siegel,
 //! Art und Ziel ab: ein zweiter Lauf bucht nichts doppelt.
 //!
 //! Procedure `zeitstempeln`: for each seal without time stamp, fetch a qualified time stamp (RFC
-//! 3161) via the seal hash, check, in `journal.zeitstempel` and as `siegel-NNNNNN.tsr` The
+//! 3161) via the seal hash, check, in `journal.zeitstempel` and as `seal-NNNNNN.tsr` The
 //!
 //! Ablauf `worm_ablegen`: Siegeldatei und Zeitstempel mit Compliance-Sperre
 //! bis Ende des siebenten Folgejahres in den WORM-Speicher legen und
@@ -70,7 +70,7 @@ pub struct Veroeffentlichung {
 }
 
 /// Bucht SIEGEL_VEROEFFENTLICHT für Siegel `nr`, nachdem `datei` am Ziel liegt
-/// (Rolle `ppc_ledger`). `ziel` ist z. B. `ppcshop-siegel@<commit>`.
+/// (Rolle `ppc_ledger`). `ziel` ist z. B. `ppcshop-seal@<commit>`.
 pub fn veroeffentlicht(
     c: &mut Client,
     nr: u64,
@@ -154,12 +154,12 @@ fn fehler(e: &ppc_db::postgres::Error) -> String {
         .unwrap_or_else(|| e.to_string())
 }
 
-/// Writes `siegel-NNNNNN.json` Source for `/siegel/` and the repository `ppcshop-siegel`).
+/// Writes `seal-NNNNNN.json` Source for `/seal/` and the repository `ppcshop-seal`).
 pub fn veroeffentlichen(s: &Siegel, ordner: &Path) -> Result<(), String> {
     std::fs::create_dir_all(ordner).map_err(|e| e.to_string())?;
     let text = serde_json::to_string_pretty(s).map_err(|e| e.to_string())?;
     std::fs::write(
-        ordner.join(format!("siegel-{:06}.json", s.siegel.nr)),
+        ordner.join(format!("seal-{:06}.json", s.siegel.nr)),
         text + "\n",
     )
     .map_err(|e| e.to_string())
@@ -190,10 +190,10 @@ impl Stempler for TsaDienst {
 }
 
 fn tsr_datei(nr: i64) -> String {
-    format!("siegel-{nr:06}.tsr")
+    format!("seal-{nr:06}.tsr")
 }
 
-/// Get one for each seal without time stamp, drop it off and write `siegel-NNNNNN.tsr` after `aus`.
+/// Get one for each seal without time stamp, drop it off and write `seal-NNNNNN.tsr` after `aus`.
 /// Returns the number of the stamped seals. A fault with the provider breaks off; the remaining
 /// seals catch up with the next run.
 pub fn zeitstempeln(
@@ -241,7 +241,7 @@ pub fn zeitstempeln(
     Ok(fertig)
 }
 
-/// Writes all stored timestamps as `siegel-NNNNNN.tsr` (retrieves missing files).
+/// Writes all stored timestamps as `seal-NNNNNN.tsr` (retrieves missing files).
 pub fn zeitstempel_export(c: &mut Client, aus: &Path) -> Result<usize, String> {
     std::fs::create_dir_all(aus).map_err(|e| e.to_string())?;
     let z = c
@@ -293,7 +293,7 @@ pub fn worm_ablegen(
         if token.is_none() && zeitstempel_pflicht {
             continue;
         }
-        let name = format!("siegel-{nr:06}.json");
+        let name = format!("seal-{nr:06}.json");
         let datei = std::fs::read(ordner.join(&name)).map_err(|e| format!("{name}: {e}"))?;
         let s: Siegel = serde_json::from_slice(&datei).map_err(|e| format!("{name}: {e}"))?;
         let jahr: i16 = s
@@ -307,7 +307,7 @@ pub fn worm_ablegen(
             ppc_worm::ablegen(
                 &w.agent,
                 &w.zugang,
-                &format!("siegel/{}", tsr_datei(nr)),
+                &format!("seal/{}", tsr_datei(nr)),
                 t,
                 &bis,
                 jetzt,
@@ -317,7 +317,7 @@ pub fn worm_ablegen(
         let o = ppc_worm::ablegen(
             &w.agent,
             &w.zugang,
-            &format!("siegel/{name}"),
+            &format!("seal/{name}"),
             &datei,
             &bis,
             jetzt,

@@ -192,7 +192,7 @@ fn veroeffentlicht(datei: &str, art: &str, ziel: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Read all `siegel-*.json` a folder and writes the page; does not need a database.
+/// Read all `seal-*.json` a folder and writes the page; does not need a database.
 fn siegel_seite(ordner: &str, aus: &str) -> Result<(), String> {
     let mut pfade: Vec<_> = std::fs::read_dir(ordner)
         .map_err(|e| format!("{ordner}: {e}"))?
@@ -200,7 +200,7 @@ fn siegel_seite(ordner: &str, aus: &str) -> Result<(), String> {
         .filter(|p| {
             p.file_name()
                 .and_then(|n| n.to_str())
-                .is_some_and(|n| n.starts_with("siegel-") && n.ends_with(".json"))
+                .is_some_and(|n| n.starts_with("seal-") && n.ends_with(".json"))
         })
         .collect();
     pfade.sort();
@@ -217,11 +217,7 @@ fn siegel_seite(ordner: &str, aus: &str) -> Result<(), String> {
         .and_then(|n| n.to_str())
         .map(|n| format!("{n}/"))
         .unwrap_or_default();
-    let tsr = |nr: u64| {
-        Path::new(ordner)
-            .join(format!("siegel-{nr:06}.tsr"))
-            .exists()
-    };
+    let tsr = |nr: u64| Path::new(ordner).join(format!("seal-{nr:06}.tsr")).exists();
     // German goes to the given file, the other languages next to it (index.en.html, ...).
     for (sprache, html) in ppc_ledger::seite::seiten(&alle, &relativ, &tsr)? {
         let datei = if sprache == "de" {

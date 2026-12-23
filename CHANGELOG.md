@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.8.30 – 2026-12-23
+
+Claude im Auftrag von Wolfgang Preier. Ordner und Dateien der Siegel heißen jetzt wie im Repository `ppcshop-seal`.
+
+* Ordner `siegel/` → `seal/`, Dateien `siegel-NNNNNN.json` und `.tsr` → `seal-NNNNNN.json` und `.tsr`, Repository `ppcshop-siegel` → `ppcshop-seal`, Seite `/siegel/` → `/seal/`. Das gilt auch für die Objektnamen im WORM-Speicher ([SD-03](docs/schnittstellen/worm.md)).
+* `ppc-ledger` und `ppc-verify` lesen nur noch die neuen Dateinamen. Es sind noch keine Siegel veröffentlicht, daher ist nichts umzubenennen.
+* Der Klon auf dem Server liegt unter `/var/lib/ppcshop/seal`. Wer ihn schon unter `/var/lib/ppcshop/siegel` angelegt hat, verschiebt den Ordner, passt `PPC_SIEGEL_REPO` in `/etc/ppcshop/siegel.env` an und installiert `ppc-siegel.service` neu ([Betrieb](docs/betrieb-siegel.md)).
+* Unverändert: Befehle, Skript- und Dienstnamen, Umgebungsvariablen, Ereignistypen, Journal, Hash-Vertrag und Siegelformat.
+
 ## 0.8.29 – 2026-12-23
 
 Claude im Auftrag von Wolfgang Preier. Die Anwendung ist jetzt auch auf Englisch verfügbar und für 22 EU-Sprachen vorbereitet ([Sprachen](docs/sprachen.md)).

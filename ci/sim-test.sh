@@ -73,13 +73,13 @@ erwarte_fehler() { if "$@" >"$TMP/aus" 2>&1; then echo "Fehler erwartet: $*" >&2
 
 "$BIN/ppc-core" migrieren >/dev/null
 buchen 1; buchen 2
-"$BIN/ppc-ledger" siegeln "$TMP/siegel"
-"$BIN/ppc-ledger" zeitstempeln "$TMP/siegel"
-"$BIN/ppc-ledger" worm-ablegen "$TMP/siegel"
-"$BIN/ppc-ledger" worm-ablegen "$TMP/siegel"   # Wiederholung: nichts doppelt
+"$BIN/ppc-ledger" siegeln "$TMP/seal"
+"$BIN/ppc-ledger" zeitstempeln "$TMP/seal"
+"$BIN/ppc-ledger" worm-ablegen "$TMP/seal"
+"$BIN/ppc-ledger" worm-ablegen "$TMP/seal"   # Wiederholung: nichts doppelt
 "$BIN/ppc-core" journal-export > "$TMP/journal.jsonl"
-"$BIN/ppc-verify" siegel "$TMP/siegel" "$TMP/journal.jsonl" "$TMP/journal-sim-1.oeffentlich.json"
-ls "$TMP/siegel"/siegel-000001.tsr >/dev/null
+"$BIN/ppc-verify" siegel "$TMP/seal" "$TMP/journal.jsonl" "$TMP/journal-sim-1.oeffentlich.json"
+ls "$TMP/seal"/seal-000001.tsr >/dev/null
 q() { psql -h "$TMP" -p "$PORT" -U postgres -d ppc_sim -tA -c "$1"; }
 [[ "$(q "SELECT count(*) FROM journal.zeitstempel")" == 1 ]]
 [[ "$(q "SELECT count(*) FROM journal.export WHERE art = 'worm'")" == 1 ]] \
@@ -98,19 +98,19 @@ q() { psql -h "$TMP" -p "$PORT" -U postgres -d ppc_sim -tA -c "$1"; }
 # Error 1: Signing service returns false signature → Seal will not be saved.
 buchen 3
 steuer "http://127.0.0.1:$SIGN/steuer/stoerung" '{"art":"falsche_signatur","anzahl":1}'
-erwarte_fehler "$BIN/ppc-ledger" siegeln "$TMP/siegel"
+erwarte_fehler "$BIN/ppc-ledger" siegeln "$TMP/seal"
 [[ "$(q "SELECT count(*) FROM journal.siegel")" == 1 ]]
-"$BIN/ppc-ledger" siegeln "$TMP/siegel"
+"$BIN/ppc-ledger" siegeln "$TMP/seal"
 # Disorder 2: TSA signed with foreign key → no timestamp.
 steuer "http://127.0.0.1:$TSA/steuer/stoerung" '{"art":"fremder_schluessel","anzahl":1}'
-erwarte_fehler "$BIN/ppc-ledger" zeitstempeln "$TMP/siegel"
+erwarte_fehler "$BIN/ppc-ledger" zeitstempeln "$TMP/seal"
 [[ "$(q "SELECT count(*) FROM journal.zeitstempel")" == 1 ]]
-"$BIN/ppc-ledger" zeitstempeln "$TMP/siegel"
+"$BIN/ppc-ledger" zeitstempeln "$TMP/seal"
 # Disorder 3: WORM does not set the lock → Tray does not apply.
 steuer "http://127.0.0.1:$WORM/steuer/stoerung" '{"art":"sperre_vergessen","anzahl":2}'
-erwarte_fehler "$BIN/ppc-ledger" worm-ablegen "$TMP/siegel"
+erwarte_fehler "$BIN/ppc-ledger" worm-ablegen "$TMP/seal"
 [[ "$(q "SELECT count(*) FROM journal.export WHERE art = 'worm'")" == 1 ]]
 # Check all seals together with the receipt hash of the invoice (Merkle tree) without a shop.
 "$BIN/ppc-core" journal-export > "$TMP/journal.jsonl"
-"$BIN/ppc-verify" siegel "$TMP/siegel" "$TMP/journal.jsonl" "$TMP/journal-sim-1.oeffentlich.json"
+"$BIN/ppc-verify" siegel "$TMP/seal" "$TMP/journal.jsonl" "$TMP/journal-sim-1.oeffentlich.json"
 echo "Simulatortest Signierdienst/Zeitstempel/WORM/Belege: in Ordnung"

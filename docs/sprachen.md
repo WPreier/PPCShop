@@ -1,6 +1,6 @@
 # Sprachen
 
-Stand 0.8.29 · 23.12.2026 · umgesetzt von Claude im Auftrag von Wolfgang Preier
+Stand 0.8.30 · 23.12.2026 · umgesetzt von Claude im Auftrag von Wolfgang Preier
 
 ## Welche Sprachen
 
@@ -20,7 +20,7 @@ Quellen: [Sprachen in Europa nach Sprecherzahl](https://en.wikipedia.org/wiki/Li
 | Bereich | Deutsch, Englisch | weitere Sprachen |
 |---|---|---|
 | Testshop mit Kundenkonto und Rechnungstest | fertig | fertig, 20 weitere Sprachen sowie Irisch und Türkisch |
-| Öffentliche Seite `/siegel/` | fertig | fertig, 20 weitere Sprachen |
+| Öffentliche Seite `/seal/` | fertig | fertig, 20 weitere Sprachen |
 | Interne Administration | fertig | vorbereitet: Vorlage mit allen Texten, noch keine Übersetzung |
 | Meldungen der Programme und der Admin-API | fertig | nicht vorgesehen |
 | Belege (PDF, ebInterface, Factur-X, Peppol) | fertig | nicht vorgesehen, Rechtstexte zuerst klären |

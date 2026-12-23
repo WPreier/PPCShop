@@ -6,10 +6,10 @@ Bezug: ShopPlan Kap. 06 (Ebene 3 „Siegel und externe Ablage“, „Öffentlich
 
 `betrieb/siegel-taeglich.sh` läuft jeden Tag um 02:15 Wiener Zeit (`betrieb/systemd/ppc-siegel.timer`):
 
-1. `ppc-ledger siegeln` versiegelt alle Ereignisse seit dem letzten Siegel und schreibt `siegel/siegel-NNNNNN.json`.
+1. `ppc-ledger siegeln` versiegelt alle Ereignisse seit dem letzten Siegel und schreibt `seal/seal-NNNNNN.json`.
 2. `ppc-ledger siegel-export` schreibt fehlende Dateien nach (falls ein früherer Lauf nach dem Ablegen abgebrochen ist).
-3. `ppc-ledger siegel-seite` erzeugt die öffentliche Seite `/siegel/`: `index.html` auf Deutsch und je weitere Sprache `index.<code>.html` ([Sprachen](sprachen.md)).
-4. Neue Dateien werden als Commit in das öffentliche Repository `ppcshop-siegel` gestellt und gepusht.
+3. `ppc-ledger siegel-seite` erzeugt die öffentliche Seite `/seal/`: `index.html` auf Deutsch und je weitere Sprache `index.<code>.html` ([Sprachen](sprachen.md)).
+4. Neue Dateien werden als Commit in das öffentliche Repository `ppcshop-seal` gestellt und gepusht.
 5. Erst wenn der Commit beim Server liegt, bucht `ppc-ledger veroeffentlicht` je Siegel das Ereignis SIEGEL_VEROEFFENTLICHT mit dem Commit, der die Datei hinzugefügt hat, und legt eine Zeile in `journal.export` ab.
 
 Jeder Schritt ist wiederholbar. Fällt ein Lauf aus (Server aus, GitHub nicht erreichbar), holt der nächste ihn nach; `Persistent=true` startet einen verpassten Lauf nach dem Hochfahren. Gebucht wird nichts doppelt.
@@ -19,10 +19,10 @@ Jeder Schritt ist wiederholbar. Fällt ein Lauf aus (Server aus, GitHub nicht er
 | Schritt | Befehl bzw. Inhalt |
 |---|---|
 | Benutzer | `useradd --system --home /var/lib/ppcshop ppc-ledger` |
-| Ordner | `/var/lib/ppcshop/siegel` (Klon von `ppcshop-siegel`) und `/var/lib/ppcshop/signer` (Zustand des Signierdienstes), beide Eigentümer `ppc-ledger`, Rechte 0700 |
-| Klon | `git clone git@github.com:WPreier/ppcshop-siegel.git /var/lib/ppcshop/siegel`, dazu `git config user.name "PPCShop Siegel"` und `user.email`; Schreibzugang über einen Deploy-Key nur für dieses Repository |
+| Ordner | `/var/lib/ppcshop/seal` (Klon von `ppcshop-seal`) und `/var/lib/ppcshop/signer` (Zustand des Signierdienstes), beide Eigentümer `ppc-ledger`, Rechte 0700 |
+| Klon | `git clone git@github.com:WPreier/ppcshop-seal.git /var/lib/ppcshop/seal`, dazu `git config user.name "PPCShop Siegel"` und `user.email`; Schreibzugang über einen Deploy-Key nur für dieses Repository |
 | Öffentliche Schlüssel | `schluessel/<id>.oeffentlich.json` einmal von Hand in das Repository legen (sie stehen auch im BuErf-Paket) |
-| Umgebung | `/etc/ppcshop/siegel.env` (Rechte 0600): `PPC_SIEGEL_REPO=/var/lib/ppcshop/siegel`, `PPC_DATABASE_URL` (Rolle `ppc_ledger`), `PPC_DATABASE_CA`, `PPC_SIGNER_SCHLUESSEL`, `PPC_SIGNER_ZUSTAND=/var/lib/ppcshop/signer` |
+| Umgebung | `/etc/ppcshop/siegel.env` (Rechte 0600): `PPC_SIEGEL_REPO=/var/lib/ppcshop/seal`, `PPC_DATABASE_URL` (Rolle `ppc_ledger`), `PPC_DATABASE_CA`, `PPC_SIGNER_SCHLUESSEL`, `PPC_SIGNER_ZUSTAND=/var/lib/ppcshop/signer` |
 | Einheiten | `betrieb/systemd/ppc-siegel.service` und `.timer` nach `/etc/systemd/system/`, dann `systemctl enable --now ppc-siegel.timer` |
 | Prüfen | `systemctl start ppc-siegel.service`, danach `journalctl -u ppc-siegel` und `systemctl list-timers ppc-siegel.timer` |
 
@@ -52,6 +52,6 @@ Die Einheit ist gehärtet (`ProtectSystem=strict`, keine Rechte, nur die zwei Or
 
 * Verträge mit den echten Anbietern (V-39 Zeitstempel, O-09 Objektspeicher); bis dahin sind die ShopTest-Simulatoren die Gegenseite.
 * TLS zum Signierdienst.
-* Die Seite `www.ppcshop.at/siegel/` liefert der erste sedat-Dienst aus (Woche 5); bis dahin ist sie im Repository `ppcshop-siegel` lesbar.
+* Die Seite `www.ppcshop.at/seal/` liefert der erste sedat-Dienst aus (Woche 5); bis dahin ist sie im Repository `ppcshop-seal` lesbar.
 
 <!-- Co-author: OpenAI Codex -->

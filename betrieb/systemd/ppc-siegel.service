@@ -37,4 +37,4 @@ SystemCallFilter=~@privileged @resources
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 CapabilityBoundingSet=
 UMask=0077
-ReadWritePaths=/var/lib/ppcshop/siegel /var/lib/ppcshop/signer
+ReadWritePaths=/var/lib/ppcshop/seal /var/lib/ppcshop/signer

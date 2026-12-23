@@ -1,9 +1,9 @@
 // Co-author: OpenAI Codex
-//! Public page `/siegel/` (ShopPlan, chap. 06 "Public Seals").
+//! Public page `/seal/` (ShopPlan, chap. 06 "Public Seals").
 //!
 //! A static HTML file without scripts and without foreign sources: list with date, event area, last
 //! hash and seal hash; the signatures are completely in the linked seal file. Is in the repository
-//! `ppcshop-siegel` next to the files and is delivered from there.
+//! `ppcshop-seal` next to the files and is delivered from there.
 //!
 //! One page per language. The texts are in `sprachen/siegel/*.json`; `node ci/sprachen.mjs --write`
 //! collects them in `sprachen.json` next to this file. German is `index.html`.
@@ -43,7 +43,7 @@ pub fn dateiname(sprache: &str) -> String {
 }
 
 /// Produces the pages for the seals in all languages (language code, HTML), the latest seal first.
-/// `pfad`: folder of the seal files relative to the page (e.g. `siegel/`).
+/// `pfad`: folder of the seal files relative to the page (e.g. `seal/`).
 pub fn seiten(
     siegel: &[Siegel],
     pfad: &str,
@@ -53,10 +53,10 @@ pub fn seiten(
     for s in siegel.iter().rev() {
         let k = &s.siegel;
         let h = hex::encode(k.hash().map_err(|e| e.to_string())?);
-        let datei = format!("{}siegel-{:06}.json", html(pfad), k.nr);
+        let datei = format!("{}seal-{:06}.json", html(pfad), k.nr);
         let tsr = if mit_zeitstempel(k.nr) {
             format!(
-                "<a href=\"{}siegel-{:06}.tsr\">RFC&nbsp;3161</a>",
+                "<a href=\"{}seal-{:06}.tsr\">RFC&nbsp;3161</a>",
                 html(pfad),
                 k.nr
             )
@@ -191,20 +191,20 @@ mod tests {
     fn neuestes_zuerst_und_maskiert() {
         let mut s1 = siegel(1, "j-1");
         s1.siegel.erstellt = "a<b".into(); // nur zum Prüfen der Maskierung
-        let alle = seiten(&[s1, siegel(2, "j-1")], "siegel/", &|n| n == 2).unwrap();
+        let alle = seiten(&[s1, siegel(2, "j-1")], "seal/", &|n| n == 2).unwrap();
         let t = &alle.iter().find(|(s, _)| s == "de").unwrap().1;
-        let p1 = t.find("siegel-000001.json").unwrap();
-        let p2 = t.find("siegel-000002.json").unwrap();
+        let p1 = t.find("seal-000001.json").unwrap();
+        let p2 = t.find("seal-000002.json").unwrap();
         assert!(p2 < p1);
         assert!(t.contains("a&lt;b") && !t.contains("a<b"));
         assert!(t.contains("11&nbsp;–&nbsp;20"));
         assert!(!t.contains("<script"));
-        assert!(t.contains("siegel-000002.tsr") && !t.contains("siegel-000001.tsr"));
+        assert!(t.contains("seal-000002.tsr") && !t.contains("seal-000001.tsr"));
     }
 
     #[test]
     fn alle_sprachen_mit_verweisen() {
-        let alle = seiten(&[siegel(1, "j-1")], "siegel/", &|_| false).unwrap();
+        let alle = seiten(&[siegel(1, "j-1")], "seal/", &|_| false).unwrap();
         assert!(alle.len() >= 22);
         for (sprache, t) in &alle {
             assert!(t.contains(&format!("<html lang=\"{sprache}\">")));

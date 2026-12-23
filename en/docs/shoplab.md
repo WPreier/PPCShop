@@ -9,11 +9,11 @@ Debian 13, user shopdeploy, directory ~/shoplab. Existing services BMDHelp and O
 | Service | Status | Internal function |
 |---|---|---|
 | shoplab-sedat | 3755b5f | TLS 18443 · /account → 18096 (PROXY off) · / → 19080 (PROXY v2) |
-| shoplab-portal | 0.8.29 | 127.0.0.1:18096 · ppc_portal |
+| shoplab-portal | 0.8.30 | 127.0.0.1:18096 · ppc_portal |
 | shoplab-seda | 06f97c3 | 19080, static test page from www, PROXY v2 mandatory. |
 | shoplab-mcon | 66e6e14 | 18687 API, 18688 Administration. Only discard, test UI off, no real delivery. |
 | shoplab-db | PostgreSQL 18.7 | Rootless Quadlet without network, private socket under run/pg, SCRAM. |
-| shoplab-admin | 0.8.29 | 127.0.0.1:18095 · ppc_core · admin.shoplab.ppc.at:19443 |
+| shoplab-admin | 0.8.30 | 127.0.0.1:18095 · ppc_core · admin.shoplab.ppc.at:19443 |
 
 SeDat binds TLS to 192.168.191.130:18443. The remaining shoplab TCP services remain on loopback. This does not protect against other local processes. The four user units run under the same UID, PostgreSQL in the container. Separate from real data users and secrets. No public operation of the debug builds. At SeDat Cargo added the aws-lc-rs dependency in Cargo.lock to the server build. Original under sources/lock.orig. Repeat the lockfile match in the source project before sharing.
 
@@ -44,7 +44,7 @@ Co-author: OpenAI Codex. From operation/shoplab only index.html, sprachen.js, la
 
 Browser sample with installed edge and playwright-core in node search path over `node betrieb/shoplab-test.cjs https://shoplab.ppc.at/`. For this URL, the test uses the public IP directly, with normal TLS verification. Test separately in LAN over port 18443. Both paths at the workstation with 390 and 1366 pixels width tested. No independent test from a foreign network.
 
-## Internal administration · 0.8.29
+## Internal administration · 0.8.30
 
 Own Lister https://admin.shoplab.ppc.at:19443/ without public transmission. SeDat checks the source address for interface and API separately. The list initially contains only the workplace. Check both entries in conf/admin-sedat.toml when changing the address. Own user units shoplab-internal-sedat and shoplab-internal-seda. No test scripts in Webroot. The browser calls /api/v1, SeDat removes /api. The Rust API only listens to loopback. RP-ID admin.shoplab.ppc.at and Origin including port 19443 must match.
 
@@ -54,9 +54,9 @@ Own Lister https://admin.shoplab.ppc.at:19443/ without public transmission. SeDa
 
 [AP-12 · M-Con discard test](ap12.md)
 
-## Product editing and publication · 0.8.29
+## Product editing and publication · 0.8.30
 
-Co-author OpenAI Codex. PPCShop 0.8.29 introduces a central register of supplier, manufacturer, group, product and customer reference numbers. One primary group determines pricing. Additional memberships and multiple parents enable alternate navigation without duplicating products. Direct customers receive their own numbers.
+Co-author OpenAI Codex. PPCShop 0.8.30 introduces a central register of supplier, manufacturer, group, product and customer reference numbers. One primary group determines pricing. Additional memberships and multiple parents enable alternate navigation without duplicating products. Direct customers receive their own numbers.
 
 [Office LAN](https://shoplab.ppc.at:18443/) uses port 18443. Public HTTPS uses port 443.
 
@@ -77,7 +77,7 @@ Open **Product editor → Number register**. Search by name, number or legacy ke
 
 Create two suppliers with identical names and compare their numbers. Create two top-level groups and a child with one primary and one additional parent. Select the child as the product's primary group, then optionally add other groups. Use Ctrl or Cmd to select multiple entries. Only the primary product group controls pricing. On release the shop filters by all assigned groups and their ancestors. The primary path is displayed once. Try assigning a descendant as a parent under **Edit hierarchy**. The update must fail. Withdraw active products in the affected subtree before changing parents, then review and release again.
 
-Co-author OpenAI Codex. ShopLab 0.8.29 uniquely identifies SKUs by manufacturer, supplier, manufacturer part number and optional batch. Groups inherit public attributes via the primary path and support rule-based memberships. Administrators may opt into a private-PC cookie with two hours of idle time and a twelve-hour hard limit.
+Co-author OpenAI Codex. ShopLab 0.8.30 uniquely identifies SKUs by manufacturer, supplier, manufacturer part number and optional batch. Groups inherit public attributes via the primary path and support rule-based memberships. Administrators may opt into a private-PC cookie with two hours of idle time and a twelve-hour hard limit.
 
 ### Sign-in, batches and dynamic groups
 
@@ -118,7 +118,7 @@ Internal endpoints **GET /api/v1/customers**, **POST /api/v1/customers/preview**
 3. Lock the customer. Reload the shop and verify sign-in fails. Reapproval enables a bound key only for the same customer, name and email. Never reuse contact identities. One key and one concurrent session per contact, maximum two hours. No self-service key reset. The guest basket remains a separate simulation.
 4. To reproduce the Edge test set SHOPLAB_PORTAL_TEST=1 with the isolated admin fixture, a separate portal on 19866 and a worker expiring only the first invitation. Check the expired code, successful registration, session cookie, logout, replay rejection, duplicate enrollment and lock. Key recovery and customer lockout alerts are pending before production.
 
-Co-author OpenAI Codex. ShopLab 0.8.29 supports personal invitations after invoice approval. The administrator confirms the contact and revision with a passkey. The contact registers a discoverable passkey at the shop. Editing or locking the customer invalidates sessions and outstanding invitations.
+Co-author OpenAI Codex. ShopLab 0.8.30 supports personal invitations after invoice approval. The administrator confirms the contact and revision with a passkey. The contact registers a discoverable passkey at the shop. Editing or locking the customer invalidates sessions and outstanding invitations.
 
 Deploy migration 0021, role ppc_portal with local socket login and a private secrets/portal.env containing PPC_DATABASE_URL. Install betrieb/shoplab-portal.service and insert betrieb/shoplab-portal.toml before the SeDat root route. On rollback disable the route and service first. Keep the database schema.
 
@@ -135,6 +135,6 @@ Co-author OpenAI Codex. ShopLab requires SeDat 0.3.3 for outbound PROXY override
 4. Verify 3 units in stock, EUR 11.34 net per unit, EUR 27.22 credit. Reject 4 units for stock, 3 for credit. Buy one and retry the same request. The number must remain unchanged. Two concurrent requests for the remaining credit must create only one more order. Test stale prices, wrong addresses and customer lock.
 5. The lab subtracts all test orders from the published quantity and customer limit. No automatic replenishment or credit release. Cancellation, actual warehouse reservations, open receivables and journal posting remain pending. Migration 0022 refuses rollback with orders present.
 
-Co-author OpenAI Codex. ShopLab 0.8.29 connects personal pricing, address selection, credit and external test stock to invoice test orders. A confirmation and the latest 50 orders are available per contact. Austrian addresses only, no invoicing, mail, payment or dispatch.
+Co-author OpenAI Codex. ShopLab 0.8.30 connects personal pricing, address selection, credit and external test stock to invoice test orders. A confirmation and the latest 50 orders are available per contact. Austrian addresses only, no invoicing, mail, payment or dispatch.
 
 POST /account/account · POST /account/quote · POST /account/place

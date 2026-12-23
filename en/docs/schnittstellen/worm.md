@@ -14,8 +14,8 @@ Contract between `ppc-ledger worm-ablegen` and an S3-compatible object memory wi
 
 | Object | Contents |
 |---|---|
-| `siegel/siegel-NNNNNN.json` | the seal |
-| `siegel/siegel-NNNNNN.tsr` | the time stamp (if available) |
+| `seal/seal-NNNNNN.json` | the seal |
+| `seal/seal-NNNNNN.tsr` | the time stamp (if available) |
 
 Per object: `PUT` with `x-amz-object-lock-mode: COMPLIANCE`, `x-amz-object-lock-retain-until-date` ==References== January **8. Year** after the seal year (7 full following years, § 132 BAO), `x-amz-checksum-sha256` and `x-amz-meta-ppc-sha256`.
 

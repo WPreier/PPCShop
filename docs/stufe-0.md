@@ -2,9 +2,9 @@
 
 [AP-10 und CSV-Vorlagen](ap10.md) · Co-Autor: OpenAI Codex
 
-Aktuelle Version 0.8.29 · [Abnahmeaufträge](abnahme.md) · [Sprachen](sprachen.md) · Stand je Modulwoche: Abschnitt „Offen in Stufe 0“ unten und ShopPlan Kap. 17 „Stand der Umsetzung“
+Aktuelle Version 0.8.30 · [Abnahmeaufträge](abnahme.md) · [Sprachen](sprachen.md) · Stand je Modulwoche: Abschnitt „Offen in Stufe 0“ unten und ShopPlan Kap. 17 „Stand der Umsetzung“
 
-Historischer Ausgangsstand 0.3.0 (Modulwoche 1 ohne Staging und Let's Encrypt; Modulwoche 2 Siegel, Nummernkreise mit 6 Stellen und Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite /siegel/, Zeitstempel, WORM und Signierdienst im Netz gegen Simulatoren; echte Anbieter offen).
+Historischer Ausgangsstand 0.3.0 (Modulwoche 1 ohne Staging und Let's Encrypt; Modulwoche 2 Siegel, Nummernkreise mit 6 Stellen und Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite /seal/, Zeitstempel, WORM und Signierdienst im Netz gegen Simulatoren; echte Anbieter offen).
 
 Bezug: ShopPlan 1.0.40 (Tabellen der Wochen 1 und 2 nach Plan 1.0.20), Kap. 17 (Stufe 0 „Fundament und interne Auftragsabwicklung“, Modulwochen 1 bis 6), Kap. 06 (Journal), Kap. 36 (Release und Rückfall), Kap. 40 (Hash-Vertrag), Kap. 46 (Lieferkette).
 
@@ -39,7 +39,7 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 |---|---|---|
 | Tagessiegel mit Ed25519 **und** ML-DSA-65, beide müssen gültig sein (Kap. 06 Ebene 3, ADR-14) | `ppc-siegel`: Siegelformat v1 (Bereich, letzter Hash, Merkle-Wurzel der Belege, Vorgänger-Siegel, Schlüssel-ID), signierte Bytes `"PPC-SIEGEL" 0x00 0x01 ‖ RFC-8785-JSON`; Signatur mit AWS-LC | Tests: jede einzelne kaputte Signatur macht das Siegel ungültig |
 | Signierdienst `ppc-signer` (Kap. 06): Schlüssel je Zweck, signiert nur erwartete Form, Protokoll | `ppc-signer`: Zwecke journal, seitenmanifest, buerf, release; Journal-Siegel nur mit lückenlosem Anschluss (Nummer, `seq`, Vorgänger-Hash); Protokoll `protokoll.jsonl`; CLI `schluessel-erzeugen` (Datei 0600) und `siegeln` | Tests: Lücke, falscher Vorgänger, Doppel und falscher Zweck werden abgelehnt |
-| `ppc-ledger` siegelt, bildet den Merkle-Baum (O-79) | `ppc-ledger siegeln <ordner>`: offener Bereich seit dem letzten Siegel, Merkle-Wurzel über `doc_sha256` (RFC 9162), signieren, ablegen, Datei `siegel-NNNNNN.json` für die Veröffentlichung; `siegel-export` | Test und Rauchtest |
+| `ppc-ledger` siegelt, bildet den Merkle-Baum (O-79) | `ppc-ledger siegeln <ordner>`: offener Bereich seit dem letzten Siegel, Merkle-Wurzel über `doc_sha256` (RFC 9162), signieren, ablegen, Datei `seal-NNNNNN.json` für die Veröffentlichung; `siegel-export` | Test und Rauchtest |
 | Siegel in der Datenbank, unveränderlich | Migration 0002: `journal.siegel`, nur über `journal.siegel_ablegen()` (Rolle `ppc_ledger`), prüft Anschluss und `letzter_hash`; Schutz-Trigger wie beim Journal | Test: zweites Siegel Nr. 1, Ablage durch `ppc_core` und UPDATE als Superuser scheitern |
 | `ppc-verify` prüft Siegel unabhängig, ohne Zugang zum Shop (JOU-05) | `ppc-verify siegel <ordner> <export.jsonl> <schluessel.json>`: Signaturen mit **RustCrypto** (`ed25519-dalek`, `ml-dsa`), also mit anderer Krypto-Umsetzung als der Signierdienst; Folge, Vorgänger, `letzter_hash`, Merkle-Wurzel | Test: veränderter Beleg-Hash und verändertes Siegel fallen auf |
 | Nummernkreise (Woche 2) | Schema `beleg`: Kreise AN, AU, RE, GU, LS, MA; `beleg.naechste_nummer(kreis, jahr)` vergibt in der Transaktion des Belegs, Format `RE-2027-00001` | Test: Rollback gibt die Nummer zurück, keine Lücke; neues Jahr beginnt bei 1; direkte Änderung und Löschen verboten |
@@ -52,8 +52,8 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 | `journal.export` und `journal.admin_aktion`, unveränderlich wie das Journal (Kap. 06) | Migration 0003; Ablage nur über `journal.export_ablegen()` bzw. `journal.admin_aktion_ablegen()` in der Transaktion des Ereignisses; beide prüfen, dass das Ereignis mit passendem Typ existiert | Tests: ohne Ereignis, mit falschem Typ, direktes INSERT durch `ppc_core`, DELETE und TRUNCATE als Superuser scheitern |
 | Admin-Stufen 2 bis 4 mit Bestätigung (Kap. 13, Kap. 41 Abschnitt 4, O-82) und IT-Ticket je Admin-Aktion (Kap. 48) | `ppc_db::protokoll::admin_aktion_buchen()`: ADMIN_AKTION mit `ticket_id` im Journal und Zeile mit Stufe, Bestätigung, Grund, IT-Ticket; die Datenbank verlangt bei Stufe 3 Passkey oder Freigabesitzung, bei Stufe 4 die Transaktionsbestätigung | Test: Stufe 3 ohne Bestätigung, Stufe 4 mit Passkey, Stufe 1 und ungültiger Aktionsname scheitern samt Ereignis |
 | SIEGEL_VEROEFFENTLICHT hält den Commit fest (Kap. 06 „Öffentliche Siegel“) | `ppc-ledger veroeffentlicht <siegeldatei> <art> <ziel>` (Art `siegel_repo` oder `worm`): prüft, dass die Datei genau das abgelegte Siegel enthält, bucht das Ereignis mit SHA-256 der Datei und legt `journal.export` ab; die Antrags-UUID (v5) hängt nur von Siegel, Art und Ziel ab, ein zweiter Lauf bucht nichts doppelt | Test und Rauchtest |
-| Täglicher Lauf (Kap. 06 Ebene 3) | `betrieb/siegel-taeglich.sh` mit `betrieb/systemd/ppc-siegel.{service,timer}` (02:15 Wiener Zeit, `Persistent=true`, gehärtet): siegeln, Commit und Push nach `ppcshop-siegel`, erst danach SIEGEL_VEROEFFENTLICHT; holt abgebrochene Läufe nach. Einrichtung: [betrieb-siegel.md](betrieb-siegel.md) | Rauchtest in `ci/db-test.sh` mit lokalem Git-Server, zwei Läufe, danach `ppc-verify siegel` auf den Dateien im Repository |
-| Seite `/siegel/` (Kap. 06) | `ppc-ledger siegel-seite`: statisches HTML ohne Skripte und fremde Quellen (Liste mit Datum, Bereich, letztem Hash, Siegel-Hash, Link auf die Datei mit beiden Signaturen) | Test (Reihenfolge, Maskierung), Rauchtest |
+| Täglicher Lauf (Kap. 06 Ebene 3) | `betrieb/siegel-taeglich.sh` mit `betrieb/systemd/ppc-siegel.{service,timer}` (02:15 Wiener Zeit, `Persistent=true`, gehärtet): siegeln, Commit und Push nach `ppcshop-seal`, erst danach SIEGEL_VEROEFFENTLICHT; holt abgebrochene Läufe nach. Einrichtung: [betrieb-siegel.md](betrieb-siegel.md) | Rauchtest in `ci/db-test.sh` mit lokalem Git-Server, zwei Läufe, danach `ppc-verify siegel` auf den Dateien im Repository |
+| Seite `/seal/` (Kap. 06) | `ppc-ledger siegel-seite`: statisches HTML ohne Skripte und fremde Quellen (Liste mit Datum, Bereich, letztem Hash, Siegel-Hash, Link auf die Datei mit beiden Signaturen) | Test (Reihenfolge, Maskierung), Rauchtest |
 
 ### Ergänzung 0.3.0 (9.12.2026, Auftrag Wolfgang 22:08)
 
@@ -61,12 +61,12 @@ Abnahmekriterien der Stufe 0 laut Kap. 17: Hash-Vektoren bestanden; Testimport b
 |---|---|---|
 | Belegnummern 6-stellig | `<Kreis>-<Jahr>-<6 Stellen>`, z. B. `RE-2027-000001` (Migration 0004); über 999999 bricht die Vergabe ab | DB-Test |
 | Numerische Zahlungsreferenz | `ppc-beleg`: Kreisbuchstaben als ASCII-Dezimalcodes + Jahr + Nummer, davor 2 Prüfziffern nach ISO 7064 MOD 97-10; Beispiel `9382692027000001`. Gleiche Funktion in SQL. [zahlungsreferenz.md](zahlungsreferenz.md), Shop-FAQ `oeffentlich/faq/` | Tests: jede Einzelziffer- und Nachbarvertauschung erkannt; SQL = Rust; FAQ-Beispiel = Code |
-| Qualifizierter Zeitstempel (O-21, V-39) | `ppc-zeitstempel` + `ppc-ledger zeitstempeln`, Migration 0005, `siegel-NNNNNN.tsr`; Vertrag [SD-02](schnittstellen/zeitstempel.md) | Tests mit Test-TSA (Fälschungen), `ci/sim-test.sh` gegen `tsa-sim` |
+| Qualifizierter Zeitstempel (O-21, V-39) | `ppc-zeitstempel` + `ppc-ledger zeitstempeln`, Migration 0005, `seal-NNNNNN.tsr`; Vertrag [SD-02](schnittstellen/zeitstempel.md) | Tests mit Test-TSA (Fälschungen), `ci/sim-test.sh` gegen `tsa-sim` |
 | WORM-Ablage (O-09, V-08) | `ppc-worm` + `ppc-ledger worm-ablegen` (COMPLIANCE, nie überschreiben, Nachkontrolle der Sperre); Vertrag [SD-03](schnittstellen/worm.md) | SigV4-Testvektor, `ci/sim-test.sh` gegen `worm-sim` |
 | Signierdienst auf eigener VM (O-32) | `ppc-signer dienst` (Protokoll v1, HMAC je Client, Zweck je Client, idempotent); `ppc-ledger` mit `PPC_SIGNER_URL`; Vertrag [SD-01](schnittstellen/signierdienst.md) | `crates/ppc-signer/tests/netz.rs`, `ci/sim-test.sh` gegen `signier-sim` |
 
 **Offen in Woche 2:**
-* Seite unter `www.ppcshop.at/siegel/` ausliefern (mit dem ersten sedat-Dienst, Woche 5); `ppcshop-siegel` ist angelegt.
+* Seite unter `www.ppcshop.at/seal/` ausliefern (mit dem ersten sedat-Dienst, Woche 5); `ppcshop-seal` ist angelegt.
 * Echte Anbieter: Vertrauensdiensteanbieter (V-39) und EU-Objektspeicher als gesperrte Kopie neben lokalem MinIO (O-09); Signier-VM aufsetzen mit Clevis/Tang (Betrieb).
 * Migrationen selbst als ADMIN_AKTION buchen (Kap. 05, Kap. 16).
 * Nummernformat mit der Steuerberatung bestätigen.

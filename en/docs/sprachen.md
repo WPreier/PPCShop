@@ -2,7 +2,7 @@
 
 # Languages
 
-As of 0.8.29 · 23 December 2026 · implemented by Claude on behalf of Wolfgang Preier
+As of 0.8.30 · 23 December 2026 · implemented by Claude on behalf of Wolfgang Preier
 
 ## Which languages
 
@@ -22,7 +22,7 @@ Sources: [Languages of Europe by number of speakers](https://en.wikipedia.org/wi
 | Area | German, English | other languages |
 |---|---|---|
 | Test shop with customer account and invoice test | done | done, 20 more languages plus Irish and Turkish |
-| Public page `/siegel/` | done | done, 20 more languages |
+| Public page `/seal/` | done | done, 20 more languages |
 | Internal administration | done | prepared: template with all texts, no translation yet |
 | Messages of the programs and the admin API | done | not planned |
 | Documents (PDF, ebInterface, Factur-X, Peppol) | done | not planned, legal texts must be settled first |

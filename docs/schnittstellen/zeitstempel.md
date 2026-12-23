@@ -21,8 +21,8 @@ Vertrag zwischen `ppc-ledger zeitstempeln` und einem Zeitstempeldienst. Ziel: qu
 ## Ablage
 
 * Datenbank: `journal.zeitstempel` (je Siegel genau einer, unveränderlich; `journal.zeitstempel_ablegen` prüft Siegelnummer und Hash).
-* Dateien: `siegel-NNNNNN.tsr` (DER-Token) neben dem Siegel, auf der Siegelseite und im WORM.
-* Prüfung durch Dritte: `openssl ts -verify -data <signierte Bytes> -in siegel-NNNNNN.tsr -token_in -CAfile <anker.pem>`.
+* Dateien: `seal-NNNNNN.tsr` (DER-Token) neben dem Siegel, auf der Siegelseite und im WORM.
+* Prüfung durch Dritte: `openssl ts -verify -data <signierte Bytes> -in seal-NNNNNN.tsr -token_in -CAfile <anker.pem>`.
 
 ## Fehlerfälle
 

@@ -23,8 +23,8 @@ Contract between `ppc-ledger zeitstempeln` and a time stamp service. Objective: 
 ## Storage
 
 * Database: `journal.zeitstempel` (one seal of exactly one, unchangeable; `journal.zeitstempel_ablegen` The number of seals and hash is checked).
-* Files: `siegel-NNNNNN.tsr` (DER tokens) next to the seal, on the seal side and in the WORLD.
-* Third party verification: `openssl ts -verify -data <signierte Bytes> -in siegel-NNNNNN.tsr -token_in -CAfile <anker.pem>`.
+* Files: `seal-NNNNNN.tsr` (DER tokens) next to the seal, on the seal side and in the WORLD.
+* Third party verification: `openssl ts -verify -data <signierte Bytes> -in seal-NNNNNN.tsr -token_in -CAfile <anker.pem>`.
 
 ## Errors
 

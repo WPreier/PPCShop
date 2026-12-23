@@ -12,8 +12,8 @@ Vertrag zwischen `ppc-ledger worm-ablegen` und einem S3-kompatiblen Objektspeich
 
 | Objekt | Inhalt |
 |---|---|
-| `siegel/siegel-NNNNNN.json` | das Siegel |
-| `siegel/siegel-NNNNNN.tsr` | der Zeitstempel (wenn vorhanden) |
+| `seal/seal-NNNNNN.json` | das Siegel |
+| `seal/seal-NNNNNN.tsr` | der Zeitstempel (wenn vorhanden) |
 
 Je Objekt: `PUT` mit `x-amz-object-lock-mode: COMPLIANCE`, `x-amz-object-lock-retain-until-date` = Beginn des 1. Jänners im **8. Jahr** nach dem Siegeljahr (7 volle Folgejahre, § 132 BAO), `x-amz-checksum-sha256` und `x-amz-meta-ppc-sha256`.
 
