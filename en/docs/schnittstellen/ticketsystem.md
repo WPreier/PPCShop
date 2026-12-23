@@ -73,7 +73,7 @@ Sentence of the open item, possible decisions, deadline, admin level, reference 
 4. Install the units from `betrieb/systemd/`: `ppc-tickets.service`, `ppc-tickets.timer`, `ppc-ticket-empfang.service`.
 5. In sedat, route `/hooks/tickets` to the receiver and allow only the address of the ticket system.
 
-## Interpretations (to be confirmed)
+## Interpretations (confirmed on 24.12.2026)
 
 * **TIC-01:** An expired ticket (`ticket.frist`) creates no additional task. The open item already is the task and shows the status.
 * **TIC-02:** A question about a completed item creates a new open item of type "Betrieb".

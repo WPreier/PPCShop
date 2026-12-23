@@ -71,7 +71,7 @@ Satz des offenen Punkts, mögliche Entscheidungen, Frist, Admin-Stufe, Bezug und
 4. Einheiten aus `betrieb/systemd/` einrichten: `ppc-tickets.service`, `ppc-tickets.timer`, `ppc-ticket-empfang.service`.
 5. In sedat `/hooks/tickets` auf den Empfang leiten und nur die Adresse des Ticketsystems zulassen.
 
-## Auslegungen (zur Bestätigung)
+## Auslegungen (bestätigt am 24.12.2026)
 
 * **TIC-01:** Ein abgelaufenes Ticket (`ticket.frist`) erzeugt keine zusätzliche Aufgabe. Der offene Punkt ist schon die Aufgabe und zeigt den Status.
 * **TIC-02:** Eine Rückfrage zu einem abgeschlossenen Punkt erzeugt einen neuen offenen Punkt „Betrieb“.

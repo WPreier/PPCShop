@@ -110,7 +110,7 @@ Muss die Kasse einen Kundenpreis auf den Mindestaufschlag anheben, entsteht je K
 
 ## Auslegungen
 
-Der Plan lässt diese Punkte offen. **A-AUF-01 bis A-AUF-09 hat Wolfgang Preier am 23.12.2026 bestätigt**, mit den Vorgaben zu A-AUF-04, Erreichbarkeit und Höchstgrenzen, die oben beschrieben und hier eingearbeitet sind. A-AUF-10 bis A-AUF-14 sind neu und noch nicht bestätigt.
+Der Plan lässt diese Punkte offen. **A-AUF-01 bis A-AUF-09 hat Wolfgang Preier am 23.12.2026 bestätigt**, mit den Vorgaben zu A-AUF-04, Erreichbarkeit und Höchstgrenzen, die oben beschrieben und hier eingearbeitet sind. A-AUF-12 ist seit 24.12.2026 ebenfalls bestätigt. A-AUF-10, A-AUF-11, A-AUF-13 und A-AUF-14 sind neu und noch nicht bestätigt.
 
 | Nr. | Auslegung |
 |---|---|

@@ -112,7 +112,7 @@ If the checkout has to raise a customer price to the minimum surcharge, one open
 
 ## Interpretations
 
-The plan leaves these points open. **Wolfgang Preier confirmed A-AUF-01 to A-AUF-09 on 23.12.2026**, with instructions on A-AUF-04, opening hours and highest limits, which are described above and included here. A-AUF-10 to A-AUF-14 are new and not confirmed yet.
+The plan leaves these points open. **Wolfgang Preier confirmed A-AUF-01 to A-AUF-09 on 23.12.2026**, with instructions on A-AUF-04, opening hours and highest limits, which are described above and included here. A-AUF-12 has also been confirmed since 24.12.2026. A-AUF-10, A-AUF-11, A-AUF-13 and A-AUF-14 are new and not confirmed yet.
 
 | No. | Interpretation |
 |---|---|
