@@ -1,4 +1,4 @@
-# Co-author: OpenAI Codex (Versional alignment 0.8.32)
+# Co-author: OpenAI Codex (Versional alignment 0.8.33)
 [workspace]
 resolver = "3"
 members = [
@@ -23,10 +23,12 @@ members = [
     "crates/ppc-docgen",
     "crates/ppc-admin",
     "crates/ppc-sprache",
+    "crates/ppc-kunde",
+    "crates/ppc-auftrag",
 ]
 
 [workspace.package]
-version = "0.8.32"
+version = "0.8.33"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/WPreier/PPCShop"
@@ -75,6 +77,8 @@ ppc-aufgabe = { path = "crates/ppc-aufgabe" }
 ppc-lager = { path = "crates/ppc-lager" }
 ppc-docgen = { path = "crates/ppc-docgen" }
 ppc-admin = { path = "crates/ppc-admin" }
+ppc-kunde = { path = "crates/ppc-kunde" }
+ppc-auftrag = { path = "crates/ppc-auftrag" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

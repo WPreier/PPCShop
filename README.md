@@ -15,8 +15,8 @@ Simulatoren für Bank und Paketdienst: Repository [ShopTest](https://github.com/
 
 ## Stand
 
-**Version 0.8.32. Modulwoche 3 umfasst den Belegkern ([Belege](docs/belege.md)). Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise mit Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite `/seal/`, Zeitstempel, WORM und Signierdienst; echte Anbieter noch offen, geprüft gegen die ShopTest-Simulatoren). Dazu die Anbindung von CRADiPa (`ppc-cradipa`, Vertrag SD-04 bis SD-09, getestet gegen das echte CRADiPa) und Modulwoche 4 Katalog und Preise (Artikel mit bis zu 10 Bildern und einer 3D-Ansicht, Preislisten der Distributoren, Kalkulation, Schutzregeln, Freigabe) mit Kompatibilitätsprüfung, Lägern, Verfügbarkeit K-07 und der Seite „Offene Punkte“. Aus Modulwoche 5 der Kern der Admin-API (`ppc-admin`: Passkeys, vier Admin-Stufen, Sitzungen, nur Büronetz).**
-Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). Befund zu `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Täglicher Siegellauf: [docs/betrieb-siegel.md](docs/betrieb-siegel.md). Katalog und Preise: [docs/katalog-preis.md](docs/katalog-preis.md). Läger, Kompatibilität, offene Punkte: [docs/lager-kompat.md](docs/lager-kompat.md). Admin-API: [docs/admin-api.md](docs/admin-api.md).
+**Version 0.8.33. Modulwoche 3 umfasst den Belegkern ([Belege](docs/belege.md)). Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise mit Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite `/seal/`, Zeitstempel, WORM und Signierdienst; echte Anbieter noch offen, geprüft gegen die ShopTest-Simulatoren). Dazu die Anbindung von CRADiPa (`ppc-cradipa`, Vertrag SD-04 bis SD-09, getestet gegen das echte CRADiPa) und Modulwoche 4 Katalog und Preise (Artikel mit bis zu 10 Bildern und einer 3D-Ansicht, Preislisten der Distributoren, Kalkulation, Schutzregeln, Freigabe) mit Kompatibilitätsprüfung, Lägern, Verfügbarkeit K-07 und der Seite „Offene Punkte“. Aus Modulwoche 5 der Kern der Admin-API (`ppc-admin`: Passkeys, vier Admin-Stufen, Sitzungen, nur Büronetz).**
+Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). Befund zu `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Täglicher Siegellauf: [docs/betrieb-siegel.md](docs/betrieb-siegel.md). Katalog und Preise: [docs/katalog-preis.md](docs/katalog-preis.md). Läger, Kompatibilität, offene Punkte: [docs/lager-kompat.md](docs/lager-kompat.md). Admin-API: [docs/admin-api.md](docs/admin-api.md). Kunden und Aufträge auf Rechnung: [docs/kunden-auftraege.md](docs/kunden-auftraege.md).
 
 | Crate | Pfad | Zweck |
 |---|---|---|
@@ -24,7 +24,7 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 | `ppc-journal` | `crates/ppc-journal` | Hash-Vertrag v1, kanonisches JSON (RFC 8785), Kettenprüfung, Merkle-Baum (RFC 9162) |
 | `ppc-verify` | `crates/ppc-verify` | unabhängiges Prüfprogramm für Journal und Siegel, **getrennt geschrieben**, ohne Abhängigkeit zu `ppc-journal`, Signaturprüfung mit RustCrypto |
 | `ppc-db` | `crates/ppc-db` | Migrationslauf mit Protokoll, Prüfsumme und Rückwärtsskript; Buchen über `journal.buchen()`; Journal-Export; Exporte und Admin-Aktionen (Stufen, IT-Ticket); TLS 1.3 mit X25519MLKEM768 zur Datenbank, gezählter Rückfall |
-| `ppc-core` | `crates/ppc-core` | Kerndienst; derzeit `migrieren`, `zuruecknehmen`, `journal-export`, `preise-berechnen`, `preisfristen`, `beleg-erzeugen`, `belege-archivieren` |
+| `ppc-core` | `crates/ppc-core` | Kerndienst; derzeit `migrieren`, `zuruecknehmen`, `journal-export`, `preise-berechnen`, `preisfristen`, `bestellungen-ablaufen`, `beleg-erzeugen`, `belege-archivieren` |
 | `ppc-siegel` | `crates/ppc-siegel` | Siegelformat v1, Schlüsselpaare je Zweck, Signatur Ed25519 + ML-DSA-65 (AWS-LC) |
 | `ppc-signer` | `crates/ppc-signer` | Signierdienst: signiert nur lückenlos anschließende Siegel, Protokoll; CLI für Schlüssel und Siegel |
 | `ppc-ledger` | `crates/ppc-ledger` | siegelt das Journal (Merkle-Wurzel der Belege), legt Siegel ab, schreibt `seal-NNNNNN.json` und die Seite `/seal/`, holt Zeitstempel, legt im WORM ab, bucht SIEGEL_VEROEFFENTLICHT |
@@ -38,13 +38,15 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 | `ppc-kompat` | `crates/ppc-kompat` | Merkmalsvorlagen und Regel-Engine der Kompatibilitätsprüfung (KOM-01, KOM-02) |
 | `ppc-aufgabe` | `crates/ppc-aufgabe` | Seite „Offene Punkte“: Typenkatalog, ein Punkt je Typ und Bezug, IT-Ticket-ID |
 | `ppc-lager` | `crates/ppc-lager` | Läger, Lagerorte, Bestand, Reservierungen, Umlagerung, Lagerregel, Verfügbarkeit K-07, Nachbestellvorschlag |
+| `ppc-kunde` | `crates/ppc-kunde` | Kunden: Konto, Firmenbenutzer mit Freigaberecht und Budget, Adressen, Konditionen, Sperre, Löschantrag |
+| `ppc-auftrag` | `crates/ppc-auftrag` | Aufträge auf Rechnung: Kassenstand, Bestellgrenze, Freigaben, Annahme, Fristen ([docs/kunden-auftraege.md](docs/kunden-auftraege.md)) |
 | `ppc-docgen` | `crates/ppc-docgen` | Belege als PDF/A-3b mit Typst, E-Rechnung ebInterface 6.1 und Factur-X eingebettet, Peppol-UBL, EPC-QR, Ablage mit Hash im Journal und WORM ([docs/belege.md](docs/belege.md)) |
 | `ppc-admin` | `crates/ppc-admin` | Admin-API: Passkey-Anmeldung (WebAuthn), vier Admin-Stufen, Sitzungen, Vorgänge der Stufe 4, nur Büronetz |
 | `ppc-sprache` | `crates/ppc-sprache` | englische Fassung der Meldungen bei der Ausgabe ([docs/sprachen.md](docs/sprachen.md)) |
 
 | Ordner | Inhalt |
 |---|---|
-| `migrationen/` | SQL-Migrationen `NNNN_name.sql` mit Rückwärtsskript `NNNN_name.zurueck.sql` (0001 Journal, 0002 Siegel und Nummernkreise, 0003 Exporte und Admin-Aktionen, 0004 Belegnummer 6-stellig und Zahlungsreferenz, 0005 Zeitstempel, 0006 CRADiPa-Nachweise, 0007 Katalog, Einkauf, Preis, 0008 Läger, Merkmale, offene Punkte, 0009 Belege, 0010 Admin-Zugang) |
+| `migrationen/` | SQL-Migrationen `NNNN_name.sql` mit Rückwärtsskript `NNNN_name.zurueck.sql` (0001 Journal, 0002 Siegel und Nummernkreise, 0003 Exporte und Admin-Aktionen, 0004 Belegnummer 6-stellig und Zahlungsreferenz, 0005 Zeitstempel, 0006 CRADiPa-Nachweise, 0007 Katalog, Einkauf, Preis, 0008 Läger, Merkmale, offene Punkte, 0009 Belege, 0010 Admin-Zugang, 0011 bis 0022 ShopLab, 0023 Kunden und Aufträge) |
 | `journal/vektoren-v1.json` | 20 feste Testvektoren des Hash-Vertrags (Kap. 40); alle Umsetzungen müssen sie bestehen |
 | `ci/` | alle Prüfungen als Skripte, unabhängig von GitHub (ADR-26) |
 | `betrieb/` | täglicher Siegellauf (`siegel-taeglich.sh`) mit systemd-Dienst und -Timer |

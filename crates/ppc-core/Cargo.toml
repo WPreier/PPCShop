@@ -14,6 +14,7 @@ ppc-db.workspace = true
 ppc-katalog.workspace = true
 ppc-lager.workspace = true
 ppc-aufgabe.workspace = true
+ppc-auftrag.workspace = true
 ppc-docgen.workspace = true
 ppc-worm.workspace = true
 ppc-netz.workspace = true

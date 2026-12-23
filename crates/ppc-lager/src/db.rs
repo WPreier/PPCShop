@@ -56,7 +56,10 @@ pub fn lager_bezug(nr: &str, lager: &str) -> String {
     format!("ARTIKEL:{nr}/LAGER:{lager}")
 }
 
-fn sperren<C: GenericClient>(c: &mut C, nr: &str) -> Result<(), String> {
+/// Locks the inventory of an item for this transaction. Whoever needs several items (an order) locks
+/// them first, sorted by number and before the first journal event, so that no two processes wait
+/// for each other.
+pub fn sperren<C: GenericClient>(c: &mut C, nr: &str) -> Result<(), String> {
     c.execute(
         "SELECT pg_advisory_xact_lock(hashtextextended('lager:' || $1, 0))",
         &[&nr],
@@ -689,6 +692,38 @@ pub fn reservierung_freigeben<C: GenericClient>(
     sperren(c, &nr)?;
     freigeben(c, id, "freigegeben", grund, actor, z)?;
     mindestlager_pruefen(c, &nr, z)?;
+    Ok(())
+}
+
+/// Active reservations and fixed assignments of a process, sorted by item: (id, item).
+pub fn reservierungen_zu<C: GenericClient>(
+    c: &mut C,
+    bezug: &str,
+) -> Result<Vec<(Uuid, String)>, String> {
+    Ok(c.query(
+        "SELECT id, artikelnummer FROM lager.reservierung
+          WHERE bezug = $1 AND status = 'aktiv' ORDER BY artikelnummer, id",
+        &[&bezug],
+    )
+    .map_err(db)?
+    .iter()
+    .map(|r| (r.get(0), r.get(1)))
+    .collect())
+}
+
+/// Moves the expiry of all reservations of a process, e.g. when a second approval follows (A-08).
+pub fn reservierungen_verlaengern<C: GenericClient>(
+    c: &mut C,
+    bezug: &str,
+    ablauf: Timestamp,
+    z: &Zeit,
+) -> Result<(), String> {
+    c.execute(
+        "UPDATE lager.reservierung SET ablauf = $2, geaendert = $3
+          WHERE bezug = $1 AND status = 'aktiv' AND art = 'reservierung'",
+        &[&bezug, &ablauf, &z.jetzt],
+    )
+    .map_err(db)?;
     Ok(())
 }
 

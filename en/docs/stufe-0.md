@@ -4,7 +4,7 @@
 
 [AP-10 and CSV templates](ap10.md) · Co-author: OpenAI Codex
 
-Current version 0.8.32 · [Acceptance tasks](abnahme.md) · [Languages](sprachen.md) · State per module week: section "Open in stage 0" below and ShopPlan ch. 17 "Stand der Umsetzung"
+Current version 0.8.33 · [Acceptance tasks](abnahme.md) · [Languages](sprachen.md) · State per module week: section "Open in stage 0" below and ShopPlan ch. 17 "Stand der Umsetzung"
 
 Historical starting point 0.3.0 (module week 1 without staging and Let's Encrypt; module week 2 seals, number series with 6 digits and payment reference, exports, admin actions, daily run, page /seal/, timestamps, WORM and signing service over the network against simulators; real providers open).
 
@@ -92,7 +92,7 @@ Acceptance criteria of stage 0 according to ch. 17: hash vectors passed; test im
 | 2 | Rest: see "Open in week 2" above |
 | 3 | Documents: **built in 0.8.0** ([belege.md](belege.md): `ppc-docgen` with Typst, PDF/A-3b, ebInterface 6.1 and Factur-X embedded, Peppol UBL, migration 0009, interpretations confirmed on 16.12.2026); open: delivery by mail (M-Con), Peppol access point, exempt sales (category E) |
 | 4 | Catalogue, import, prices: **core in 0.5.0** ([katalog-preis.md](katalog-preis.md)); **compatibility, warehouses, availability K-07, open items in 0.6.0** ([lager-kompat.md](lager-kompat.md)); open: fetching over HTTPS/SFTP (waiting for the access data of the distributors), further formats, delivery time history |
-| 5 | Admin API, admin MCP, passkeys: **core in 0.7.0** ([admin-api.md](admin-api.md): passkey sign-in, four admin levels, sessions, level 4 operations, office network only); interpretations A-ADM-01 to A-ADM-07 confirmed on 16.12.2026; open: business endpoints (AP-6), admin MCP, TLS in front of the service, MDS3 check |
+| 5 | Admin API, admin MCP, passkeys: **core in 0.7.0** ([admin-api.md](admin-api.md): passkey sign-in, four admin levels, sessions, level 4 operations, office network only); interpretations A-ADM-01 to A-ADM-07 confirmed on 16.12.2026; data model for customers and orders on invoice with AP-5 ([kunden-auftraege.md](kunden-auftraege.md)); open: business endpoints (AP-6), admin MCP, TLS in front of the service, MDS3 check |
 | 6 | `ppc-buerf`, `ppc-bank`, test import at the tax adviser |
 
 **Confirmed by Wolfgang Preier on 9.12.2026:** in the type directory, 21 types are marked `nur_information` (information only; e.g. MAIL_ZUGESTELLT, SIEGEL_VEROEFFENTLICHT, BEWERTUNG_ABGEGEBEN, AUFGABE_ANGELEGT). All types that change stock, receivables or credit balances are set to `false`; for these, an older program version refuses to start (ch. 40). List: `SELECT name FROM journal.typ WHERE nur_information`.
