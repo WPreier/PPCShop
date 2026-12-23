@@ -394,7 +394,7 @@ impl Ergebnis {
 /// Findings of a rule.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Befund {
-    /// ==References== B. `sockel`.
+    /// Rule, e.g. `sockel`.
     pub regel: String,
     pub artikel: Vec<String>,
     pub ergebnis: Ergebnis,
@@ -510,7 +510,7 @@ pub fn pruefen(teile: &[Teil]) -> Bericht {
         }
     }
 
-    // ==References====External links== Computer (type, design, clock).
+    // Memory with mainboard or computer (type, form, clock rate).
     let speicher_hosts: Vec<&Teil> = boards
         .iter()
         .copied()

@@ -20,7 +20,7 @@ Stand 11.12.2026, Arbeitspaket AP-3 (Modulwoche 5, Teil a). ShopPlan Kap. 13 (Si
 | Stufen | `src/stufe.rs` | vier Stufen, alle Fristen als Konstanten |
 | Büronetz | `src/netz.rs` | Netze in CIDR, Prüfung der TCP-Absenderadresse |
 | Dienst | `src/dienst.rs` | Endpunkte, je Anfrage eine Datenbanktransaktion |
-| Programm | `src/main.rs` | `ppc-admin dienst`, `ppc-admin einrichten <konto> <name>` |
+| Programm | `src/main.rs` | `ppc-admin dienst`, `ppc-admin bootstrap <konto> <name>` |
 | Datenbank | `migrationen/0010_admin_zugang.sql` | Schema `admin` |
 
 ## Die vier Stufen
@@ -48,7 +48,7 @@ Fristen: bestätigen binnen 1 h, danach 7 Tage ausführbar.
 
 ### Erstzugang
 
-Ohne Passkey gibt es keine Transaktionsbestätigung. Darum legt `ppc-admin einrichten <konto> <name>` **auf dem Server** das erste Konto mit Stufe 4 an und gibt einen Einrichtungscode aus (24 h, einmal). Das geht nur, solange **kein** Konto einen gültigen Passkey hat. Gebucht wird ADMIN_AKTION `admin.einrichten` mit Stufe 4 und Bestätigung `server_konsole`. Migration 0010 erlaubt diesen Wert **nur** für diese Aktion.
+Ohne Passkey gibt es keine Transaktionsbestätigung. Darum legt `ppc-admin bootstrap <konto> <name>` **auf dem Server** das erste Konto mit Stufe 4 an und gibt einen Einrichtungscode aus (24 h, einmal). Das geht nur, solange **kein** Konto einen gültigen Passkey hat. Gebucht wird ADMIN_AKTION `admin.einrichten` mit Stufe 4 und Bestätigung `server_konsole`. Migration 0010 erlaubt diesen Wert **nur** für diese Aktion.
 
 Mit dem Code registriert die Admin-App den Passkey: `POST /v1/passkey/registrierung/start` → `navigator.credentials.create` bzw. `WebAuthNAuthenticatorMakeCredential` → `…/abschluss`. Ereignis `ADMIN_PASSKEY_REGISTRIERT` (nur Information, Pseudonym des Schlüssels).
 
@@ -83,7 +83,7 @@ Alle sieben Auslegungen hat Wolfgang Preier am 16.12.2026 um 00:52 bestätigt.
 
 ```text
 PPC_DATABASE_URL=… PPC_ADMIN_NETZE=10.0.10.0/24 ppc-admin dienst
-PPC_DATABASE_URL=… ppc-admin einrichten wolfgang "Wolfgang Preier"
+PPC_DATABASE_URL=… ppc-admin bootstrap wolfgang "Wolfgang Preier"
 ```
 
 | Variable | Vorgabe | Bedeutung |
@@ -98,7 +98,7 @@ PPC_DATABASE_URL=… ppc-admin einrichten wolfgang "Wolfgang Preier"
 
 * Einheitentests: CBOR (RFC 8949 Anhang A, Ablehnungen, Zufallseingaben), base64url (RFC 4648), WebAuthn (Flags, rpIdHash, clientData, COSE, Zufallseingaben), Netze, Stufen.
 * **ADM-01** (`tests/admin_db.rs`, in `ci/db-test.sh`): Erstzugang, Büronetz, Registrierung, Anmeldung, falsche Signatur, Wiederholung, fremder Schlüssel, geklonter Zähler, Maschine nur lesen, Stufe 2 mit IT-Ticket, Stufe 3 mit Einzelbestätigung und Freigabesitzung, Stufe 4 mit Anzeige, Bestätigung, 24 h Wartezeit und Ausführung, synchronisierter Passkey ohne Stufe 4, Abbrechen, Sperren beendet Sitzungen, Leerlauf, Sperre nach Fehlversuchen, Unveränderlichkeit, Rückbau verweigert, Rechte von `ppc_verify`. Ein Software-Authenticator (ES256, Ed25519) spielt Windows Hello und den FIDO2-Schlüssel.
-* Rauchtest: `ppc-admin einrichten` gegen die Wegwerf-Datenbank.
+* Rauchtest: `ppc-admin bootstrap` gegen die Wegwerf-Datenbank.
 
 ## OpenAPI
 
@@ -273,4 +273,4 @@ paths:
       responses: {"200": {description: ok}, "403": {$ref: "#/components/responses/Fehler"}}
 ```
 
-Co-author OpenAI Codex. ShopLab 0.8.23 ordnet Artikel nach Hersteller, Lieferant, Herstellerartikelnummer und optionaler Charge eindeutig zu. Gruppen vererben öffentliche Merkmale über den Hauptpfad und unterstützen automatische Zuordnungen. Die Admin-Anmeldung bietet optional ein Cookie für den eigenen PC mit zwei Stunden Leerlauf und zwölf Stunden Höchstdauer.
+Co-author OpenAI Codex. Seit 0.8.23 ordnet ShopLab Artikel nach Hersteller, Lieferant, Herstellerartikelnummer und optionaler Charge eindeutig zu. Gruppen vererben öffentliche Merkmale über den Hauptpfad und unterstützen automatische Zuordnungen. Die Admin-Anmeldung bietet optional ein Cookie für den eigenen PC mit zwei Stunden Leerlauf und zwölf Stunden Höchstdauer.

@@ -113,7 +113,7 @@ pub struct Einstellung {
 #[derive(Debug)]
 pub struct Anfrage<'a> {
     pub methode: &'a str,
-    /// ==References== B. `/v1/vorgang/…/anzeige?k=…`.
+    /// Path with query, e.g. `/v1/vorgang/…/anzeige?k=…`.
     pub pfad: &'a str,
     pub koepfe: &'a [(String, String)],
     pub koerper: &'a [u8],
@@ -168,7 +168,7 @@ fn abgelehnt(konto: Option<&str>, grund: impl Into<String>) -> F {
         status: 401,
         text: "Anmeldung abgelehnt".into(),
         protokoll: Some((konto.map(str::to_string), grund.into())),
-        // ==References== Setup code remains used: each attempt costs a new challenge.
+        // The challenge or enrolment code stays used: each attempt costs a new challenge.
         behalten: true,
     }
 }
@@ -1001,7 +1001,7 @@ impl Dienst {
         Ok(id)
     }
 
-    /// Options for `navigator.credentials.get` ==References== `WebAuthNAuthenticatorGetAssertion`.
+    /// Options for `navigator.credentials.get` or `WebAuthNAuthenticatorGetAssertion`.
     fn get_optionen(&self, challenge: &[u8], erlaubt: &[Vec<u8>]) -> Value {
         json!({
             "challenge": b64::encode(challenge),

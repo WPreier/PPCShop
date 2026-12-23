@@ -23,7 +23,7 @@ jiff.workspace = true
 cmpv2 = "0.2"
 
 [features]
-# Test timestamp service (for tests of other Crates, e.g. ==References==
+# Test timestamp service (for tests of other crates).
 testdienst = []
 
 [lints]

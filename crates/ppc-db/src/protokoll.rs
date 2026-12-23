@@ -105,7 +105,7 @@ pub struct AdminAktion {
     /// IT ticket from the ticket system (Ch. 48), if the action is part of an open point.
     pub it_ticket_id: Option<String>,
     pub business_date: Date,
-    /// ==References====External links== B. Number of receipt), otherwise empty.
+    /// Business reference (e.g. a document number), otherwise empty.
     pub geschaefts_ref: String,
     /// Other information; only pseudonyms, no plain text personal data (Ch. 06).
     pub details: serde_json::Value,

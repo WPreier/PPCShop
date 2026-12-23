@@ -1,6 +1,6 @@
 # Sprachen
 
-Stand 0.8.31 · 23.12.2026 · umgesetzt von Claude im Auftrag von Wolfgang Preier
+Stand 0.8.32 · 23.12.2026 · umgesetzt von Claude im Auftrag von Wolfgang Preier
 
 ## Welche Sprachen
 
@@ -68,4 +68,4 @@ Für die Administration `sprachen/admin/vorlage.json` als `sprachen/admin/<code>
 
 ## Übernahme auf den Server
 
-Neu sind `sprachen.js` im Webroot des Shops (neben `index.html`, `lab.js`, `portal.js`) und `sprachen.js` im Webroot der Administration (neben `index.html`, `admin.js`). Fehlt die Datei, funktionieren die Seiten nicht. Die Programme heißen `core-0829` und `admin-0829`. Für 0.8.31 genügt es, in beiden Webroots die Dateien `index.html`, `sprachen.js`, `lab.js` und `admin.js` zu ersetzen. Die Programme und die Datenbank bleiben gleich.
+Beide Webroots brauchen `sprachen.js` neben `index.html`. Fehlt die Datei, funktionieren die Seiten nicht. Ablauf und Dateiliste stehen unter [Neue Version einspielen](shoplab.md#neue-version-einspielen). Seit 0.8.29 ist keine Migration dazugekommen.

@@ -1,165 +1,165 @@
-> English machine translation for review · Co-author OpenAI Codex · [German source](../../docs/lager-kompat.md)
+> English version · [German source](../../docs/lager-kompat.md)
 
-# Carrier, compatibility and open points (version 0.6.0)
+# Warehouses, compatibility and open items (version 0.6.0)
 
-Module week 4, second part, according to ShopPlan chap. 17. Moved to:
+Module week 4, second part, according to ShopPlan ch. 17. Implemented according to:
 
-* Chapter 05: Schemes `katalog`, `lager` and `aufgabe`.
-* Chapter 07. Compatibility check.
-* Cape 38: several lagers.
-* Chapter 47 G-04: each reservation has an expiration date.
-* Chapter 48 §2: "Open Points" page.
-* Chapter 48 §3: Stock rule per item, Availability K-07, reorder proposal.
+* Ch. 05: schemas `katalog`, `lager` and `aufgabe`.
+* Ch. 07: compatibility check.
+* Ch. 38: several warehouses.
+* Ch. 47 G-04: every reservation has an expiry date.
+* Ch. 48 §2: page "Offene Punkte" (open items).
+* Ch. 48 §3: stock rule per product, availability K-07, reorder proposal.
 
-Commission: Wolfgang Preier, 10.12.2026, 23:38: "Continue in the plan.
+Assignment: Wolfgang Preier, 10.12.2026, 23:38: "mach im Plan weiter" (continue with the plan).
 
-## Blocks
+## Building blocks
 
 | Crate | Contents |
 |---|---|
-| `ppc-kompat` | Feature templates per category (SV-11) and rule engine, without database |
-| `ppc-aufgabe` | Catalogue of types of open points (Ch. 48 §2.4) and the procedures for this: report, take over, reset, complete, enter ticket |
-| `ppc-lager` | Stock rules, availability K-07, reorder quantity (pure) and the processes with database (`db`) |
-| `ppc-katalog` | new `kompat` (Set features, check cart, matching articles), type of article, publication only with stock rule, open point "Price release" |
+| `ppc-kompat` | Attribute templates per category (SV-11) and rule engine, without a database |
+| `ppc-aufgabe` | Catalogue of the types of open items (ch. 48 §2.4) and their processes: report, take over, postpone, complete, enter ticket |
+| `ppc-lager` | Stock rule, availability K-07, reorder quantity (pure) and the processes with a database (`db`) |
+| `ppc-katalog` | new: `kompat` (set attributes, check cart, matching products), type of product, publication only with a stock rule, open item "Preisfreigabe" (price approval) |
 | `ppc-core` | new commands `reservierungen-ablaufen`, `offene-punkte` and `aufgabentypen`; `preise-berechnen` then refreshes the reorder proposals |
 
 ## Compatibility check
 
-Characteristics are given as `jsonb` in `katalog.artikel.merkmale`, with GIN index for filters. You will be checked against the presentation of the category before saving. Unknown characteristics, false types and illicit values are rejected.
+Attributes are stored per product as `jsonb` in `katalog.artikel.merkmale`, with a GIN index for filters. Before saving they are checked against the template of the category. Unknown attributes, wrong types and values that are not permitted are rejected.
 
-There are 14 categories: CPU, motherboard, memory, housing, power supply, graphics card, SSD, hard disk, notebook, PC, monitor, docking station, peripherals and software.
+There are 14 categories: CPU, mainboard, memory, case, power supply, graphics card, SSD, hard disk, notebook, PC, monitor, docking station, peripherals and software.
 
-| Rule | Parts | ‘Does not fit' if: |
+| Rule | Parts | "Does not fit" if |
 |---|---|---|
-| `sockel` | CPU, motherboard | the sockets are different |
-| `speichertyp` | Memory, motherboard/computer | the type is not supported (COM-01) |
-| `speicherbauform` | Memory, motherboard/computer | Mix DIMM and SO-DIMM |
-| `speichertakt` | Memory, motherboard/computer | never: Too high a clock only gives the hint "runs with ... |
-| `speicherslots`, `speicher_max` | all modules, motherboard/computer | more modules than slots or more GB than allowed |
-| `formfaktor` | Mainboard, housing | the housing does not absorb the form factor |
-| `gpu_laenge` | Graphics card, housing | the map is longer than the square |
-| `netzteil` | CPU and graphics cards, power supply | the power is below the required + 75 W base load. Under +20 % reserve: "Fills with hint "just under |
-| `laufwerke` | SSD/hard disk, housing/mainboard | there are more drives 2.5′′/3.5′′/M.2 than places |
-| `anschluss` | Peripheral/ docking station/monitor, computer/graphic card/ docking station | there is no suitable connection. Thunderbolt is also known as USB-C, a newer Thunderbolt version also considered as older |
-| `betriebssystem` | Software/Periphery/ docking station, computer | the operating system is not supported |
+| `sockel` | CPU, mainboard | the sockets differ |
+| `speichertyp` | Memory, mainboard/computer | the type is not supported (KOM-01) |
+| `speicherbauform` | Memory, mainboard/computer | DIMM and SO-DIMM are mixed |
+| `speichertakt` | Memory, mainboard/computer | never: a clock rate that is too high only gives the note "runs at no more than …" |
+| `speicherslots`, `speicher_max` | all modules, mainboard/computer | there are more modules than slots or more GB than permitted |
+| `formfaktor` | Mainboard, case | the case does not take the form factor |
+| `gpu_laenge` | Graphics card, case | the card is longer than the space |
+| `netzteil` | CPU and graphics cards, power supply | the output is below demand + 75 W base load. Below a +20 % reserve: "fits" with the note "just enough" |
+| `laufwerke` | SSD/hard disk, case/mainboard | there are more 2.5″/3.5″/M.2 drives than bays |
+| `anschluss` | Peripherals/docking station/monitor, computer/graphics card/docking station | there is no matching port. Thunderbolt also counts as USB-C, a newer Thunderbolt version also as an older one |
+| `betriebssystem` | Software/peripherals/docking station, computer | the operating system is not supported |
 
-How the result comes about:
+How the result is formed:
 
-* Each rule provides "fits", "does not fit" or "unknown" with justification.
-* If a feature is missing, the result is "unknown" and never "fits".
-* The overall result is the worst.
-* Without a connecting rule, there is no finding. A mouse next to a toner does not warn.
+* Each rule returns "fits", "does not fit" or "unknown" with a reason.
+* If an attribute is missing, the result is "unknown", never "fits".
+* The overall result is the worst finding.
+* Without a connecting rule there is no finding. A mouse next to a toner cartridge gives no warning.
 
 Use:
 
-* Cart and package editor only show "does not fit" as a warning (`Bericht::warnungen`).
-* The product page and the accessory proposal (COM-02) only offer articles that: **Safe** fit (`passt_sicher`At least one rule and everything "fits".
+* Cart and package editor show only "does not fit" as a warning (`Bericht::warnungen`).
+* The product page and the accessory suggestion (KOM-02) offer only products that **certainly** fit (`passt_sicher`, that is at least one rule and everything "fits").
 
 **Interpretations:**
 
-* The rules are in the code and not in the database (rules `kompat-1`). So they are tested, versioned and signed in the release. Chapter 05 lists compatibility rules in the scheme `katalog`; there are the characteristics.
-* Base load 75 W and reserve 20% of the power supply are assumptions. Please confirm or change.
+* The rules are in the code and not in the database (rule set `kompat-1`). This way they are tested, versioned and signed in the release. Ch. 05 names compatibility rules in the schema `katalog`; the attributes are stored there.
+* A base load of 75 W and a reserve of 20 % for the power supply are assumptions. Please confirm or change them.
 
-## Stocks (migration 0008)
+## Warehouses (migration 0008)
 
 | Table | Contents |
 |---|---|
-| `lager.lager` | own stock; `pilgersdorf` is created (SV-16). `verkauf = false` for a pure spare part depot (Ch. 38) |
+| `lager.lager` | own warehouses; `pilgersdorf` has been created (SV-16). `verkauf = false` for a pure spare parts depot (ch. 38) |
 | `lager.lagerort` | Storage locations per warehouse |
-| `lager.bestand` | Quantity per item and place of storage; never negative, never deleted |
-| `lager.reservierung` | Reservations with expiration (G-04) and fixed assignments without expiration |
-| `lager.umlagerung` | Relocation between lorry: not available on the move (LAG-01) |
-| `lager.artikel_lagerregel` | ‘Minimum stock' (minimum stock ≥ 1, target stock, packaging unit) or ‘externally sufficient' |
-| `einkauf.bestellung` | Supplier orders from the reorder proposal (status "created"; shipping follows with A-13) |
+| `lager.bestand` | Quantity per product and storage location; never negative, never deleted |
+| `lager.reservierung` | Reservations with expiry (G-04) and fixed allocations without expiry |
+| `lager.umlagerung` | Transfer between warehouses: not for sale while in transit (LAG-01) |
+| `lager.artikel_lagerregel` | "Mindestlager" (minimum stock ≥ 1, target stock, packaging unit) or "extern genügt" (external stock is enough) |
+| `einkauf.bestellung` | Supplier orders from the reorder proposal (status "angelegt"; sending follows with A-13) |
 
-A distributor is **no storage**. Its reports in `einkauf.angebot` count only as "available externally".
+A distributor is **not a warehouse**. Its reports in `einkauf.angebot` count only as "available externally".
 
-How the free stock arises:
+How free stock is calculated:
 
-* **Freehold** = Stock − active reservations − fixed assignments, over all sales stocks.
-* A stock correction under the reservations is allowed, because the count applies. The free stock will remain 0.
-* Any inventory change of an item runs under a transaction lock. So two reservations never get the same piece.
+* **Free stock** = stock − active reservations − fixed allocations, across all sales warehouses.
+* A stock correction below the reservations is allowed, because the count is what applies. Free stock then stays at 0.
+* Every change to the stock of a product runs under a transaction lock. Two reservations therefore never get the same piece.
 
-Procedures and events:
+Processes and events:
 
-| Procedure | Function | Event |
+| Process | Function | Event |
 |---|---|---|
-| Set the storage rule (admin level 2) | `lagerregel_setzen` | ADMIN_AKTION + LAGERREGEL_GEAENDERT |
-| Incoming goods, whether or not for an order | `wareneingang` | WARENEINGANG |
-| Stock correction with reason (Level 2) | `bestand_korrigieren` | ADMIN_AKTION + BESTAND_KORRIGIERT |
-| Relocation in the camp / between Lägern | `umlagern`, `umlagerung_eingang` | UMLAGERUNG / UMLAGERUNG_START, UMLAGERUNG_EINGANG |
-| Reservation (Order button) | `reservieren` | RESERVIERUNG_ANGELEGT |
-| Mission accepted | `reservierung_fest` | RESERVIERUNG_FEST |
-| Retreat, cancellation | `reservierung_freigeben` | RESERVIERUNG_FREIGEGEBEN |
-| Timetable (each minute) | `reservierungen_ablaufen` | RESERVIERUNG_FREIGEGEBEN |
-| Confirm re-order (Level 2) | `nachbestellung_bestaetigen` | ADMIN_AKTION + LIEFERANTENBESTELLUNG_ANGELEGT + AUFGABE_ABGESCHLOSSEN |
+| Set stock rule (admin level 2) | `lagerregel_setzen` | ADMIN_AKTION + LAGERREGEL_GEAENDERT |
+| Goods receipt, also for an order | `wareneingang` | WARENEINGANG |
+| Stock correction with reason (level 2) | `bestand_korrigieren` | ADMIN_AKTION + BESTAND_KORRIGIERT |
+| Transfer within / between warehouses | `umlagern`, `umlagerung_eingang` | UMLAGERUNG / UMLAGERUNG_START, UMLAGERUNG_EINGANG |
+| Reserve (order button) | `reservieren` | RESERVIERUNG_ANGELEGT |
+| Order accepted | `reservierung_fest` | RESERVIERUNG_FEST |
+| Withdrawal, cancellation | `reservierung_freigeben` | RESERVIERUNG_FREIGEGEBEN |
+| Expiry run (every minute) | `reservierungen_ablaufen` | RESERVIERUNG_FREIGEGEBEN |
+| Confirm reorder (level 2) | `nachbestellung_bestaetigen` | ADMIN_AKTION + LIEFERANTENBESTELLUNG_ANGELEGT + AUFGABE_ABGESCHLOSSEN |
 
-If the free stock is not enough for a reservation, report `reservieren` The rest is "to be procured." For several sales agents it first reserves in the warehouse with the most free stock. The choice of warehouses according to the way to the customer is in week 20 (Ch. 38).
+If free stock is not enough for a reservation, `reservieren` reports the rest as "to be procured". With several sales warehouses it first reserves in the one with the most free stock. Choosing the warehouse by distance to the customer comes in week 20 (ch. 38).
 
-**Published** goods only if each active warehouse has a warehouse rule. Services, subscriptions and packages do not need (`katalog.artikel.art`).
+Goods can be **published** only when every active sales warehouse has a stock rule. Services, subscriptions and packages do not need one (`katalog.artikel.art`).
 
 ### Availability (K-07)
 
 | Situation | Display |
 |---|---|
-| free own stock > 0 | "In stock (n pieces)" over 10 "In stock (more than 10)" |
-| own inventory 0, an approved supplier with inventory > 0 and current notification | "Available in x to y days |
-| other | "Currently not available" (RF-29) |
-| ==References== B. O-94) | "Temporarily not available |
-| not active or without price | Not on sale |
+| own free stock > 0 | "Auf Lager (n Stück)" (in stock), above 10 "Auf Lager (mehr als 10)" |
+| own stock 0, a permitted supplier with stock > 0 and a current report | "Lieferbar in x bis y Tagen" (available in x to y days) |
+| otherwise | "Derzeit nicht bestellbar" (currently not orderable, RF-29) |
+| blocked (e.g. O-94) | "Vorübergehend nicht bestellbar" (temporarily not orderable) |
+| not active or without a price | not for sale |
 
 Which supplier counts:
 
-* "Currently, it means: no older than the double feed interval (IMP-03) and no more than 48 h (A-25).
-* The order of supplier choice applies to several suppliers, i.e. the category before delivery time.
-* "No_source" is no lock. With its own inventory the article remains available.
+* "Current" means no older than twice the feed interval (IMP-03) and at most 48 h (A-25).
+* Among several suppliers, the order of the supplier selection applies, that is category before delivery time.
+* "keine_quelle" is not a block. With own stock the product stays orderable.
 
-**Interpretation:** The range y = x + 2 days is valid until the delivery forecast comes (Ch. 07, week 9).
+**Interpretation:** the range y = x + 2 days applies until the delivery forecast is available (ch. 07, week 9).
 
-### Minimum stock and reordering proposal
+### Minimum stock and reorder proposal
 
-Checked after each change `mindestlager_pruefen` the rule per warehouse:
+After every change, `mindestlager_pruefen` checks the rule per warehouse:
 
-* If the free stock is below the minimum stock level, the open point "Minimum stock" is created. With a free stock of 0 it is "peering".
-* The point is: quantity = target − free − ordered open, rounded up to the packaging unit. The supplier comes from the supplier's choice.
-* If the situation is fixed, the point is "delayed".
+* If free stock is below the minimum, the open item "Mindestlager unterschritten" (below minimum stock) is created. With free stock 0 it is "urgent".
+* The item contains the proposal: quantity = target − free − on order, rounded up to the packaging unit. The supplier comes from the supplier selection.
+* Once the situation is resolved, the item becomes "hinfällig" (obsolete).
 
 What the admin can do:
 
-* confirm, including with other quantities or suppliers,
-* amend the minimum storage;
-* reset the point to a date.
+* confirm, also with a different quantity or supplier,
+* change the minimum stock,
+* postpone the item until a date.
 
-There is no automatic reorder (O-101).
+There is no automatic reordering (O-101).
 
-**Interpretation:** The point only arises if freely + openly ordered is below the minimum storage level. Otherwise, any reservation would open a point already ordered.
+**Interpretation:** the item is created only if free + on order is also below the minimum. Otherwise every reservation would reopen an item that has already been ordered.
 
-## Open points (Ch. 48 §2)
+## Open items (ch. 48 §2)
 
-* Types are a list in the code. `ppc-core aufgabentypen` gives the table for plan and help.
-* Number `OP-<Jahr>-<laufend>`. There is only one open point per type and reference (unique index). A new report from the same location updates the item.
-* Status: open, in work, deferred, done, lapsed. Journal: TASKS AND TASKS (with duration and IT-Ticket-ID).
-* Ticket system: The column `ticket_status` is the queue (`ausstehend` → `angelegt` → `schliessen`). The IT ticket ID of the point is included in each admin action. The client to the IT ticket system comes with the Admin API.
-* So far, the following are connected:
-  * "Price release" (A-26): created with the proposal done by release or discard, lapsed when the price falls back into the protection rule; after expiry of the deadline "urgent".
-  * "Minimum bearings were below."
+* Types are an enumeration in the code. `ppc-core aufgabentypen` prints the table for plan and help.
+* Number `OP-<Jahr>-<laufend>` (year, running number). There is at most one open item per type and reference (unique index). A new report of the same situation updates the item.
+* Status: open, in progress, postponed, done, obsolete. Journal: AUFGABE_ANGELEGT and AUFGABE_ABGESCHLOSSEN (with duration and IT ticket ID).
+* Ticket system: the column `ticket_status` is the queue (`ausstehend` → `angelegt` → `schliessen`). The IT ticket ID of the item is recorded with every admin action on it. The client for the IT ticket system comes with the admin API.
+* Connected so far:
+  * "Preisfreigabe" (price approval, A-26): created with the proposal, done through approval or rejection, obsolete if the price falls back within the protection rule; "urgent" after the time limit has passed.
+  * "Mindestlager unterschritten" (below minimum stock).
 
 ## Tests
 
-* `ppc-kompat`: 9 unit tests, including COM-01, slots, socket, unknown, power supply, drives, connectors, operating system, template.
-* `ppc-lager`: 4 unit tests, including the K-07 table, RF-29, the 48h limit, category before delivery time and the reorder proposal.
+* `ppc-kompat`: 9 unit tests, including KOM-01, slots, sockets, unknown, power supply, drives, ports, operating system, template.
+* `ppc-lager`: 4 unit tests, including the K-07 table, RF-29, the 48 h limit, category before delivery time and the reorder proposal.
 * `ppc-aufgabe`: 1 unit test for the catalogue.
 * Database tests in `ppc-lager/tests/lager_db.rs`:
-  * K-07 with reservation, time-limit run, minimum stock, reset, IT ticket, reorder and receipt of goods for order,
-  * LAG-01 relocation, stock correction and rights;
-  * Service without storage rules.
-* Database test in `ppc-katalog`: COM-01/COM-02 with the database. The price release test also checks the open points.
+  * K-07 with reservation, expiry run, minimum stock, postponing, IT ticket, reorder and goods receipt for the order,
+  * LAG-01 transfer, stock correction and permissions,
+  * service without a stock rule.
+* Database test in `ppc-katalog`: KOM-01/KOM-02 with the database. The price approval test also checks the open items.
 
-## Open
+## Still open
 
-* Inventory per warehouse with count list and INVENTURE_DIFFERENZ (LAG-03), devaluation (LAG-04), storage value per location (LAG-05): week 20.
-* Warehouse selection by way of customer (LAG-02): week 20.
-* Serial numbers when goods are received and picking/picking: come with shipping and order.
-* Client to the IT ticketing system (`POST /tickets`, `PATCH /tickets/{id}`), with the Admin API.
-* Packages inherit the availability of their components: with the packages (week 8).
-* AI proposals for compatibility: later, marked as "AI proposal"; the rule engine decides.
+* Stocktaking per warehouse with a counting list and INVENTUR_DIFFERENZ (LAG-03), write-down (LAG-04), stock value per location (LAG-05): week 20.
+* Choosing the warehouse by distance to the customer (LAG-02): week 20.
+* Serial numbers at goods receipt, and picking: come with shipping and orders.
+* Client for the IT ticket system (`POST /tickets`, `PATCH /tickets/{id}`): with the admin API.
+* Packages inherit the availability of their parts: with the packages (week 8).
+* AI suggestions on compatibility: later, marked as "KI-Vorschlag" (AI suggestion); the rule engine decides.

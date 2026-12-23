@@ -111,7 +111,7 @@ fn kategorie(x: &mut Xml, tag: &str, k: Kategorie, satz: u32, grund: Option<Spra
     x.zu();
 }
 
-/// Builds the Peppol file (`Invoice` ==References== `CreditNote`).
+/// Builds the Peppol file (`Invoice` or `CreditNote`).
 pub fn erzeugen(b: &Beleg, s: &Summen) -> Result<String, UblFehler> {
     let gutschrift = b.art == Art::Gutschrift;
     let cur = [("currencyID", b.waehrung.as_str())];

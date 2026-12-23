@@ -1,9 +1,9 @@
 // Co-author: OpenAI Codex
-//! Journal events for the evidence from CRADiPa (SD-08 way 1, migration 0006). Each proof is in
-//! accordance with its SHA-256 `doc_sha256` and goes into the Merkle tree of the Tagessägel, which
-//! confirms PPC seals and the repository `ppcshop-seal` ==References== This means that without
-//! any change, CRADiPa can be verified which envelope, which traffic light and which draft
-//! notification were available when.
+//! Journal events for the evidence from CRADiPa (SD-08 way 1, migration 0006). The SHA-256 of
+//! each piece of evidence is in `doc_sha256` and goes into the Merkle tree of the daily seal, which
+//! is confirmed by PPC-Seals and the repository `ppcshop-seal`. Without any change to CRADiPa it
+//! can therefore be proven which envelope, which traffic light and which draft report existed
+//! at what time.
 //!
 //! The payload is canonical JSON without floating point (Ch. 40): Masses in grams and empty space
 //! in promille are as strings.

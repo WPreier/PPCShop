@@ -1,33 +1,33 @@
-> English machine translation for review · Co-author OpenAI Codex · [German source](../../../docs/schnittstellen/m-con.md)
+> English version · [German source](../../../docs/schnittstellen/m-con.md)
 
-# IF-11 · Transfer of PPCShop to M-Con
+# IF-11 · Handover from PPCShop to M-Con
 
-Co-author: OpenAI Codex · 21.12.2026 · [AP-12 discard probe](../ap12.md) · Production integration pending
+Co-author: OpenAI Codex · 21.12.2026 · [AP-12 mail test](../ap12.md) · Production connection open
 
-The opposite side is determined by [M-Con 0.2.8](https://github.com/WPreier/M-Con/blob/66e6e14/docs/API.md) and the [client configuration](https://github.com/WPreier/M-Con/blob/66e6e14/internal/config/config.go). Base address, feedback URL, allowed sender, time window and key identifier in the respective environment. M-Con admin access is not required for PPCShop.
+For the other side, [M-Con 0.2.8](https://github.com/WPreier/M-Con/blob/66e6e14/docs/API.md) and the [client configuration](https://github.com/WPreier/M-Con/blob/66e6e14/internal/config/config.go) are authoritative. Set the base address, feedback URL, permitted senders, time window and key identifier in each environment. PPCShop does not need admin access to M-Con.
 
-## Shipping and status
+## Sending and status
 
-1. AP-11 creates a task per message, recipient and revision in the commit of the partition process. Check templates for BEL-03–05, R-35 and the second address separately at A-ADM-07. Do not trigger automatic customer mail at paper exception. No account details or access tokens are included in the journal.
-2. After commit over TLS `POST /v1/messages` The JSON with `from` from allowed_from, `to` as a list of recipients, `subject`, `text`, optional `html` and `attachments`. Per Annex `filename`, `content_type`, `content_base64`. Check the document file and the released version of the legal texts on the basis of their hashes before dispatch.
-3. The default values of the client are 20 receivers, 10 attachments and 10 MiB for max_message_bytes. The configured limit values and the limit of the input are effective. Check the size of the actually encoded request including Base64 and the generated mail. Run borderline cases below, above and above the limit against the test instance. Inadmissible size creates a task, never leave attachments silent.
-4. Signature according to HMAC v2 with mandatory header `X-MCon-Signature-Version: 2` and `X-MCon-Key`, `X-MCon-Timestamp`, `X-MCon-Nonce` and `X-MCon-Signature`. For POST, a stable `Idempotency-Key` use per dispatch order. When repeated identical useful bytes and same key, new nonce and new signature. No new revision with overtime.
-5. Read the state at 202. `received` means handover, `blocked` requires clarification. 200 in repetition and `deduped` 409 means contradictory content, blocking further attempts. Save ID and content_sha256 of the generated RFC822 message. The latter differs from the hash of the JSON request. For known ID `GET /v1/messages/{id}` Sign with the same client. Repeat the same without ID only within the confirmed idempotency period, otherwise manually synchronize.
-6. If the feedback is unclear, the shop does not take over a second SMTP delivery. M-Con is responsible for the transport. `POST /v1/messages/{id}/cancel` use only before final acceptance by the shipping process and retrieve the actual final state.
+1. In the commit of the business operation, AP-11 creates one job per message, recipient and revision. Check the templates for BEL-03–05, R-35 and the second address in A-ADM-07 separately. With the paper exception, do not trigger an automatic customer mail. Do not copy account data or access tokens into the journal.
+2. After the commit, call `POST /v1/messages` over TLS. JSON with `from` from allowed_from, `to` as a list with one recipient, `subject`, `text`, optionally `html` and `attachments`. Per attachment `filename`, `content_type`, `content_base64`. Before sending, check the document file and the approved version of the legal texts by their hashes.
+3. The default values of the client are 20 recipients, 10 attachments and 10 MiB for max_message_bytes. The configured limits and the limit of the entry point are what apply. Check the size of the actually encoded request including Base64 and of the generated mail. Run borderline cases below, at and above the limit against the test instance. A size that is not permitted creates a task; never leave out attachments silently.
+4. Signature according to HMAC v2 with the mandatory header `X-MCon-Signature-Version: 2` and `X-MCon-Key`, `X-MCon-Timestamp`, `X-MCon-Nonce` and `X-MCon-Signature`. For POST use a stable `Idempotency-Key` per sending job. On repetition use identical payload bytes and the same key, a new nonce and a new signature. No new revision for a mere timeout.
+5. On 202 read the state. `received` means handed over, `blocked` needs clarification. Assign 200 on repetition and `deduped` to the original message. 409 means contradicting content; block further attempts. Store the ID and content_sha256 of the generated RFC822 message. The latter differs from the hash of the JSON request. If the ID is known, sign `GET /v1/messages/{id}` with the same client. Without an ID, repeat identically only within the confirmed idempotency period, otherwise reconcile manually.
+6. If the feedback is unclear, the shop does not make a second SMTP delivery. M-Con is responsible for the transport. Use `POST /v1/messages/{id}/cancel` only before the sending process has finally taken over, and fetch the actual final state.
 
 ## Feedback
 
-Proposed internal receiver in PPCShop is `POST /intern/m-con/ereignisse`. Set URL on both sides before integration. Check Webhook v2 according to the above API with client, event, event ID, time, endpoint and bodyhash. Accept only expected clients and fresh, validly signed events. Uniqueness about client and event ID. Only after permanent entrance positive acknowledge. If you fail, check status.
+The proposed internal receiver in PPCShop is `POST /intern/m-con/ereignisse`. Both sides must agree on the URL before integration. Check webhook v2 according to the API above with client, event, event ID, time, endpoint and body hash. Accept only expected clients and fresh, validly signed events. Uniqueness through client and event ID. Acknowledge positively only after durable receipt. After an outage, catch up with a status query.
 
 | Event | Effect |
 |---|---|
-| Accepted | Log handover, no delivery claim |
-| s | MAIL_ANNOMMMEN with Mailhash, no statement about the inbox |
-| blocked, dead | Task with reason, check alternative contact, monitor deadlines independently |
-| Cancelled | Document abort, no automatic re-assignment |
+| accepted | Log the handover, no claim of delivery |
+| sent | MAIL_ANGENOMMEN with mail hash, no statement about the inbox |
+| blocked, dead | Task with a reason, check an alternative contact, monitor deadlines independently |
+| cancelled | Document the cancellation, no automatic redelivery |
 
-A later bounce is not a documented event of this API. Until a separate return channel is agreed, assign backrunners in the monitored mailbox to a process and treat as a task. MAIL_ZUGESTELLT only with independent delivery certificate. A late accepted must not reset sent.
+A later bounce is not a documented event of this API. Until a separate return channel has been agreed, assign returned mails in the monitored mailbox to a case and treat them as a task. MAIL_ZUGESTELLT only with independent proof of delivery. A late accepted must not reset sent.
 
 ## Automatic acceptance
 
-IF-11 and MAIL-01 against real isolated M-Con instance with mailpit as downstream SMTP target. Check that a connection termination after acceptance with the same repetition creates exactly one message. Compare attachments and raw mail from the test environment. Indulge in delivery, double and delayed events, test blocked address and status call separately. Only synthetic receivers. Decrease productive accessibility, confidence check of the TLS connection and return processing separately before activation.
+IF-11 and MAIL-01 against a real isolated M-Con instance with Mailpit as the downstream SMTP target. Check that a connection loss after acceptance, followed by an identical repetition, creates exactly one message. Compare attachments and raw mail from the test environment. Test undeliverable mail, duplicate and late events, a blocked address and the status query separately. Synthetic recipients only. Accept production reachability, trust verification of the TLS connection and handling of returned mail separately before release.
