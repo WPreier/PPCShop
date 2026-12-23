@@ -542,6 +542,22 @@ Siegelkörper nicht kanonisierbar	seal body cannot be canonicalised
 {} liegt schon mit anderem Inhalt oder ohne Sperre im Speicher	{} is already stored with different content or without a lock
 {}: Inhalt passt nicht zum Hash	{}: content does not match the hash
 sprachen.json: {}.{} fehlt	sprachen.json: {}.{} missing
+Ticketsystem nicht erreichbar: {}	ticket system not reachable: {}
+Antwort des Ticketsystems unklar: {}	unclear answer from the ticket system: {}
+Ticketsystem lehnt ab: HTTP {} {}	ticket system refuses: HTTP {} {}
+PPC_TICKET_URL: nur https:// ohne Pfad	PPC_TICKET_URL: only https:// without a path
+HTTP {} ohne JSON	HTTP {} without JSON
+health ohne status ok	health without status ok
+Antwort gehört nicht zu {}	answer does not belong to {}
+PPC_TICKET_KUNDE ungültig	PPC_TICKET_KUNDE is invalid
+Ein anderer Ticketlauf ist noch aktiv	another ticket run is still active
+Tickets: {} angelegt, {} abgeschlossen, {} wieder geöffnet, {} Folgetickets, {} Kommentare, {} Rückfragen	tickets: {} created, {} completed, {} reopened, {} follow-up tickets, {} comments, {} questions
+Ticket {} unbekannt	ticket {} unknown
+Status {} nach dem Abschluss	status {} after closing
+{}: mindestens 32 Zeichen nötig	{}: at least 32 characters required
+beide Ticket-Schlüssel müssen verschieden sein	the two ticket keys must differ
+Empfang der Ticketmeldungen auf {}	receiving ticket notifications on {}
+Ticketsystem erreichbar, Signatur angenommen	ticket system reachable, signature accepted
 Benutzer unbekannt	Unknown user
 Das Konto ist noch nicht bestätigt	The account has not been confirmed yet
 Das Konto ist für Bestellungen gesperrt, bitte PPC kontaktieren	The account is locked for orders, please contact PPC

@@ -13,6 +13,8 @@ Prüfung beider Seiten: `ci/sim-test.sh` (braucht einen Klon von ShopTest, Umgeb
 
 Provisorisch akzeptiert heißt: der Simulator hält sich an den Vertrag, und das Verhalten ist durch Tests festgehalten. Es heißt nicht, dass ein Anbieter zugestimmt hat. Offen bleiben Anbieterwahl (V-39, O-09) und die Prüfung des Vertrags gegen dessen Dokumentation.
 
+[IF-13 · IT-Ticketsystem](ticketsystem.md) beschreibt den Ticket-Client und den Empfang der Rückmeldungen, geprüft mit `ci/ticket-test.sh` gegen `ticket-sim`.
+
 [IF-11 · M-Con](m-con.md) beschreibt den geplanten Client einschließlich Rückmeldungen, Größenprüfung und Wiederholung.
 
 Co-Autor: OpenAI Codex

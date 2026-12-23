@@ -6,7 +6,7 @@ After=shoplab-db.service
 [Service]
 WorkingDirectory=%h/shoplab
 EnvironmentFile=%h/shoplab/secrets/portal.env
-ExecStart=%h/shoplab/bin/admin-0833 portal
+ExecStart=%h/shoplab/bin/admin-0834 portal
 NoNewPrivileges=yes
 RestrictAddressFamilies=AF_UNIX AF_INET
 UMask=0077

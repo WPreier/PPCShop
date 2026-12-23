@@ -15,7 +15,7 @@ Simulatoren für Bank und Paketdienst: Repository [ShopTest](https://github.com/
 
 ## Stand
 
-**Version 0.8.33. Modulwoche 3 umfasst den Belegkern ([Belege](docs/belege.md)). Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise mit Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite `/seal/`, Zeitstempel, WORM und Signierdienst; echte Anbieter noch offen, geprüft gegen die ShopTest-Simulatoren). Dazu die Anbindung von CRADiPa (`ppc-cradipa`, Vertrag SD-04 bis SD-09, getestet gegen das echte CRADiPa) und Modulwoche 4 Katalog und Preise (Artikel mit bis zu 10 Bildern und einer 3D-Ansicht, Preislisten der Distributoren, Kalkulation, Schutzregeln, Freigabe) mit Kompatibilitätsprüfung, Lägern, Verfügbarkeit K-07 und der Seite „Offene Punkte“. Aus Modulwoche 5 der Kern der Admin-API (`ppc-admin`: Passkeys, vier Admin-Stufen, Sitzungen, nur Büronetz).**
+**Version 0.8.34. Modulwoche 3 umfasst den Belegkern ([Belege](docs/belege.md)). Stufe 0 „Fundament und interne Auftragsabwicklung“: Modulwoche 1 (ohne Staging und Let's Encrypt) und Modulwoche 2 (Siegel, Nummernkreise mit Zahlungsreferenz, Exporte, Admin-Aktionen, täglicher Lauf, Seite `/seal/`, Zeitstempel, WORM und Signierdienst; echte Anbieter noch offen, geprüft gegen die ShopTest-Simulatoren). Dazu die Anbindung von CRADiPa (`ppc-cradipa`, Vertrag SD-04 bis SD-09, getestet gegen das echte CRADiPa) und Modulwoche 4 Katalog und Preise (Artikel mit bis zu 10 Bildern und einer 3D-Ansicht, Preislisten der Distributoren, Kalkulation, Schutzregeln, Freigabe) mit Kompatibilitätsprüfung, Lägern, Verfügbarkeit K-07 und der Seite „Offene Punkte“. Aus Modulwoche 5 der Kern der Admin-API (`ppc-admin`: Passkeys, vier Admin-Stufen, Sitzungen, nur Büronetz) und die Anbindung an das IT-Ticketsystem ([Ticketsystem](docs/schnittstellen/ticketsystem.md), geprüft gegen den Simulator).**
 Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). Befund zu `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Täglicher Siegellauf: [docs/betrieb-siegel.md](docs/betrieb-siegel.md). Katalog und Preise: [docs/katalog-preis.md](docs/katalog-preis.md). Läger, Kompatibilität, offene Punkte: [docs/lager-kompat.md](docs/lager-kompat.md). Admin-API: [docs/admin-api.md](docs/admin-api.md). Kunden und Aufträge auf Rechnung: [docs/kunden-auftraege.md](docs/kunden-auftraege.md).
 
 | Crate | Pfad | Zweck |
@@ -36,7 +36,7 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 | `ppc-preis` | `crates/ppc-preis` | Preisrechnung ganzzahlig: Kalkulation, Rundung, Rabattreihenfolge, Staffel, 30-Tage-Tiefstpreis, Schutzregel ±5 %, Lieferantenwahl |
 | `ppc-katalog` | `crates/ppc-katalog` | Artikel, Hersteller, Gruppen, Medien (10 Bilder + 3D), Preislisten (`ppc-feed`), Preisläufe, Freigabe, Fristen, Merkmale und Kompatibilität mit der Datenbank |
 | `ppc-kompat` | `crates/ppc-kompat` | Merkmalsvorlagen und Regel-Engine der Kompatibilitätsprüfung (KOM-01, KOM-02) |
-| `ppc-aufgabe` | `crates/ppc-aufgabe` | Seite „Offene Punkte“: Typenkatalog, ein Punkt je Typ und Bezug, IT-Ticket-ID |
+| `ppc-aufgabe` | `crates/ppc-aufgabe` | Seite „Offene Punkte“: Typenkatalog, ein Punkt je Typ und Bezug; Client und Empfang für das IT-Ticketsystem ([Vertrag](docs/schnittstellen/ticketsystem.md)) |
 | `ppc-lager` | `crates/ppc-lager` | Läger, Lagerorte, Bestand, Reservierungen, Umlagerung, Lagerregel, Verfügbarkeit K-07, Nachbestellvorschlag |
 | `ppc-kunde` | `crates/ppc-kunde` | Kunden: Konto, Firmenbenutzer mit Freigaberecht und Budget, Adressen, Konditionen, Sperre, Löschantrag |
 | `ppc-auftrag` | `crates/ppc-auftrag` | Aufträge auf Rechnung: Kassenstand, Bestellgrenze, Freigaben, Annahme, Fristen ([docs/kunden-auftraege.md](docs/kunden-auftraege.md)) |
@@ -46,10 +46,10 @@ Was genau umgesetzt ist und was noch fehlt: [docs/stufe-0.md](docs/stufe-0.md). 
 
 | Ordner | Inhalt |
 |---|---|
-| `migrationen/` | SQL-Migrationen `NNNN_name.sql` mit Rückwärtsskript `NNNN_name.zurueck.sql` (0001 Journal, 0002 Siegel und Nummernkreise, 0003 Exporte und Admin-Aktionen, 0004 Belegnummer 6-stellig und Zahlungsreferenz, 0005 Zeitstempel, 0006 CRADiPa-Nachweise, 0007 Katalog, Einkauf, Preis, 0008 Läger, Merkmale, offene Punkte, 0009 Belege, 0010 Admin-Zugang, 0011 bis 0022 ShopLab, 0023 Kunden und Aufträge) |
+| `migrationen/` | SQL-Migrationen `NNNN_name.sql` mit Rückwärtsskript `NNNN_name.zurueck.sql` (0001 Journal, 0002 Siegel und Nummernkreise, 0003 Exporte und Admin-Aktionen, 0004 Belegnummer 6-stellig und Zahlungsreferenz, 0005 Zeitstempel, 0006 CRADiPa-Nachweise, 0007 Katalog, Einkauf, Preis, 0008 Läger, Merkmale, offene Punkte, 0009 Belege, 0010 Admin-Zugang, 0011 bis 0022 ShopLab, 0023 Kunden und Aufträge, 0024 IT-Tickets) |
 | `journal/vektoren-v1.json` | 20 feste Testvektoren des Hash-Vertrags (Kap. 40); alle Umsetzungen müssen sie bestehen |
 | `ci/` | alle Prüfungen als Skripte, unabhängig von GitHub (ADR-26) |
-| `betrieb/` | täglicher Siegellauf (`siegel-taeglich.sh`) mit systemd-Dienst und -Timer |
+| `betrieb/` | täglicher Siegellauf (`siegel-taeglich.sh`) mit systemd-Dienst und -Timer, Ticketlauf und Empfang der Ticketmeldungen |
 | `oeffentlich/` | Transparenz- und CRA-Seite, Grundgerüst (`security.txt`); Shop-FAQ (`faq/`) |
 | `sicherheit/` | Bewertungen von Sicherheitsmeldungen, Audits ([Verfahren](docs/sicherheitsaudit.md), [SECURITY.md](SECURITY.md)) |
 | `sprachen/` | Texte aller Oberflächen je Sprache und englische Meldungen ([docs/sprachen.md](docs/sprachen.md)) |
@@ -65,6 +65,7 @@ ci/pruefen.sh          # Format, Clippy, Tests, Testvektoren mit ppc-verify, Spr
 ci/db-test.sh          # Datenbank- und TLS-Tests gegen eine Wegwerf-PostgreSQL (ab 16) oder PPC_TEST_DATABASE_URL, dazu Rauchtest
 ci/sicherheitsbericht.sh # Sicherheitsbericht nach CRA (Ampel, Markdown + JSON), online auf dem Zweig sicherheitsberichte
 ci/sim-test.sh         # Siegellauf gegen die ShopTest-Simulatoren (SHOPTEST=../shoptest), mit Störungen
+ci/ticket-test.sh      # Ticket-Client und Empfang gegen ticket-sim aus ShopTest, mit Störungen
 ci/belege-pruefen.sh   # Belege: veraPDF PDF/A-3b, XML-Schema, Schematron EN 16931 und Peppol (Java, Maven)
 ci/cradipa-test.sh     # Vertrag SD-04 bis SD-07 gegen das echte CRADiPa (CRADIPA=../cradipa, fester Commit)
 ci/tls-zertifikate.sh  # Test-CA und Serverzertifikat für die TLS-Tests

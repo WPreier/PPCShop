@@ -18,7 +18,7 @@ Assignment: Wolfgang Preier, 10.12.2026, 23:38: "mach im Plan weiter" (continue 
 | Crate | Contents |
 |---|---|
 | `ppc-kompat` | Attribute templates per category (SV-11) and rule engine, without a database |
-| `ppc-aufgabe` | Catalogue of the types of open items (ch. 48 §2.4) and their processes: report, take over, postpone, complete, enter ticket |
+| `ppc-aufgabe` | Catalogue of the types of open items (ch. 48 §2.4) and their processes: report, take over, postpone, complete; ticket client and receiver ([ticket system](schnittstellen/ticketsystem.md)) |
 | `ppc-lager` | Stock rule, availability K-07, reorder quantity (pure) and the processes with a database (`db`) |
 | `ppc-katalog` | new: `kompat` (set attributes, check cart, matching products), type of product, publication only with a stock rule, open item "Preisfreigabe" (price approval) |
 | `ppc-core` | new commands `reservierungen-ablaufen`, `offene-punkte` and `aufgabentypen`; `preise-berechnen` then refreshes the reorder proposals |
@@ -139,7 +139,7 @@ There is no automatic reordering (O-101).
 * Types are an enumeration in the code. `ppc-core aufgabentypen` prints the table for plan and help.
 * Number `OP-<Jahr>-<laufend>` (year, running number). There is at most one open item per type and reference (unique index). A new report of the same situation updates the item.
 * Status: open, in progress, postponed, done, obsolete. Journal: AUFGABE_ANGELEGT and AUFGABE_ABGESCHLOSSEN (with duration and IT ticket ID).
-* Ticket system: the column `ticket_status` is the queue (`ausstehend` → `angelegt` → `schliessen`). The IT ticket ID of the item is recorded with every admin action on it. The client for the IT ticket system comes with the admin API.
+* Ticket system: the column `ticket_status` is the queue (`ausstehend` → `angelegt` → `schliessen` → `geschlossen`). The IT ticket ID of the item is recorded with every admin action on it. The client is described in [ticket system](schnittstellen/ticketsystem.md).
 * Connected so far:
   * "Preisfreigabe" (price approval, A-26): created with the proposal, done through approval or rejection, obsolete if the price falls back within the protection rule; "urgent" after the time limit has passed.
   * "Mindestlager unterschritten" (below minimum stock).
@@ -160,6 +160,5 @@ There is no automatic reordering (O-101).
 * Stocktaking per warehouse with a counting list and INVENTUR_DIFFERENZ (LAG-03), write-down (LAG-04), stock value per location (LAG-05): week 20.
 * Choosing the warehouse by distance to the customer (LAG-02): week 20.
 * Serial numbers at goods receipt, and picking: come with shipping and orders.
-* Client for the IT ticket system (`POST /tickets`, `PATCH /tickets/{id}`): with the admin API.
 * Packages inherit the availability of their parts: with the packages (week 8).
 * AI suggestions on compatibility: later, marked as "KI-Vorschlag" (AI suggestion); the rule engine decides.

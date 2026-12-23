@@ -17,7 +17,7 @@ Simulators for bank and parcel service: repository [ShopTest](https://github.com
 
 ## Status
 
-**Version 0.8.33. Module week 3 covers the document core ([documents](docs/belege.md)). Stage 0 "Foundation and internal order processing": module week 1 (without staging and Let's Encrypt) and module week 2 (seals, number series with payment reference, exports, admin actions, daily run, page `/seal/`, timestamps, WORM and signing service; real providers still open, tested against the ShopTest simulators). In addition the connection of CRADiPa (`ppc-cradipa`, contract SD-04 to SD-09, tested against the real CRADiPa) and module week 4, catalogue and prices (products with up to 10 images and one 3D view, distributor price lists, pricing, protection rules, approval) with compatibility check, warehouses, availability K-07 and the page "Offene Punkte" (open items). From module week 5 the core of the admin API (`ppc-admin`: passkeys, four admin levels, sessions, office network only).**
+**Version 0.8.34. Module week 3 covers the document core ([documents](docs/belege.md)). Stage 0 "Foundation and internal order processing": module week 1 (without staging and Let's Encrypt) and module week 2 (seals, number series with payment reference, exports, admin actions, daily run, page `/seal/`, timestamps, WORM and signing service; real providers still open, tested against the ShopTest simulators). In addition the connection of CRADiPa (`ppc-cradipa`, contract SD-04 to SD-09, tested against the real CRADiPa) and module week 4, catalogue and prices (products with up to 10 images and one 3D view, distributor price lists, pricing, protection rules, approval) with compatibility check, warehouses, availability K-07 and the page "Offene Punkte" (open items). From module week 5 the core of the admin API (`ppc-admin`: passkeys, four admin levels, sessions, office network only) and the connection to the IT ticket system ([ticket system](docs/schnittstellen/ticketsystem.md), tested against the simulator).**
 What exactly is implemented and what is still missing: [docs/stufe-0.md](docs/stufe-0.md). Findings on `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Daily seal run: [docs/betrieb-siegel.md](docs/betrieb-siegel.md). Catalogue and prices: [docs/katalog-preis.md](docs/katalog-preis.md). Warehouses, compatibility, open items: [docs/lager-kompat.md](docs/lager-kompat.md). Admin API: [docs/admin-api.md](docs/admin-api.md). Customers and orders on invoice: [docs/kunden-auftraege.md](docs/kunden-auftraege.md).
 
 | Crate | Path | Purpose |
@@ -38,7 +38,7 @@ What exactly is implemented and what is still missing: [docs/stufe-0.md](docs/st
 | `ppc-preis` | `crates/ppc-preis` | Price calculation with integers: pricing, rounding, order of discounts, volume prices, 30-day lowest price, protection rule ±5 %, supplier selection |
 | `ppc-katalog` | `crates/ppc-katalog` | Products, manufacturers, groups, media (10 images + 3D), price lists (`ppc-feed`), price runs, approval, time limits, attributes and compatibility with the database |
 | `ppc-kompat` | `crates/ppc-kompat` | Attribute templates and rule engine of the compatibility check (KOM-01, KOM-02) |
-| `ppc-aufgabe` | `crates/ppc-aufgabe` | Page "Offene Punkte" (open items): catalogue of types, one item per type and reference, IT ticket ID |
+| `ppc-aufgabe` | `crates/ppc-aufgabe` | Page "Offene Punkte" (open items): catalogue of types, one item per type and reference; client and receiver for the IT ticket system ([contract](docs/schnittstellen/ticketsystem.md)) |
 | `ppc-lager` | `crates/ppc-lager` | Warehouses, storage locations, stock, reservations, transfers, stock rule, availability K-07, reorder proposal |
 | `ppc-kunde` | `crates/ppc-kunde` | Customers: account, company users with approval right and budget, addresses, conditions, lock, deletion request |
 | `ppc-auftrag` | `crates/ppc-auftrag` | Orders on invoice: checkout state, order limit, approvals, acceptance, deadlines ([docs/kunden-auftraege.md](docs/kunden-auftraege.md)) |
@@ -48,10 +48,10 @@ What exactly is implemented and what is still missing: [docs/stufe-0.md](docs/st
 
 | Folder | Contents |
 |---|---|
-| `migrationen/` | SQL migrations `NNNN_name.sql` with reverse script `NNNN_name.zurueck.sql` (0001 journal, 0002 seals and number series, 0003 exports and admin actions, 0004 6-digit document number and payment reference, 0005 timestamps, 0006 CRADiPa evidence, 0007 catalogue, purchasing, prices, 0008 warehouses, attributes, open items, 0009 documents, 0010 admin access, 0011 to 0022 ShopLab, 0023 customers and orders) |
+| `migrationen/` | SQL migrations `NNNN_name.sql` with reverse script `NNNN_name.zurueck.sql` (0001 journal, 0002 seals and number series, 0003 exports and admin actions, 0004 6-digit document number and payment reference, 0005 timestamps, 0006 CRADiPa evidence, 0007 catalogue, purchasing, prices, 0008 warehouses, attributes, open items, 0009 documents, 0010 admin access, 0011 to 0022 ShopLab, 0023 customers and orders, 0024 IT tickets) |
 | `journal/vektoren-v1.json` | 20 fixed test vectors of the hash contract (ch. 40); every implementation must pass them |
 | `ci/` | all checks as scripts, independent of GitHub (ADR-26) |
-| `betrieb/` | daily seal run (`siegel-taeglich.sh`) with systemd service and timer |
+| `betrieb/` | daily seal run (`siegel-taeglich.sh`) with systemd service and timer, ticket run and receiver for ticket notifications |
 | `oeffentlich/` | transparency and CRA page, basic framework (`security.txt`); shop FAQ (`faq/`) |
 | `sicherheit/` | Assessments of security advisories, audits ([procedure](docs/sicherheitsaudit.md), [SECURITY.md](SECURITY.md)) |
 | `sprachen/` | Texts of all user interfaces per language and English messages ([docs/sprachen.md](docs/sprachen.md)) |
@@ -67,6 +67,7 @@ ci/pruefen.sh          # format, Clippy, tests, test vectors with ppc-verify, la
 ci/db-test.sh          # database and TLS tests against a disposable PostgreSQL (from 16) or PPC_TEST_DATABASE_URL, plus smoke test
 ci/sicherheitsbericht.sh # security report according to the CRA (traffic light, Markdown + JSON), online on the branch sicherheitsberichte
 ci/sim-test.sh         # seal run against the ShopTest simulators (SHOPTEST=../shoptest), with faults
+ci/ticket-test.sh      # ticket client and receiver against ticket-sim from ShopTest, with faults
 ci/belege-pruefen.sh   # documents: veraPDF PDF/A-3b, XML schema, Schematron EN 16931 and Peppol (Java, Maven)
 ci/cradipa-test.sh     # contract SD-04 to SD-07 against the real CRADiPa (CRADIPA=../cradipa, fixed commit)
 ci/tls-zertifikate.sh  # test CA and server certificate for the TLS tests

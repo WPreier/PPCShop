@@ -1,5 +1,18 @@
 # Änderungen
 
+## 0.8.34 – 2026-12-23
+
+Claude im Auftrag von Wolfgang Preier (Vorgabe vom 9.12.2026, Arbeitspaket AP-4). Anbindung an das IT-Ticketsystem. Vertrag und Einrichtung: [Ticketsystem](docs/schnittstellen/ticketsystem.md).
+
+* Neu: `ppc-core tickets-senden` legt zu jedem offenen Punkt ein IT-Ticket an und schließt es automatisch als erledigt, sobald im Shop entschieden ist.
+* Wird ein Ticket ohne Entscheidung im Shop geschlossen, öffnet der Shop es wieder oder legt genau ein Folgeticket an.
+* Eine verlorene Antwort erzeugt kein zweites Ticket. Bei Ausfall bleibt die Warteschlange stehen und wird nachgeholt.
+* Neu: `ppc-core tickets-empfangen` nimmt signierte Rückmeldungen an, als eigener Prozess mit der Datenbankrolle `ppc_ticket`.
+* Neu: `ppc-core ticketsystem-pruefen`. `ppc-core offene-punkte` zeigt IT-Ticket-ID, Link, Status, letzten Fehler und Rückfrage.
+* Migration 0024 mit Rückwärtsskript.
+* Dienstdateien und `publish_catalog.py` rufen `admin-0834` und `core-0834` auf.
+* Geprüft gegen `ticket-sim` aus ShopTest 0.4.0 (`ci/ticket-test.sh`), noch nicht gegen das echte Ticketsystem. Auf dem ShopLab-Server nicht eingespielt.
+
 ## 0.8.33 – 2026-12-23
 
 Claude im Auftrag von Wolfgang Preier. Kunden und Aufträge auf Rechnung (AP-5): Datenmodell und Abläufe ohne Weboberfläche ([Kunden und Aufträge](docs/kunden-auftraege.md)).

@@ -8,5 +8,12 @@
  "Der Betrag ist bereits bezahlt.",
  "Zahlbar bis {} ohne Abzug.",
  "Bei Zahlung bis {} erhalten Sie {} % Skonto ({} €). Bitte überweisen Sie dann {} €. Ohne Skonto ist der volle Betrag bis {} fällig.",
- "HMAC nimmt jede Schlüssellänge"
+ "HMAC nimmt jede Schlüssellänge",
+ "Folgeticket zu IT-Ticket {}: Dort geschlossen, im Shop fehlt die Entscheidung.\\n",
+ "\\n\\nMögliche Entscheidungen: {}\\nFrist: {}\\nFristregel: {}\\nAdmin-Stufe: {}\\n\\nBitte im Shop entscheiden, nicht hier. Danach schließt der Shop dieses Ticket selbst.",
+ "Hinfällig, {}: {}",
+ "Entscheidung im Shop fehlt. Der Shop hat das Ticket wieder geöffnet.",
+ "{}\\nFrist: {}\\nPriorität: {}",
+ "Rückfrage im IT-Ticket {} zum abgeschlossenen Punkt {}",
+ " | Rückfrage: {}"
 ]

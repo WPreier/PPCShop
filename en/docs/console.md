@@ -81,6 +81,7 @@ Existing scripts can continue using legacy aliases. The initial local setup comm
 ```text
 ppc-core migrate | rollback | export-journal | calculate-prices | price-deadlines
 ppc-core expire-reservations | expire-orders | open-items | create-document | archive-documents | task-types
+ppc-core send-tickets | receive-tickets | check-ticket-system
 ppc-ledger seal <directory> | export-seals <directory> | seal-page <directory> <index.html> | published <file> <siegel_repo|worm> <target> | timestamp <directory> | store-worm <directory>
 ppc-signer generate-key <id> <purpose> <directory> | seal <key.json> <state> | serve <address> <clients.json> <state> <key.json>... | secret
 ppc-feed import <supplier> <file> | --version

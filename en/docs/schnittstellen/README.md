@@ -15,6 +15,8 @@ Both sides are tested by `ci/sim-test.sh` (needs a clone of ShopTest, environmen
 
 Provisionally accepted means: the simulator keeps to the contract, and its behaviour is fixed by tests. It does not mean that a provider has agreed. Still open are the choice of provider (V-39, O-09) and checking the contract against the provider's documentation.
 
+[IF-13 · IT ticket system](ticketsystem.md) describes the ticket client and the receiver for notifications, tested with `ci/ticket-test.sh` against `ticket-sim`.
+
 [IF-11 · M-Con](m-con.md) describes the planned client including feedback, size check and repetition.
 
 Co-author: OpenAI Codex
