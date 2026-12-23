@@ -2,6 +2,10 @@
 
 # Changes
 
+## Documentation for 0.8.32 (23.12.2026)
+
+Claude on behalf of Wolfgang Preier. Corrected the instructions "Installing a new version" after 0.8.32 was installed on the ShopLab server: paths for building, database backup in a script, program name of `shoplab-admin`, timer during the exchange. No new program version.
+
 ## 0.8.32 – 2026-12-23
 
 Claude on behalf of Wolfgang Preier. Documentation in German and English, one version number everywhere for the server.

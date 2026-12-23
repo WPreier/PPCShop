@@ -44,14 +44,27 @@ Author: Claude on behalf of Wolfgang Preier, 23.12.2026. Everything as `shopdepl
 | `betrieb/admin/publish_catalog.py` | `bin/publish_catalog.py` |
 | `betrieb/shoplab-portal.service`, `betrieb/admin/shoplab-probes.service` | user units of `shopdeploy` |
 
-1. Check out the approved commit from `main` next to the running version and build it: `cargo build --release --locked -p ppc-core -p ppc-admin`. Store the programs under the new names. The old programs stay in place.
-2. Create a folder for the running version under `backup`. Save the web roots, the units, `publish_catalog.py` and a database dump (`shopctl backup`) there and prepare a rollback script.
+1. Create the source of the approved commit with `git -c core.autocrlf=false archive` and transfer it to `releases/<Commit>`. There is no Git checkout on the server. Build there with the paths below and store the programs in `bin` under the new names. The old programs stay in place. Leave out `--offline` only if a new third-party dependency has been added.
+2. Create a folder for the running version under `backup`. Save the web roots, the units including their drop-ins (`*.service.d`) and `publish_catalog.py` there and prepare a rollback script. Back up the database with `pg_dump -Fc` through `podman exec` in the container `shoplab-db` and check the dump with `pg_restore -l`. `shopctl backup` requires an interactive terminal and does not work in a script.
 3. Check whether migrations have been added since the running version: `git diff --stat <alter Commit>..<neuer Commit> -- migrationen` (old commit, new commit). Only then run `core-NNNN migrieren` with the new program.
-4. Replace the files and units. Change the program name in the unit `shoplab-admin` by hand, because that unit is not in the repository. Do not overwrite `catalog.json` in the web root, this file is generated on the server.
+4. `systemctl --user stop shoplab-probes.timer`, so that `publish_catalog.py` does not run in the middle of the exchange. Replace the files and units. For `shoplab-admin` the program name is in `~/.config/systemd/user/shoplab-admin.service.d/console.conf`. This file is not in the repository and is changed by hand. Do not overwrite `catalog.json` in the web root, this file is generated on the server.
 5. `systemctl --user daemon-reload`, then `systemctl --user restart shoplab-admin shoplab-portal shoplab-seda shoplab-internal-seda`.
-6. Check: `curl -fsS http://127.0.0.1:18095/v1/gesund` reports the new version. `systemctl --user start shoplab-probes.service` runs without errors. Open the shop and the sign-in page in two languages, then sign in once with a passkey.
+6. Check: `curl -fsS http://127.0.0.1:18095/v1/gesund` reports the new version. `systemctl --user start shoplab-probes.service` runs without errors. Then `systemctl --user start shoplab-probes.timer`. Open the shop and the sign-in page in two languages, then sign in once with a passkey.
 
-Rollback: copy the web roots, the units and `publish_catalog.py` back from the backup, then `daemon-reload` and restart as above. The database stays as it is as long as no migration has been added.
+Build as `shopdeploy` in the source folder. From a root session `podman exec` fails with `runuser`; start the script with `systemd-run` there.
+
+```sh
+# as shopdeploy
+export RUSTUP_HOME=~/shoplab/rustup CARGO_HOME=~/shoplab/cargo CARGO_TARGET_DIR=~/shoplab/dev-admin/target
+~/shoplab/cargo/bin/cargo build --release --locked --offline -p ppc-core -p ppc-admin
+
+# as root
+systemd-run --machine=shopdeploy@.host --user --pipe --wait --collect -q /usr/bin/bash <Skript>
+```
+
+An example is `~/shoplab/releases/deploy-0832.sh` on the server, which was used to install 0.8.32 on 23.12.2026.
+
+Rollback: stop `shoplab-probes.timer`, copy the web roots, the units with their drop-ins and `publish_catalog.py` back from the backup, then `daemon-reload`, restart as above and start the timer again. The database stays as it is as long as no migration has been added.
 
 The version in the addresses `?v=NNNN` in both `index.html` files must change with every version. Otherwise browsers show old scripts from their cache.
 
