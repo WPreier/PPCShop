@@ -142,7 +142,7 @@ impl Sprache {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Partei {
     pub name: String,
-    /// ==References== B. ==References== H. …“.
+    /// Additional address line, e.g. "z. H. …".
     #[serde(default)]
     pub zusatz: String,
     pub strasse: String,
@@ -155,7 +155,7 @@ pub struct Partei {
     pub uid: Option<String>,
     #[serde(default)]
     pub email: Option<String>,
-    /// ==References== Company book number at the seller's.
+    /// Identifier; for the seller the company register number.
     #[serde(default)]
     pub kennung: Option<String>,
     /// Peppol Participant Identification `Schema:Wert`, z. B. `9915:ATU12345678`.

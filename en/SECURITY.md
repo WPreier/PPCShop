@@ -1,20 +1,22 @@
-> English machine translation for review · Co-author OpenAI Codex · [German source](../SECURITY.md)
+> English version · [German source](../SECURITY.md)
 
 # Security
 
-## Report vulnerabilities
+## Reporting vulnerabilities
 
-Please report vulnerabilities confidentially **security@ppcshop.at** (Address and encryption keys are finally set before start 1, see `oeffentlich/.well-known/security.txt`). Please, not as a public issue.
+Please report vulnerabilities confidentially to **security@ppcshop.at** (the address and encryption key will be finally set before start 1, see `oeffentlich/.well-known/security.txt`). Please do not open a public issue.
 
 * Confirmation of receipt within 2 working days.
-* Coordinated disclosure: publication after correction, in consultation with the notifying person; thanks if requested.
-* Actively exploited vulnerabilities are reported by PPC as a manufacturer according to CRA Art. 14 (early warning within 24 hours).
+* Coordinated disclosure: publication after the fix, in agreement with the person who reported it; acknowledgement on request.
+* As the manufacturer, PPC reports actively exploited vulnerabilities according to CRA Art. 14 (early warning within 24 hours).
 
-## Supported Versions
+## Supported versions
 
-Stage 0, not yet operational. From start 1, the support period per product applies to `/offen/` (ShopPlan, chap. 29).
+Stage 0, not yet in operation. From start 1, the support period per product on `/offen/` applies (ShopPlan ch. 29).
 
-## Safety reports and audits
+## Security reports and audits
 
 * Automatic security report: branch [`sicherheitsberichte`](https://github.com/WPreier/PPCShop/tree/sicherheitsberichte), `aktuell.md`.
-* Procedure and checklist: [docs/security audit.md](docs/sicherheitsaudit.md); Audits under `sicherheit/audits/`.
+* Procedure and checklist: [docs/sicherheitsaudit.md](docs/sicherheitsaudit.md); audits under `sicherheit/audits/`.
+
+<!-- Co-author: OpenAI Codex -->

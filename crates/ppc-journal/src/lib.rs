@@ -4,7 +4,7 @@
 //! * [`kanon`]: canonical JSON according to RFC 8785 with the contents rules from chap. 40
 //!   (no floating point numbers; amounts and quantities as strings).
 //! * [`hash`]: Hash contract Event version 1.
-//! * [`kette`]: Hash chain check (unsolicited) `seq`==References==
+//! * [`kette`]: Hash chain verification (`seq` without gaps).
 //! * [`merkle`]: Merkle tree about cover hashes like RFC 9162.
 //! * [`vektoren`]: Reading and testing of test vectors `journal/vektoren-v1.json`.
 //!

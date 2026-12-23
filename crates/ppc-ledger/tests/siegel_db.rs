@@ -286,7 +286,7 @@ fn siegel_veroeffentlicht_buchen() {
             .unwrap();
     assert!(v.neu);
     assert_eq!(v.seq, 3);
-    // ==References== B. Timer repeats): nothing double.
+    // Second run (e.g. the timer repeats): nothing is recorded twice.
     let w =
         ppc_ledger::veroeffentlicht(&mut d.client, 1, &datei, ExportArt::SiegelRepo, ziel, heute)
             .unwrap();

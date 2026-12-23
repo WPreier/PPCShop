@@ -217,7 +217,7 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
     }
 }
 
-/// ==References====External links== Time limit check (systemd timer).
+/// Price run or time limit check (systemd timer).
 fn preise(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
     use ppc_katalog::db::{self, Zeit};
     let z = Zeit::jetzt();

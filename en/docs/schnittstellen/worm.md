@@ -1,36 +1,36 @@
-> English machine translation for review · Co-author OpenAI Codex · [German source](../../../docs/schnittstellen/worm.md)
+> English version · [German source](../../../docs/schnittstellen/worm.md)
 
-# SD-03 WORK File via S3 Object Lock
+# SD-03 WORM storage through S3 Object Lock
 
-Contract between `ppc-ledger worm-ablegen` and an S3-compatible object memory with Object Lock. Provisionally accepted by `worm-sim` (ShopTest 0.2.0). Code: `crates/ppc-worm`.
+Contract between `ppc-ledger worm-ablegen` and an S3-compatible object store with Object Lock. Provisionally accepted by `worm-sim` (ShopTest 0.2.0). Code: `crates/ppc-worm`.
 
-## Requirements for storage
+## Requirements for the storage
 
-* Bucket with **Versioning** and **Object Lock** (on the installation).
-* Access only for PPCShop: Rights `s3:PutObject`, `s3:GetObject`, `s3:GetObjectRetention`, `s3:ListBucket`; **none** `s3:DeleteObject`, **none** `s3:BypassGovernanceRetention`.
-* Login AWS Signature Version 4 (Head `Authorization`, `x-amz-date`, `x-amz-content-sha256`), Path style `https://<endpunkt>/<bucket>/<schlüssel>`.
+* Bucket with **versioning** and **Object Lock** (switched on when the bucket is created).
+* Access for PPCShop only: permissions `s3:PutObject`, `s3:GetObject`, `s3:GetObjectRetention`, `s3:ListBucket`; **no** `s3:DeleteObject`, **no** `s3:BypassGovernanceRetention`.
+* Authentication with AWS Signature Version 4 (headers `Authorization`, `x-amz-date`, `x-amz-content-sha256`), path style `https://<endpunkt>/<bucket>/<schlüssel>`.
 
-## Deposit per seal
+## Objects per seal
 
 | Object | Contents |
 |---|---|
 | `seal/seal-NNNNNN.json` | the seal |
-| `seal/seal-NNNNNN.tsr` | the time stamp (if available) |
+| `seal/seal-NNNNNN.tsr` | the timestamp (if there is one) |
 
-Per object: `PUT` with `x-amz-object-lock-mode: COMPLIANCE`, `x-amz-object-lock-retain-until-date` ==References== January **8. Year** after the seal year (7 full following years, § 132 BAO), `x-amz-checksum-sha256` and `x-amz-meta-ppc-sha256`.
+Per object: `PUT` with `x-amz-object-lock-mode: COMPLIANCE`, `x-amz-object-lock-retain-until-date` = start of 1 January in the **8th year** after the year of the seal (7 full following years, § 132 BAO), `x-amz-checksum-sha256` and `x-amz-meta-ppc-sha256`.
 
 ## Rules
 
-1. Before `HEAD`: if there is an object with the same SHA-256, it is considered to be discarded (repetition without doubles). Other content → Error, nothing is overwritten.
-2. After the `PUT` again `HEAD`: mode COMPLIANCE and blocking period at least as required, otherwise errors (disorder `sperre_vergessen`).
-3. The journal is published in the form of a `art = worm`, `ziel = worm:<bucket>/<schlüssel>@<version>`.
+1. `HEAD` first: if the object exists with the same SHA-256, it counts as stored (repetition without duplicates). Different content → error, nothing is overwritten.
+2. `HEAD` again after the `PUT`: mode COMPLIANCE and a retention period at least as long as requested, otherwise an error (fault `sperre_vergessen`).
+3. It is recorded in the journal as a publication with `art = worm`, `ziel = worm:<bucket>/<schlüssel>@<version>`.
 
-## Errors
+## Error cases
 
-503/SlowDown or timeout → next run. Missing lock → Alarm, seal is not considered in the WORLD.
+503/SlowDown or timeout → next run. Missing lock → alarm, the seal counts as not stored in WORM.
 
 ## D4 · Decision of 17.12.2026 (O-09, V-08)
 
 Co-author: OpenAI Codex
 
-The previous adapter describes a single target. Save first locally in MinIO. Create a permanent copy order to an EU provider with Object Lock COMPLIANCE for at least seven years. Use the later deadline from seven years from storage, above calendar rule and longer professional periods. Keep both versions and test values separately. Same hash alone is not enough when repeating. Only after having read back and confirmed hash, mode and deadline of the external version is the archive complete. Alert residue and make up. Providers, second link, extinguishing test and restoration from the EU copy are open.
+The adapter so far describes a single target. In future, store locally in MinIO first. Create a durable copy job to an EU provider with Object Lock COMPLIANCE for at least seven years. Use the latest end date out of seven years from storage, the calendar rule above and longer statutory periods. Record both versions and checksums separately. On repetition, the same hash alone is not sufficient. The archive is complete only after reading back and confirming hash, mode and retention period of the external version. Raise an alarm for a backlog and catch up. The provider, the second connection, a deletion test and recovery from the EU copy are open.

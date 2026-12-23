@@ -1,4 +1,4 @@
-> English machine translation for review · Co-author OpenAI Codex · [German source](../README.md)
+> English version · [German source](../README.md)
 
 # PPCShop
 
@@ -10,66 +10,66 @@
 
 [AP-10 and CSV templates](docs/ap10.md) · Co-author: OpenAI Codex
 
-PPC webshop created according to ShopPlan.
+PPC web shop, built according to ShopPlan.
 
-Planning and specification: Repository [ShopPlan](https://github.com/wpreier/shopplan) (as per this code: Plan 1.0.45, [Acceptance checks](docs/abnahme.md)).
-Simulators for bank and parcel service: Repository [ShopTest](https://github.com/wpreier/shoptest).
+Planning and specification: repository [ShopPlan](https://github.com/wpreier/shopplan) (this code follows plan 1.0.45, [acceptance tasks](docs/abnahme.md)).
+Simulators for bank and parcel service: repository [ShopTest](https://github.com/wpreier/shoptest).
 
 ## Status
 
-**Version 0.8.31. Module week 3 includes the core of the document ([Receipt](docs/belege.md)). Stage 0 ‘Fundament and internal order processing': Module Week 1 (excluding Staging and Let's Encrypt) and Module Week 2 (Seal, Number circles with payment reference, Exports, Admin actions, daily run, page `/seal/`, Time stamp, WORM and signage service; real suppliers still open, tested against the ShopTest simulators). The connection of CRADiPa (`ppc-cradipa`, contract SD-04 to SD-09, tested against the real CRADiPa) and module week 4 catalog and prices (article with up to 10 images and a 3D view, price lists of distributors, calculation, protection rules, release) with compatibility check, lagering, availability K-07 and the page "Open Points" . From Module Week 5 of the core of the Admin API (`ppc-admin`: Passkeys, four admin levels, meetings, office network only).**
-What exactly is implemented and what is missing: [docs/level-0.md](docs/stufe-0.md). Findings concerning `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Daily seal run: [docs/operational seal.md](docs/betrieb-siegel.md). Catalogue and prices: [docs/catalogue-price.md](docs/katalog-preis.md). Lager, compatibility, open points: [docs/lager-kompat.md](docs/lager-kompat.md). Admin API: [docs/admin-api.md](docs/admin-api.md).
+**Version 0.8.32. Module week 3 covers the document core ([documents](docs/belege.md)). Stage 0 "Foundation and internal order processing": module week 1 (without staging and Let's Encrypt) and module week 2 (seals, number series with payment reference, exports, admin actions, daily run, page `/seal/`, timestamps, WORM and signing service; real providers still open, tested against the ShopTest simulators). In addition the connection of CRADiPa (`ppc-cradipa`, contract SD-04 to SD-09, tested against the real CRADiPa) and module week 4, catalogue and prices (products with up to 10 images and one 3D view, distributor price lists, pricing, protection rules, approval) with compatibility check, warehouses, availability K-07 and the page "Offene Punkte" (open items). From module week 5 the core of the admin API (`ppc-admin`: passkeys, four admin levels, sessions, office network only).**
+What exactly is implemented and what is still missing: [docs/stufe-0.md](docs/stufe-0.md). Findings on `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Daily seal run: [docs/betrieb-siegel.md](docs/betrieb-siegel.md). Catalogue and prices: [docs/katalog-preis.md](docs/katalog-preis.md). Warehouses, compatibility, open items: [docs/lager-kompat.md](docs/lager-kompat.md). Admin API: [docs/admin-api.md](docs/admin-api.md).
 
 | Crate | Path | Purpose |
 |---|---|---|
-| `ppc-uhr` | `crates/ppc-uhr` | System clock and test clock running forward only (ADR-16) |
-| `ppc-journal` | `crates/ppc-journal` | Hash contract v1, canonical JSON (RFC 8785), chain test, Merkle tree (RFC 9162) |
-| `ppc-verify` | `crates/ppc-verify` | independent test programme for journal and seal, **written separately**, without dependence on `ppc-journal`, signature check with RustCrypto |
-| `ppc-db` | `crates/ppc-db` | Migration run with protocol, checksum and reverse script; Book via `journal.buchen()`; Journal export; Exports and admin actions (stages, IT ticket); TLS 1.3 with X25519MLKEM768 as database, counted relapse |
-| `ppc-core` | `crates/ppc-core` | Core service; currently `migrieren`, `zuruecknehmen`, `journal-export`, `preise-berechnen`, `preisfristen`, `beleg-erzeugen`, `belege-archivieren` |
+| `ppc-uhr` | `crates/ppc-uhr` | System clock and a test clock that only runs forward (ADR-16) |
+| `ppc-journal` | `crates/ppc-journal` | Hash contract v1, canonical JSON (RFC 8785), chain verification, Merkle tree (RFC 9162) |
+| `ppc-verify` | `crates/ppc-verify` | independent verification program for journal and seals, **written separately**, without a dependency on `ppc-journal`, signature verification with RustCrypto |
+| `ppc-db` | `crates/ppc-db` | Migration run with log, checksum and reverse script; recording through `journal.buchen()`; journal export; exports and admin actions (levels, IT ticket); TLS 1.3 with X25519MLKEM768 to the database, counted fallback |
+| `ppc-core` | `crates/ppc-core` | Core service; at present `migrieren`, `zuruecknehmen`, `journal-export`, `preise-berechnen`, `preisfristen`, `beleg-erzeugen`, `belege-archivieren` |
 | `ppc-siegel` | `crates/ppc-siegel` | Seal format v1, key pairs per purpose, signature Ed25519 + ML-DSA-65 (AWS-LC) |
-| `ppc-signer` | `crates/ppc-signer` | Signing service: signed only complete following seal, protocol; CLI for keys and seals |
-| `ppc-ledger` | `crates/ppc-ledger` | The journal (Merkle root of the documents) is sealed, writes `seal-NNNNNN.json` and the page `/seal/`, picks up timestamps, leaves in the WORK, book SIEGEL_RELECT |
-| `ppc-beleg` | `crates/ppc-beleg` | Document numbers and numerical payment reference (MOD 97-10) |
-| `ppc-netz` | `crates/ppc-netz` | common HTTP client (rustls with AWS-LC) |
-| `ppc-zeitstempel` | `crates/ppc-zeitstempel` | Get and check RFC-3161 timestamp |
-| `ppc-worm` | `crates/ppc-worm` | WORLD storage via S3 Object Lock (SigV4) |
-| `ppc-cradipa` | `crates/ppc-cradipa` | Connection of CRADiPa (CCE v0.1, HMAC v1, relapse, catalog API), contract `docs/schnittstellen/cradipa.md` |
-| `ppc-preis` | `crates/ppc-preis` | Full-paying price calculation, rounding, discount order, season, 30-day low price, protection rule ±5 %, supplier choice |
-| `ppc-katalog` | `crates/ppc-katalog` | Articles, manufacturers, groups, media (10 pictures + 3D), price lists (`ppc-feed`), price runs, release, deadlines, characteristics and compatibility with the database |
-| `ppc-kompat` | `crates/ppc-kompat` | Features templates and the compatibility check rule engine (COM-01, COM-02) |
-| `ppc-aufgabe` | `crates/ppc-aufgabe` | Page "Open points": type catalog, one point per type and reference, IT ticket ID |
-| `ppc-lager` | `crates/ppc-lager` | Stock, Store locations, Reserves, Change, Storage policy, Availability K-07, Reorder proposal |
-| `ppc-docgen` | `crates/ppc-docgen` | Documents embedded as PDF/A-3b with Typest, E-bill ebInterface 6.1 and Factur-X, Peppol-UBL, EPC-QR, storage with Hash in the Journal and WORM ([docs/belege.md](docs/belege.md)) |
-| `ppc-admin` | `crates/ppc-admin` | Admin API: Passkey login (WebAuthn), four admin levels, meetings, Level 4, Office network only |
+| `ppc-signer` | `crates/ppc-signer` | Signing service: signs only seals that follow without a gap, log; CLI for keys and seals |
+| `ppc-ledger` | `crates/ppc-ledger` | seals the journal (Merkle root of the documents), stores seals, writes `seal-NNNNNN.json` and the page `/seal/`, fetches timestamps, stores to WORM, records SIEGEL_VEROEFFENTLICHT |
+| `ppc-beleg` | `crates/ppc-beleg` | Document numbers and numeric payment reference (MOD 97-10) |
+| `ppc-netz` | `crates/ppc-netz` | shared HTTP client (rustls with AWS-LC) |
+| `ppc-zeitstempel` | `crates/ppc-zeitstempel` | Fetch and verify RFC 3161 timestamps |
+| `ppc-worm` | `crates/ppc-worm` | WORM storage through S3 Object Lock (SigV4) |
+| `ppc-cradipa` | `crates/ppc-cradipa` | Connection of CRADiPa (CCE v0.1, HMAC v1, fallback, catalogue API), contract `docs/schnittstellen/cradipa.md` |
+| `ppc-preis` | `crates/ppc-preis` | Price calculation with integers: pricing, rounding, order of discounts, volume prices, 30-day lowest price, protection rule ±5 %, supplier selection |
+| `ppc-katalog` | `crates/ppc-katalog` | Products, manufacturers, groups, media (10 images + 3D), price lists (`ppc-feed`), price runs, approval, time limits, attributes and compatibility with the database |
+| `ppc-kompat` | `crates/ppc-kompat` | Attribute templates and rule engine of the compatibility check (KOM-01, KOM-02) |
+| `ppc-aufgabe` | `crates/ppc-aufgabe` | Page "Offene Punkte" (open items): catalogue of types, one item per type and reference, IT ticket ID |
+| `ppc-lager` | `crates/ppc-lager` | Warehouses, storage locations, stock, reservations, transfers, stock rule, availability K-07, reorder proposal |
+| `ppc-docgen` | `crates/ppc-docgen` | Documents as PDF/A-3b with Typst, embedded e-invoice ebInterface 6.1 and Factur-X, Peppol UBL, EPC QR, storage with hash in the journal and WORM ([docs/belege.md](docs/belege.md)) |
+| `ppc-admin` | `crates/ppc-admin` | Admin API: passkey sign-in (WebAuthn), four admin levels, sessions, level 4 operations, office network only |
 | `ppc-sprache` | `crates/ppc-sprache` | English version of the messages on output ([docs/sprachen.md](docs/sprachen.md)) |
 
 | Folder | Contents |
 |---|---|
-| `migrationen/` | SQL migrations `NNNN_name.sql` with reverse script `NNNN_name.zurueck.sql` (0001 Journal, 0002 Seals and Number Circles, 0003 Exports and Admin Actions, 0004 Document Number 6-digit and Payment Reference, 0005 Time Stamps, 0006 CRADiPa Evidence, 0007 Catalogue, Purchase, Price, 0008 Books, Characteristics, Open Points, 0009 Documents, 0010 Admin Access) |
-| `journal/vektoren-v1.json` | 20 permanent test vectors of the Hash Treaty (Ch. 40); all implementations must be completed |
-| `ci/` | all tests as scripts, independent of GitHub (ADR-26) |
+| `migrationen/` | SQL migrations `NNNN_name.sql` with reverse script `NNNN_name.zurueck.sql` (0001 journal, 0002 seals and number series, 0003 exports and admin actions, 0004 6-digit document number and payment reference, 0005 timestamps, 0006 CRADiPa evidence, 0007 catalogue, purchasing, prices, 0008 warehouses, attributes, open items, 0009 documents, 0010 admin access) |
+| `journal/vektoren-v1.json` | 20 fixed test vectors of the hash contract (ch. 40); every implementation must pass them |
+| `ci/` | all checks as scripts, independent of GitHub (ADR-26) |
 | `betrieb/` | daily seal run (`siegel-taeglich.sh`) with systemd service and timer |
-| `oeffentlich/` | Transparency and CRA side, basic framework (`security.txt`), shop FAQ (`faq/`) |
-| `sicherheit/` | Assessments of security reports, audits ([procedures])](docs/sicherheitsaudit.md), [SECURITY.md](SECURITY.md)) |
+| `oeffentlich/` | transparency and CRA page, basic framework (`security.txt`); shop FAQ (`faq/`) |
+| `sicherheit/` | Assessments of security advisories, audits ([procedure](docs/sicherheitsaudit.md), [SECURITY.md](SECURITY.md)) |
 | `sprachen/` | Texts of all user interfaces per language and English messages ([docs/sprachen.md](docs/sprachen.md)) |
-| `vorlagen/` | Typest template of supporting documents (`belege/beleg.typ`) and font source Sans 3 (`schriften/`) |
-| `docs/schnittstellen/` | Contracts SD-01 to SD-03 to sign service, timestamp and WORK |
+| `vorlagen/` | Typst template of the documents (`belege/beleg.typ`) and font Source Sans 3 (`schriften/`) |
+| `docs/schnittstellen/` | Contracts SD-01 to SD-03 for signing service, timestamp and WORM |
 
-## Build and test
+## Building and checking
 
-Rust from 1.88 (Edition 2024; `ppc-docgen` and with it `ppc-core` because of Typest from 1.92), no `unsafe`, no floating point numbers for amounts (Clippy forbids `float_arithmetic`).
+Rust from 1.88 (edition 2024; `ppc-docgen` and therefore `ppc-core` from 1.92 because of Typst), no `unsafe`, no floating point numbers for amounts (Clippy forbids `float_arithmetic`).
 
 ```sh
-ci/pruefen.sh          # Format, Clippy, Tests, Testvektoren mit ppc-verify, Geheimnissuche
-ci/db-test.sh          # Datenbank- und TLS-Tests gegen eine Wegwerf-PostgreSQL (ab 16) oder PPC_TEST_DATABASE_URL, dazu Rauchtest
-ci/sicherheitsbericht.sh # Sicherheitsbericht nach CRA (Ampel, Markdown + JSON), online auf dem Zweig sicherheitsberichte
-ci/sim-test.sh         # Siegellauf gegen die ShopTest-Simulatoren (SHOPTEST=../shoptest), mit Störungen
-ci/belege-pruefen.sh   # Belege: veraPDF PDF/A-3b, XML-Schema, Schematron EN 16931 und Peppol (Java, Maven)
-ci/cradipa-test.sh     # Vertrag SD-04 bis SD-07 gegen das echte CRADiPa (CRADIPA=../cradipa, fester Commit)
-ci/tls-zertifikate.sh  # Test-CA und Serverzertifikat für die TLS-Tests
-ci/lieferkette.sh      # cargo-deny, eingebettete SBOM (cargo auditable), CycloneDX
-ci/reproduzierbar.sh   # zwei Builds in getrennten Verzeichnissen, Prüfsummen müssen gleich sein
+ci/pruefen.sh          # format, Clippy, tests, test vectors with ppc-verify, languages, secret scan
+ci/db-test.sh          # database and TLS tests against a disposable PostgreSQL (from 16) or PPC_TEST_DATABASE_URL, plus smoke test
+ci/sicherheitsbericht.sh # security report according to the CRA (traffic light, Markdown + JSON), online on the branch sicherheitsberichte
+ci/sim-test.sh         # seal run against the ShopTest simulators (SHOPTEST=../shoptest), with faults
+ci/belege-pruefen.sh   # documents: veraPDF PDF/A-3b, XML schema, Schematron EN 16931 and Peppol (Java, Maven)
+ci/cradipa-test.sh     # contract SD-04 to SD-07 against the real CRADiPa (CRADIPA=../cradipa, fixed commit)
+ci/tls-zertifikate.sh  # test CA and server certificate for the TLS tests
+ci/lieferkette.sh      # cargo-deny, embedded SBOM (cargo auditable), CycloneDX
+ci/reproduzierbar.sh   # two builds in separate directories, the checksums must be equal
 
 cargo run -p ppc-verify -- vektoren journal/vektoren-v1.json
 PPC_DATABASE_URL=… PPC_DATABASE_CA=ca.pem cargo run -p ppc-core -- migrieren
@@ -91,14 +91,14 @@ GitHub Actions (`.github/workflows/ci.yml`) only calls these scripts.
 
 | Part | Licence |
 |---|---|
-| Program code (Rust, C#, Swift, Kotlin, JavaScript, scripts) | [Apache 2.0](../LICENSES/Apache-2.0.txt) (including `LICENSE`) |
+| Program code (Rust, C#, Swift, Kotlin, JavaScript, scripts) | [Apache-2.0](../LICENSES/Apache-2.0.txt) (also `LICENSE`) |
 | Font Source Sans 3 (`vorlagen/schriften/`) | [SIL OFL 1.1](vorlagen/schriften/LICENSE-SourceSans3.md) |
-| Documentation, CRA and transparency page (`oeffentlich/`), Legal Notices | [CC0 1.0](../LICENSES/CC0-1.0.txt), public-private |
+| Documentation, CRA and transparency page (`oeffentlich/`), legal notices | [CC0 1.0](../LICENSES/CC0-1.0.txt), public domain |
 
-Decision by Wolfgang Preier on 6.12.2026 (ShopPlan, open point O-44).
+Decision by Wolfgang Preier on 6.12.2026 (ShopPlan, open item O-44).
 
-The name "PPC" is not covered by either license (Apache-2.0 section 6).
+The names "PPC" and "Penguin Power Communication" and the penguin logo are not covered by either licence (Apache-2.0 section 6).
 
 Co-authors: OpenAI Codex, Google Antigravity (Gemini)
 
-Update German and English documents together. Run `node ci/languages.mjs` to check coverage. Supply a Git reference to compare changes.
+Maintain German and English documents together. Check the language pairs with `node ci/languages.mjs`. Optionally give a Git reference as the basis for comparison.

@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.8.32 – 2026-12-23
+
+Claude im Auftrag von Wolfgang Preier. Dokumentation in Deutsch und Englisch, einheitliche Versionsnummer für den Server.
+
+* Englische Dokumentation: README, Änderungsprotokoll und fast alle Dokumente neu übersetzt. Die bisherige maschinelle Übersetzung enthielt unlesbare Stellen und falsche Ereignisnamen, Befehle und Pfade.
+* Neu: Anleitung „Neue Version einspielen“ für den ShopLab-Server ([ShopLab](docs/shoplab.md#neue-version-einspielen)) mit Dateiliste, Prüfung und Rückfall.
+* Berichtigt: Das erste Admin-Konto entsteht mit `ppc-admin bootstrap`. Die Dokumentation nannte noch den alten Befehl `einrichten`.
+* 15 unlesbare Kommentare im Programmcode berichtigt.
+* Dienstdateien und `publish_catalog.py` rufen jetzt `admin-0832` und `core-0832` auf.
+* Verhalten der Programme, Datenbank, Journal und Siegel sind unverändert.
+
 ## 0.8.31 – 2026-12-23
 
 Claude im Auftrag von Wolfgang Preier. Alle Oberflächen gibt es jetzt in 31 europäischen Sprachen ([Sprachen](docs/sprachen.md)).

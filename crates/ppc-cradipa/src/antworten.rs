@@ -28,7 +28,7 @@ pub struct Befund {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entscheidung {
     pub engine_id: String,
-    /// ==References== B. `eu-core-2026.12`==References==
+    /// Version of the rules, e.g. `eu-core-2026.12`.
     pub policy_pack_version: String,
     pub overall: Ampel,
     pub findings: Vec<Befund>,

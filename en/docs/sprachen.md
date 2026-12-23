@@ -2,7 +2,7 @@
 
 # Languages
 
-As of 0.8.31 · 23 December 2026 · implemented by Claude on behalf of Wolfgang Preier
+As of 0.8.32 · 23 December 2026 · implemented by Claude on behalf of Wolfgang Preier
 
 ## Which languages
 
@@ -70,4 +70,4 @@ Translation happens only on output. Journal, database, hash contract and signed 
 
 ## Deployment to the server
 
-New are `sprachen.js` in the web root of the shop (next to `index.html`, `lab.js`, `portal.js`) and `sprachen.js` in the web root of the administration (next to `index.html`, `admin.js`). The pages do not work without this file. The programs are called `core-0829` and `admin-0829`. For 0.8.31 it is enough to replace `index.html`, `sprachen.js`, `lab.js` and `admin.js` in the two web roots. The programs and the database stay the same.
+Both web roots need `sprachen.js` next to `index.html`. The pages do not work without this file. The procedure and the list of files are under [Installing a new version](shoplab.md#installing-a-new-version). No migration has been added since 0.8.29.

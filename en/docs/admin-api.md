@@ -1,4 +1,4 @@
-> English machine translation for review · Co-author OpenAI Codex · [German source](../../docs/admin-api.md)
+> English version · [German source](../../docs/admin-api.md) · The OpenAPI block below is a contract and stays in German.
 
 # Admin API (`ppc-admin`)
 
@@ -10,97 +10,97 @@ The browser uses X-PPC-Admin: 1 and a host-only session cookie (__Host-ppc-admin
 
 Administrators manage access interactively on the server, locally or through an SSH terminal. An authorized switch to the service account is required. The browser may bind a passkey only with a single-use code issued by the console. Three consecutive failed sign-ins trigger a ten-minute lock. The tenth lock requires manual intervention and queues an email and a helpdesk ticket. See the [operator guide](https://github.com/WPreier/PPCShop/blob/main/en/docs/console.md). Previous web approvals for accounts and passkeys are historical. Other business approvals remain separate.
 
-As of 11.12.2026, Work Package AP-3 (module week 5, part a). ShopPlan, chapter 13 (Security, Admin-MCP), chapter 14, chapter 41, section 4 (four admin levels, O-82), chapter 48 §2.3 (IT ticket per admin action), O-30 (office network only).
+As of 11.12.2026, work package AP-3 (module week 5, part a). ShopPlan ch. 13 (security, admin MCP), ch. 14, ch. 41 section 4 (four admin levels, O-82), ch. 48 §2.3 (IT ticket per admin action), O-30 (office network only).
 
-`ppc-admin` It's a private service. The admin app (WPF) and later the admin MCP only talk to him. This level includes the following: **Core**: Registration with passkey, meetings, step check, step 4 operations and administration of admin accesses themselves. The technical endpoints (catalogue, prices, sellers, customers, orders, read journal) follow in AP-6 and use the same test.
+`ppc-admin` is a separate service. The admin app (WPF) and later the admin MCP talk only to it. This version contains the **core**: sign-in with a passkey, sessions, level checks, level 4 operations and the management of the admin accounts themselves. The business endpoints (catalogue, prices, warehouses, customers, orders, reading the journal) follow in AP-6 and use the same checks.
 
 ## Structure
 
 | Part | File | Contents |
 |---|---|---|
-| WebAuthn | `src/webauthn.rs`, `src/cbor.rs`, `src/b64.rs` | Examination of registration (§7.1) and registration (§7.2) according to W3C WebAuthn Level 3 on AWS-LC; strict CBOR readers |
-| Steps | `src/stufe.rs` | four stages, all deadlines as constants |
-| Office network | `src/netz.rs` | Networks in CIDR, verification of TCP sender address |
+| WebAuthn | `src/webauthn.rs`, `src/cbor.rs`, `src/b64.rs` | Verification of registration (§7.1) and sign-in (§7.2) according to W3C WebAuthn Level 3 on AWS-LC; strict CBOR reader |
+| Levels | `src/stufe.rs` | four levels, all time limits as constants |
+| Office network | `src/netz.rs` | Networks in CIDR, check of the TCP source address |
 | Service | `src/dienst.rs` | Endpoints, one database transaction per request |
-| Programme | `src/main.rs` | `ppc-admin dienst`, `ppc-admin einrichten <konto> <name>` |
-| Database | `migrationen/0010_admin_zugang.sql` | Scheme `admin` |
+| Program | `src/main.rs` | `ppc-admin dienst`, `ppc-admin bootstrap <konto> <name>` |
+| Database | `migrationen/0010_admin_zugang.sql` | Schema `admin` |
 
-## The four stages
+## The four levels
 
-| Stage | Examples | What the Service Asks | Journal |
+| Level | Examples | What the service requires | Journal |
 |---|---|---|---|
-| 1 Read | `GET /v1/ich`, `/v1/konten`, `/v1/vorgaenge` | Passkey session, idle 30 min (ShopLab opt-in 120 min), maximum 12 h; or machine with log v1 | – |
-| 2 Amend | Display name, Cancel process | 2nd meeting | ADMIN_ACTION, confirmation `keine` |
-| 3 Critical | Lock account, revoke passkey | **Individual confirmation** with passkey for this exact request (head `PPC-Bestaetigung`) **or** open **Release session** (≤ 15 min) | ADMIN_AKTION, `passkey` ==References== `freigabesitzung` |
-| 4 Maximum | new account, further passkey, unlock, change level | Create process in the sharing session → Confirmation on **second device** with **Hardware Keys** a Level 4 account → execution at the earliest **24 h** After that, again in a release session | ADMIN_AKTION, `transaktionsbestaetigung` |
+| 1 Read | `GET /v1/ich`, `/v1/konten`, `/v1/vorgaenge` | Session (passkey), idle limit 30 min (ShopLab optionally 120 min), at most 12 h; or a machine with protocol v1 | – |
+| 2 Change | Display name, cancel an operation | Session | ADMIN_AKTION, confirmation `keine` |
+| 3 Critical | Lock an account, revoke a passkey | **Individual confirmation** with a passkey for exactly this request (header `PPC-Bestaetigung`) **or** an open **approval session** (≤ 15 min) | ADMIN_AKTION, `passkey` or `freigabesitzung` |
+| 4 Highest | new account, further passkey, unlock, change level | Create the operation in an approval session → confirm on a **second device** with a **hardware key** of a level 4 account → execute **24 h** later at the earliest, again in an approval session | ADMIN_AKTION, `transaktionsbestaetigung` |
 
-Each account has a **highest level** (1 to 4). An action over this level is rejected by 403. This allows later roles (administrative, delivery, accounting only read, technology; chapter 13 point 5) to be represented.
+Every account has a **highest level** (1 to 4). An action above this level is rejected with 403. This makes later roles possible (administration, delivery, read-only accounting, technical staff; ch. 13 item 5).
 
-Each writing action requires a **Reason** (1 to 2000 characters) and takes a **IT Ticket ID** an (`it_ticket_id`, Kap. 48 §2.3). Both are in the `journal.admin_aktion`.
+Every writing action requires a **reason** (1 to 2000 characters) and accepts an **IT ticket ID** (`it_ticket_id`, ch. 48 §2.3). Both are stored in `journal.admin_aktion`.
 
-### Stage 4 in progress
+### Level 4 step by step
 
-1. Admin PC: `POST /v1/bestaetigung/start` with `{"art":"freigabesitzung"}`"Passkey, `…/abschluss` → Release 15 min.
-2. Admin PC: `POST /v1/vorgaenge` with action, content, reason, IT ticket. The server sets the process **Unchangeable** fixed (canonical JSON, SHA-256) and returns an ad link (incidentally, only its hash is saved). The internal web interface shows the link to transfer to the second device. A QR code is planned (co-author OpenAI Codex).
-3. Second device (mobile browser): `GET /v1/vorgang/{id}/anzeige?k=…` shows action and content **as the server has saved it**, and delivers a challenge derived from identifier, process, content hash and coincidence. Only hardware keys of Level 4 accounts are allowed.
-4. Second device: `POST /v1/vorgang/{id}/bestaetigen` with the assertion. The process is: `bestaetigt`, executable from now + 24 h; a message to the second address is created (`admin.mitteilung`; Shipping with M-Con will be later).
-5. After 24 hours, admin PC in a new release session: `POST /v1/vorgaenge/{id}/ausfuehren`. The content is re-examined and executed. Until then, any admin can use the process `…/abbrechen` Stop. Locking an account cancels its open operations.
+1. Admin PC: `POST /v1/bestaetigung/start` with `{"art":"freigabesitzung"}`, passkey, `…/abschluss` → approval for 15 min.
+2. Admin PC: `POST /v1/vorgaenge` with action, content, reason and IT ticket. The server fixes the operation so that it **cannot be changed** (canonical JSON, SHA-256) and returns a display link (random, only its hash is stored). The internal web interface shows the link so that it can be transferred to the second device. A QR code is planned (co-author OpenAI Codex).
+3. Second device (phone browser): `GET /v1/vorgang/{id}/anzeige?k=…` shows the action and its content **as the server stored them** and returns a challenge derived from an identifier, the operation, the content hash and random data. Only hardware keys of level 4 accounts are allowed.
+4. Second device: `POST /v1/vorgang/{id}/bestaetigen` with the assertion. The operation is now `bestaetigt` and can be executed 24 h later; a notification to the second address is created (`admin.mitteilung`; sending with M-Con comes later).
+5. After 24 h, on the admin PC in a new approval session: `POST /v1/vorgaenge/{id}/ausfuehren`. The content is checked again and executed. Until then any admin can stop the operation with `…/abbrechen`. Locking an account cancels its open operations.
 
-Deadlines: confirm within 1 h, then executable for 7 days.
+Time limits: confirm within 1 h, then executable for 7 days.
 
 ### First access
 
-Without passkey, there is no transaction confirmation. That's why `ppc-admin einrichten <konto> <name>` **on the server** the first level 4 account and issue a configuration code (24 h, once). It's only possible if **none** Account has a valid passkey. The ADMIN_ACTION is booked `admin.einrichten` with level 4 and confirmation `server_konsole`. Migration 0010 allows this value **only** for this action.
+Without a passkey there is no transaction confirmation. `ppc-admin bootstrap <konto> <name>` therefore creates the first account with level 4 **on the server** and prints an enrolment code (24 h, single use). This works only as long as **no** account has a valid passkey. It is recorded as ADMIN_AKTION `admin.einrichten` with level 4 and confirmation `server_konsole`. Migration 0010 allows this value **only** for this action.
 
-With the code, the admin app registers the passkey: `POST /v1/passkey/registrierung/start` → `navigator.credentials.create` ==References== `WebAuthNAuthenticatorMakeCredential` → `…/abschluss`. Event `ADMIN_PASSKEY_REGISTRIERT` (only information, pseudonym of the key).
+With the code, the admin app registers the passkey: `POST /v1/passkey/registrierung/start` → `navigator.credentials.create` or `WebAuthNAuthenticatorMakeCredential` → `…/abschluss`. Event `ADMIN_PASSKEY_REGISTRIERT` (information only, pseudonym of the key).
 
-Further passkeys and accounts are only created through Level 4 operations (`admin.passkey_hinzufuegen`, `admin.konto_anlegen`). The execution of these provides a new setup code.
+Further passkeys and accounts are created only through level 4 operations (`admin.passkey_hinzufuegen`, `admin.konto_anlegen`). Executing them returns a new enrolment code.
 
-## Security in service
+## Security in the service
 
-* **Office network only** (O-30): Requests from addresses outside of the `PPC_ADMIN_NETZE` get 403, too `/v1/gesund`. The TCP sender address is decisive, never `X-Forwarded-For`.
-* **Passkeys:** UP and UV mandatory; RP ID hash, Origin, type, challenge, `crossOrigin` tested; procedure ES256, EdDSA, RS256 (2048 to 4096 bit). Counter that does not rise is rejected (cloning key). Each challenge is 5 min and **once**"A mistry also consumes it.
-* **Mistry:** 5 rejected logins of an account in 15 min lock further attempts for the rest of the window (429). All tests are carried out in: `admin.anmeldung` (immutable). The client only experiences "login refused", the reason only the protocol. Unknown accounts get the same answer as known accounts.
-* **Meetings:** Token 32 bytes of chance, only its SHA-256 is in the database. Lock, cancel the passkey, idle and maximum duration finish the session; the reason is saved.
-* **Individual confirmation (level 3):** The challenge is at SHA-256 about the canonical JSON `{"pfad":…, "koerper":…}` The A confirmation for another request, a second time or after 5 min does not apply.
-* **Machines (Protocol v1):** Heads and signing line like SD-01 (`docs/schnittstellen/signierdienst.md`), protocol identifier `PPC-ADMIN-v1`, Time window 120 s, Nonce once. Machinery may: **only level 1** (Ch. 13: Changing tools of the admin MCP never without passkey).
-* **Rights:** The service is reported as `ppc_core` an. `ppc_verify` reads accounts, keys (public), transactions and log, but no session and setup hashes. Accounts, passkeys and operations will never be deleted.
-* **Answers:** `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`; Requests over 64 KiB → 413.
+* **Office network only** (O-30): requests from addresses outside `PPC_ADMIN_NETZE` get 403, including `/v1/gesund`. The TCP source address counts, never `X-Forwarded-For`.
+* **Passkeys:** UP and UV are mandatory; RP ID hash, origin, type, challenge and `crossOrigin` are checked; algorithms ES256, EdDSA, RS256 (2048 to 4096 bits). A counter that does not increase is rejected (cloned key). Each challenge is valid for 5 min and **once**; a failed attempt uses it up as well.
+* **Failed attempts:** 5 rejected sign-ins of an account within 15 min block further attempts for the rest of the window (429). All attempts are in `admin.anmeldung` (immutable). The client only learns "Anmeldung abgelehnt" (sign-in rejected), the reason is only in the log. Unknown accounts get the same answer as known ones.
+* **Sessions:** the token is 32 bytes of random data, only its SHA-256 is in the database. Locking, revoking the passkey, the idle limit and the maximum duration end the session; the reason stays stored.
+* **Individual confirmation (level 3):** the challenge is bound to the SHA-256 of the canonical JSON `{"pfad":…, "koerper":…}`. A confirmation is not valid for another request, a second time or after 5 min.
+* **Machines (protocol v1):** headers and signing line as in SD-01 (`docs/schnittstellen/signierdienst.md`), protocol identifier `PPC-ADMIN-v1`, time window 120 s, nonce once. Machines are allowed **level 1 only** (ch. 13: tools of the admin MCP that change data never run without a passkey).
+* **Permissions:** the service connects as `ppc_core`. `ppc_verify` reads accounts, (public) keys, operations and the sign-in log, but no session or enrolment hashes. Accounts, passkeys and operations are never deleted.
+* **Responses:** `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`; requests over 64 KiB → 413.
 
-## Designs (confirmed)
+## Interpretations (confirmed)
 
 Wolfgang Preier confirmed all seven interpretations on 16.12.2026 at 00:52.
 
-| Nr. | Interpretation | Why |
+| No. | Interpretation | Why |
 |---|---|---|
-| A-ADM-01 | First access via the server console with confirmation `server_konsole`, only as long as no valid passkey exists | Without passkey level 4 is not possible; whoever comes to the console has full access anyway |
-| A-ADM-02 | Own WebAuthn check on AWS-LC instead `webauthn-rs` (as confirmed by Wolfgang on 11.12.2026). Attestation is read, but **not checked against FIDO MDS3**; "Hardware key" = Flag BE = 0 | `webauthn-rs` is MPL-2.0 (not in `deny.toml`) and brings about 200 Crates. A misreported BE is limited because each new key needs level 4. MDS3 test as a step later |
-| A-ADM-03 | Deadlines: Meeting maximum 12 h, Challenge 5 min, individual confirmation 5 min, confirm process within 1 h, then executable 7 days, setup code 24 h, lock after 5 attempts to fail in 15 min | Chapter 41 only mentions 30 min idle, 15 min release and 24 h waiting time |
-| A-ADM-04 | Lock account and withdraw passkey **Stage 3** (immediately), unlock is **Stage 4** | Locking must be quick when lost; unlocking opens again an access like a new |
-| A-ADM-05 | Confirm any Level 4 account with hardware key, including the creation of the | At present, only one person is present; "second person" (Ch. 13: 4) comes with several admins |
-| A-ADM-06 | TLS 1.3 with X25519MLKEM768 before `ppc-admin` is not yet built: the service listens to the HTTP `127.0.0.1:8095` (default) | As with the signing service open (week 2 rest); before level 0 necessary |
-| A-ADM-07 | Mail to the second address at level 4 is only used as `admin.mitteilung` created | Mail delivery (M-Con) is not part of AP-3 |
+| A-ADM-01 | First access through the server console with confirmation `server_konsole`, only as long as no valid passkey exists | Level 4 cannot be met without a passkey; anyone who can reach the console has full access anyway |
+| A-ADM-02 | Own WebAuthn verification on AWS-LC instead of `webauthn-rs` (confirmed by Wolfgang on 11.12.2026). The attestation is read but **not checked against FIDO MDS3**; "hardware key" = flag BE = 0 | `webauthn-rs` is MPL-2.0 (not in `deny.toml`) and brings about 200 crates. A falsely reported BE has limited effect, because every new key itself needs level 4. The MDS3 check follows later as a separate step |
+| A-ADM-03 | Time limits: session at most 12 h, challenge 5 min, individual confirmation 5 min, confirm an operation within 1 h, then executable for 7 days, enrolment code 24 h, block after 5 failed attempts in 15 min | Ch. 41 names only 30 min idle, 15 min approval and a 24 h waiting period |
+| A-ADM-04 | Locking an account and revoking a passkey are **level 3** (immediate), unlocking is **level 4** | Locking must be quick after a loss; unlocking opens an access again, just like creating a new one |
+| A-ADM-05 | Every level 4 account with a hardware key may confirm, including the one that created the operation | At present there is only one person; the "second person" (ch. 13 item 4) comes with several admins |
+| A-ADM-06 | TLS 1.3 with X25519MLKEM768 in front of `ppc-admin` has not been built yet: the service listens over HTTP on `127.0.0.1:8095` (default) | Open, as with the signing service (rest of week 2); needed before stage 0 |
+| A-ADM-07 | The mail to the second address for level 4 is only created as `admin.mitteilung` | Mail delivery (M-Con) is not part of AP-3 |
 
 ## Operation
 
 ```text
 PPC_DATABASE_URL=… PPC_ADMIN_NETZE=10.0.10.0/24 ppc-admin dienst
-PPC_DATABASE_URL=… ppc-admin einrichten wolfgang "Wolfgang Preier"
+PPC_DATABASE_URL=… ppc-admin bootstrap wolfgang "Wolfgang Preier"
 ```
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `PPC_ADMIN_ADRESSE` | `127.0.0.1:8095` | Address and port |
-| `PPC_ADMIN_RP_ID` | `admin.ppcshop.at` | WebAutn-RP-ID |
-| `PPC_ADMIN_ORIGINS` | `https://admin.ppcshop.at` | allowed Origins (comma); the Admin app sets this Origin in `clientDataJSON` |
-| `PPC_ADMIN_NETZE` | `127.0.0.1/32,::1/128` | Office network in CIDR (Comma) |
+| `PPC_ADMIN_RP_ID` | `admin.ppcshop.at` | WebAuthn RP ID |
+| `PPC_ADMIN_ORIGINS` | `https://admin.ppcshop.at` | permitted origins (comma); the admin app sets this origin in `clientDataJSON` |
+| `PPC_ADMIN_NETZE` | `127.0.0.1/32,::1/128` | Office network in CIDR (comma) |
 | `PPC_ADMIN_CLIENTS` | – | JSON `{"clients":[{"id":"admin-mcp","geheimnis_hex":"…"}]}` |
 
 ## Tests
 
-* Unit tests: CBOR (RFC 8949 Appendix A, rejections, random inputs), base64url (RFC 4648), WebAuthn (flags, rpIdHash, clientData, COSE, random inputs), networks, stages.
-* **ADM-01** (`tests/admin_db.rs`, in `ci/db-test.sh`): First access, office network, registration, registration, false signature, repetition, foreign key, cloned counter, machine read only, level 2 with IT ticket, level 3 with single confirmation and clearance session, level 4 with display, confirmation, 24 h waiting time and execution, synchronized passkey without level 4, cancel, lock ended sessions, idle, lock after wrong attempts, immutability, denied dismantling, rights of `ppc_verify`. A software authenticator (ES256, Ed25519) plays Windows Hello and the FIDO2 key.
-* Smoke test: `ppc-admin einrichten` against the throw-away database.
+* Unit tests: CBOR (RFC 8949 appendix A, rejections, random input), base64url (RFC 4648), WebAuthn (flags, rpIdHash, clientData, COSE, random input), networks, levels.
+* **ADM-01** (`tests/admin_db.rs`, in `ci/db-test.sh`): first access, office network, registration, sign-in, wrong signature, replay, foreign key, cloned counter, read-only machine, level 2 with IT ticket, level 3 with individual confirmation and approval session, level 4 with display, confirmation, 24 h waiting period and execution, synchronised passkey without level 4, cancelling, locking ends sessions, idle limit, block after failed attempts, immutability, reverse migration refused, permissions of `ppc_verify`. A software authenticator (ES256, Ed25519) plays Windows Hello and the FIDO2 key.
+* Smoke test: `ppc-admin bootstrap` against the disposable database.
 
 ## OpenAPI
 
@@ -275,4 +275,4 @@ paths:
       responses: {"200": {description: ok}, "403": {$ref: "#/components/responses/Fehler"}}
 ```
 
-Co-author OpenAI Codex. ShopLab 0.8.23 uniquely identifies SKUs by manufacturer, supplier, manufacturer part number and optional batch. Groups inherit public attributes via the primary path and support rule-based memberships. Administrators may opt into a private-PC cookie with two hours of idle time and a twelve-hour hard limit.
+Co-author OpenAI Codex. Since 0.8.23 ShopLab uniquely identifies SKUs by manufacturer, supplier, manufacturer part number and optional batch. Groups inherit public attributes via the primary path and support rule-based memberships. Administrators may opt into a private-PC cookie with two hours of idle time and a twelve-hour hard limit.

@@ -1,23 +1,23 @@
-> English machine translation for review · Co-author OpenAI Codex · [German source](../../docs/shoplab.md)
+> English version · [German source](../../docs/shoplab.md)
 
-# Shoplab · Test stand from 21.12.2026
+# ShopLab · Test installation as of 21.12.2026
 
 Co-author: OpenAI Codex
 
-Debian 13, user shopdeploy, directory ~/shoplab. Existing services BMDHelp and Ollama remain separate. Test data only. HTTPS on the LAN address. Transfer from the workplace through the public IP verified. No productive orders.
+Debian 13, user shopdeploy, directory ~/shoplab. The existing services BMDHelp and Ollama stay separate. For test data only. HTTPS on the LAN address. Forwarding through the public IP was checked from the workstation. No production orders.
 
-| Service | Status | Internal function |
+| Service | Version | Internal function |
 |---|---|---|
 | shoplab-sedat | 3755b5f | TLS 18443 · /account → 18096 (PROXY off) · / → 19080 (PROXY v2) |
-| shoplab-portal | 0.8.31 | 127.0.0.1:18096 · ppc_portal |
+| shoplab-portal | 0.8.32 | 127.0.0.1:18096 · ppc_portal |
 | shoplab-seda | 06f97c3 | 19080, static test page from www, PROXY v2 mandatory. |
-| shoplab-mcon | 66e6e14 | 18687 API, 18688 Administration. Only discard, test UI off, no real delivery. |
+| shoplab-mcon | 66e6e14 | 18687 API, 18688 administration. Discard only, test UI off, no real delivery. |
 | shoplab-db | PostgreSQL 18.7 | Rootless Quadlet without network, private socket under run/pg, SCRAM. |
-| shoplab-admin | 0.8.31 | 127.0.0.1:18095 · ppc_core · admin.shoplab.ppc.at:19443 |
+| shoplab-admin | 0.8.32 | 127.0.0.1:18095 · ppc_core · admin.shoplab.ppc.at:19443 |
 
-SeDat binds TLS to 192.168.191.130:18443. The remaining shoplab TCP services remain on loopback. This does not protect against other local processes. The four user units run under the same UID, PostgreSQL in the container. Separate from real data users and secrets. No public operation of the debug builds. At SeDat Cargo added the aws-lc-rs dependency in Cargo.lock to the server build. Original under sources/lock.orig. Repeat the lockfile match in the source project before sharing.
+SeDat binds TLS to 192.168.191.130:18443. The other ShopLab TCP services stay on loopback. This does not protect against other local processes. The four user units run under the same UID, PostgreSQL runs in a container. Separate users and secrets before using real data. Do not run the debug builds publicly. During the server build of SeDat, Cargo added the dependency aws-lc-rs to Cargo.lock. The original is at sources/lock.orig. Repeat the lockfile comparison in the source project before release.
 
-## Review as shopdeploy
+## Checks as shopdeploy
 
 ```sh
 cd ~/shoplab
@@ -28,35 +28,58 @@ curl -fsS http://127.0.0.1:18095/v1/gesund
 python3 bin/mailtest.py
 ```
 
-The mail sample from opt/shoplab-mcon.py creates a test message and checks signature version, acceptance, repetition and conflict. The secret lies in secrets/mcon.yaml. No keys in Git or Drive. On 18.12. 16 journal tests were successful, the ten migrations were repeatable. HTTPS 200, different host 421, direct backend request and both API paths via SeDat 403. The restart of the four application services has been checked. No full host restart. The local configuration archive under backup does not contain keys or data.
+The mail probe from betrieb/shoplab-mcon.py creates a test message and checks signature version, acceptance, repetition and conflict. The secret is in secrets/mcon.yaml. No keys in Git or Drive. On 18.12. 16 journal tests passed and the ten migrations were repeatable. HTTPS returned 200, a different host 421, a direct backend request and both API paths through SeDat 403. The restart of the four application services was checked. No complete host restart. The local configuration archive under backup contains no keys and no data.
 
-The local dump backup/shoplab-20261218.dump was played back into the separate database shoplab_restore_20261218. All ten migration entries were available. Both databases are located in the same cluster. The backup does not yet protect against a failure of the host.
+The local dump backup/shoplab-20261218.dump was restored into the separate database shoplab_restore_20261218. All ten migration entries were present. Both databases are in the same cluster, so the backup does not yet protect against a failure of the host.
+
+## Installing a new version
+
+Author: Claude on behalf of Wolfgang Preier, 23.12.2026. Everything as `shopdeploy` in `~/shoplab`. `NNNN` stands for the version without dots, so `0832` for 0.8.32.
+
+| From the repository | On the server |
+|---|---|
+| `ppc-admin`, `ppc-core` (built on the server) | `bin/admin-NNNN`, `bin/core-NNNN` |
+| `betrieb/shoplab/{index.html,sprachen.js,lab.js,portal.js}` | web root of the shop `www` |
+| `betrieb/admin/{index.html,sprachen.js,admin.js}`, `docs/vorlagen/artikel-v1.csv` | web root of the administration `admin-web` |
+| `betrieb/admin/publish_catalog.py` | `bin/publish_catalog.py` |
+| `betrieb/shoplab-portal.service`, `betrieb/admin/shoplab-probes.service` | user units of `shopdeploy` |
+
+1. Check out the approved commit from `main` next to the running version and build it: `cargo build --release --locked -p ppc-core -p ppc-admin`. Store the programs under the new names. The old programs stay in place.
+2. Create a folder for the running version under `backup`. Save the web roots, the units, `publish_catalog.py` and a database dump (`shopctl backup`) there and prepare a rollback script.
+3. Check whether migrations have been added since the running version: `git diff --stat <alter Commit>..<neuer Commit> -- migrationen` (old commit, new commit). Only then run `core-NNNN migrieren` with the new program.
+4. Replace the files and units. Change the program name in the unit `shoplab-admin` by hand, because that unit is not in the repository. Do not overwrite `catalog.json` in the web root, this file is generated on the server.
+5. `systemctl --user daemon-reload`, then `systemctl --user restart shoplab-admin shoplab-portal shoplab-seda shoplab-internal-seda`.
+6. Check: `curl -fsS http://127.0.0.1:18095/v1/gesund` reports the new version. `systemctl --user start shoplab-probes.service` runs without errors. Open the shop and the sign-in page in two languages, then sign in once with a passkey.
+
+Rollback: copy the web roots, the units and `publish_catalog.py` back from the backup, then `daemon-reload` and restart as above. The database stays as it is as long as no migration has been added.
+
+The version in the addresses `?v=NNNN` in both `index.html` files must change with every version. Otherwise browsers show old scripts from their cache.
 
 ## TLS and external forwarding
 
-SeDat loads fullchain.pem and privkey.pem from ~/shoplab/secrets/tls/le-20261220/ with mode 0600. No keys in Git or Drive. The webhook is delayed. Before 20.03.2027 manually renew. The daily shoplab-tls-check.timer checks the test page and at least 30 days remaining time. Errors are in the user journal, no external alarm. No intentionally wrong host requests in the timer, as SeDat blocks the check address.
+SeDat loads fullchain.pem and privkey.pem from ~/shoplab/secrets/tls/le-20261220/ with mode 0600. No keys in Git or Drive. The webhook is postponed. Renew manually before 20.03.2027. The daily shoplab-tls-check.timer checks the test page and a remaining validity of at least 30 days. Errors appear in the user journal, there is no external alarm. The timer sends no deliberately wrong host requests, because SeDat would block the checking address.
 
-Router destination for public TCP 443 is 192.168.191,130 port 18443. Source addresses received. Use the high port for internal split DNA until local redirection is done. No forwarding to Seda, M-Con or Admin. Static simulation with six sample articles. Visitor service, AP-11/12 shipping, real seals, replication and external recovery remain open.
+The router target for public TCP 443 is 192.168.191.130 port 18443. Preserve the source addresses. With internal split DNS, use the high port until local forwarding exists. No forwarding to Seda, M-Con or the administration. Static simulation with six sample products. Visitor service, AP-11/12 delivery, real seals, replication and external recovery are still open.
 
-## Shoplab test catalog
+## ShopLab test catalogue
 
-Co-author: OpenAI Codex. From operation/shoplab only index.html, sprachen.js, lab.js and portal.js to ~/shoplab/www. Secure previous stand and restart shoplab-seda. Without login data, permanent storage or transfer of orders. The shopping cart lives in the memory of the page. Test prices and tax calculation are only for preview purposes.
+Co-author: OpenAI Codex. Copy only index.html, sprachen.js, lab.js and portal.js from betrieb/shoplab to ~/shoplab/www. Back up the previous state and restart shoplab-seda. No credentials, no permanent storage and no transmission of orders. The cart lives in the memory of the page. Test prices and tax calculation are for preview only.
 
-Browser sample with installed edge and playwright-core in node search path over `node betrieb/shoplab-test.cjs https://shoplab.ppc.at/`. For this URL, the test uses the public IP directly, with normal TLS verification. Test separately in LAN over port 18443. Both paths at the workstation with 390 and 1366 pixels width tested. No independent test from a foreign network.
+Browser test with Edge installed and playwright-core in the Node search path: `node betrieb/shoplab-test.cjs https://shoplab.ppc.at/`. For this URL the test uses the public IP directly, with normal TLS verification. Test separately in the LAN through port 18443. Both ways were checked at the workstation at widths of 390 and 1366 pixels. No independent test from an outside network.
 
-## Internal administration · 0.8.31
+## Internal administration · 0.8.32
 
-Own Lister https://admin.shoplab.ppc.at:19443/ without public transmission. SeDat checks the source address for interface and API separately. The list initially contains only the workplace. Check both entries in conf/admin-sedat.toml when changing the address. Own user units shoplab-internal-sedat and shoplab-internal-seda. No test scripts in Webroot. The browser calls /api/v1, SeDat removes /api. The Rust API only listens to loopback. RP-ID admin.shoplab.ppc.at and Origin including port 19443 must match.
+Separate listener https://admin.shoplab.ppc.at:19443/ without public forwarding. SeDat checks the source address separately for the user interface and the API. At first the list contains only the workstation. If the address changes, check both entries in conf/admin-sedat.toml. Separate user units shoplab-internal-sedat and shoplab-internal-seda. No test scripts in the web root. The browser calls /api/v1, SeDat removes /api. The Rust API still listens on loopback only. RP ID admin.shoplab.ppc.at and the origin including port 19443 must match.
 
-[Interactive server console, local or SSH](console.md) · Co-author OpenAI Codex. The browser view for accounts is read-only. Renew both certificates before 20.03.2027. The webhook is delayed.
+[Interactive server console, on site or over SSH](console.md) · Co-author OpenAI Codex. The account view in the browser is read-only. Renew both certificates before 20.03.2027. The webhook is postponed.
 
 [AP-11 · Local test receiver and queue](ap11.md)
 
-[AP-12 · M-Con discard test](ap12.md)
+[AP-12 · Mail test without delivery](ap12.md)
 
-## Product editing and publication · 0.8.31
+## Product editing and publication · 0.8.32
 
-Co-author OpenAI Codex. PPCShop 0.8.31 introduces a central register of supplier, manufacturer, group, product and customer reference numbers. One primary group determines pricing. Additional memberships and multiple parents enable alternate navigation without duplicating products. Direct customers receive their own numbers.
+Co-author OpenAI Codex. PPCShop 0.8.32 introduces a central register of supplier, manufacturer, group, product and customer reference numbers. One primary group determines pricing. Additional memberships and multiple parents enable alternate navigation without duplicating products. Direct customers receive their own numbers.
 
 [Office LAN](https://shoplab.ppc.at:18443/) uses port 18443. Public HTTPS uses port 443.
 
@@ -77,7 +100,7 @@ Open **Product editor → Number register**. Search by name, number or legacy ke
 
 Create two suppliers with identical names and compare their numbers. Create two top-level groups and a child with one primary and one additional parent. Select the child as the product's primary group, then optionally add other groups. Use Ctrl or Cmd to select multiple entries. Only the primary product group controls pricing. On release the shop filters by all assigned groups and their ancestors. The primary path is displayed once. Try assigning a descendant as a parent under **Edit hierarchy**. The update must fail. Withdraw active products in the affected subtree before changing parents, then review and release again.
 
-Co-author OpenAI Codex. ShopLab 0.8.31 uniquely identifies SKUs by manufacturer, supplier, manufacturer part number and optional batch. Groups inherit public attributes via the primary path and support rule-based memberships. Administrators may opt into a private-PC cookie with two hours of idle time and a twelve-hour hard limit.
+Co-author OpenAI Codex. ShopLab 0.8.32 uniquely identifies SKUs by manufacturer, supplier, manufacturer part number and optional batch. Groups inherit public attributes via the primary path and support rule-based memberships. Administrators may opt into a private-PC cookie with two hours of idle time and a twelve-hour hard limit.
 
 ### Sign-in, batches and dynamic groups
 
@@ -118,7 +141,7 @@ Internal endpoints **GET /api/v1/customers**, **POST /api/v1/customers/preview**
 3. Lock the customer. Reload the shop and verify sign-in fails. Reapproval enables a bound key only for the same customer, name and email. Never reuse contact identities. One key and one concurrent session per contact, maximum two hours. No self-service key reset. The guest basket remains a separate simulation.
 4. To reproduce the Edge test set SHOPLAB_PORTAL_TEST=1 with the isolated admin fixture, a separate portal on 19866 and a worker expiring only the first invitation. Check the expired code, successful registration, session cookie, logout, replay rejection, duplicate enrollment and lock. Key recovery and customer lockout alerts are pending before production.
 
-Co-author OpenAI Codex. ShopLab 0.8.31 supports personal invitations after invoice approval. The administrator confirms the contact and revision with a passkey. The contact registers a discoverable passkey at the shop. Editing or locking the customer invalidates sessions and outstanding invitations.
+Co-author OpenAI Codex. ShopLab 0.8.32 supports personal invitations after invoice approval. The administrator confirms the contact and revision with a passkey. The contact registers a discoverable passkey at the shop. Editing or locking the customer invalidates sessions and outstanding invitations.
 
 Deploy migration 0021, role ppc_portal with local socket login and a private secrets/portal.env containing PPC_DATABASE_URL. Install betrieb/shoplab-portal.service and insert betrieb/shoplab-portal.toml before the SeDat root route. On rollback disable the route and service first. Keep the database schema.
 
@@ -135,6 +158,6 @@ Co-author OpenAI Codex. ShopLab requires SeDat 0.3.3 for outbound PROXY override
 4. Verify 3 units in stock, EUR 11.34 net per unit, EUR 27.22 credit. Reject 4 units for stock, 3 for credit. Buy one and retry the same request. The number must remain unchanged. Two concurrent requests for the remaining credit must create only one more order. Test stale prices, wrong addresses and customer lock.
 5. The lab subtracts all test orders from the published quantity and customer limit. No automatic replenishment or credit release. Cancellation, actual warehouse reservations, open receivables and journal posting remain pending. Migration 0022 refuses rollback with orders present.
 
-Co-author OpenAI Codex. ShopLab 0.8.31 connects personal pricing, address selection, credit and external test stock to invoice test orders. A confirmation and the latest 50 orders are available per contact. Austrian addresses only, no invoicing, mail, payment or dispatch.
+Co-author OpenAI Codex. ShopLab 0.8.32 connects personal pricing, address selection, credit and external test stock to invoice test orders. A confirmation and the latest 50 orders are available per contact. Austrian addresses only, no invoicing, mail, payment or dispatch.
 
 POST /account/account · POST /account/quote · POST /account/place
