@@ -3,7 +3,7 @@
 //! `http://www.ebinterface.at/schema/6p1/`). Wird als `ebinterface.xml` in das
 //! PDF/A-3b embedded and serves as a relapse for uploading in E-Invoice.gv.at.
 
-use crate::modell::{Art, Beleg, Partei, Zahlart};
+use crate::modell::{Art, Beleg, Partei, Sprache, Zahlart};
 use crate::rechnen::{Summen, dezimal, menge, prozent};
 use crate::xml::Xml;
 use crate::zahlungsreferenz;
@@ -15,7 +15,7 @@ pub fn erzeuger() -> String {
     format!("PPCShop ppc-docgen {}", env!("CARGO_PKG_VERSION"))
 }
 
-fn adresse(x: &mut Xml, p: &Partei) {
+fn adresse(x: &mut Xml, p: &Partei, sp: Sprache) {
     x.auf("Address", &[]);
     x.text("Name", &[], &p.name);
     x.text_wenn("Street", Some(&p.strasse));
@@ -24,11 +24,15 @@ fn adresse(x: &mut Xml, p: &Partei) {
     x.text(
         "Country",
         &[("CountryCode", &p.land)],
-        crate::land_name(&p.land),
+        crate::land_name(&p.land, sp),
     );
     x.text_wenn("Email", p.email.as_deref());
     if !p.zusatz.is_empty() {
-        x.text("AdditionalInformation", &[("Key", "Zusatz")], &p.zusatz);
+        x.text(
+            "AdditionalInformation",
+            &[("Key", sp.w("Zusatz", "Addition"))],
+            &p.zusatz,
+        );
     }
     x.zu();
 }
@@ -41,7 +45,7 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
         "Invoice"
     };
     let mut x = Xml::neu();
-    let titel = format!("{} {}", b.art.titel(), b.nummer);
+    let titel = format!("{} {}", b.art.titel(b.sprache), b.nummer);
     let erz = erzeuger();
     x.auf(
         "Invoice",
@@ -51,7 +55,7 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
             ("DocumentType", typ),
             ("InvoiceCurrency", &b.waehrung),
             ("DocumentTitle", &titel),
-            ("Language", "de"),
+            ("Language", b.sprache.code()),
         ],
     );
     x.text("InvoiceNumber", &[], &b.nummer);
@@ -76,7 +80,7 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
             x.text("Date", &[], &d.to_string());
         }
         if let Some(l) = crate::lieferziel(b) {
-            adresse(&mut x, &l);
+            adresse(&mut x, &l, b.sprache);
         }
         x.zu();
     }
@@ -94,7 +98,7 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
             fn_,
         );
     }
-    adresse(&mut x, v);
+    adresse(&mut x, v, b.sprache);
     x.zu();
     let k = &b.kaeufer;
     x.auf("InvoiceRecipient", &[]);
@@ -109,7 +113,7 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
         x.text("OrderID", &[], r);
         x.zu();
     }
-    adresse(&mut x, k);
+    adresse(&mut x, k, b.sprache);
     x.text_wenn("BillersInvoiceRecipientID", k.kennung.as_deref());
     x.zu();
 
@@ -146,7 +150,11 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
             x.zu();
         }
         for sn in &p.seriennummern {
-            x.text("AdditionalInformation", &[("Key", "Seriennummer")], sn);
+            x.text(
+                "AdditionalInformation",
+                &[("Key", b.sprache.w("Seriennummer", "Serial number"))],
+                sn,
+            );
         }
         x.auf("TaxItem", &[]);
         x.text("TaxableAmount", &[], &dezimal(z.betrag));
@@ -172,7 +180,7 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
             &prozent(t.steuer.satz),
         );
         x.text("TaxAmount", &[], &dezimal(t.betrag));
-        x.text_wenn("Comment", t.steuer.kategorie.vermerk());
+        x.text_wenn("Comment", t.steuer.kategorie.vermerk(b.sprache));
         x.zu();
     }
     x.zu();
@@ -186,15 +194,26 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
         x.auf("PaymentMethod", &[]);
         let referenz = zahlungsreferenz(&b.nummer);
         if b.art == Art::Gutschrift {
-            x.text("Comment", &[], "Gutschrift: Betrag wird erstattet");
+            x.text(
+                "Comment",
+                &[],
+                b.sprache.w(
+                    "Gutschrift: Betrag wird erstattet",
+                    "Credit note: amount will be refunded",
+                ),
+            );
             x.leer("NoPayment");
         } else if s.zahlbar <= 0 {
-            x.text("Comment", &[], "bereits bezahlt");
+            x.text(
+                "Comment",
+                &[],
+                b.sprache.w("bereits bezahlt", "already paid"),
+            );
             x.leer("NoPayment");
         } else {
             match zahlung.zahlart {
                 Zahlart::Ueberweisung => {
-                    x.text("Comment", &[], "Überweisung");
+                    x.text("Comment", &[], b.sprache.w("Überweisung", "Bank transfer"));
                     x.auf("UniversalBankTransaction", &[]);
                     x.auf("BeneficiaryAccount", &[]);
                     x.text_wenn("BankName", Some(&b.verkaeufer.bank));
@@ -208,7 +227,11 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
                     x.zu();
                 }
                 Zahlart::Lastschrift => {
-                    x.text("Comment", &[], "SEPA-Lastschrift");
+                    x.text(
+                        "Comment",
+                        &[],
+                        b.sprache.w("SEPA-Lastschrift", "SEPA direct debit"),
+                    );
                     x.auf("SEPADirectDebit", &[]);
                     x.text("Type", &[], if k.uid.is_some() { "B2B" } else { "B2C" });
                     x.text_wenn("IBAN", zahlung.kunden_iban.as_deref());
@@ -218,7 +241,7 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
                     x.zu();
                 }
                 Zahlart::Karte => {
-                    x.text("Comment", &[], "Kartenzahlung");
+                    x.text("Comment", &[], b.sprache.w("Kartenzahlung", "Card payment"));
                     x.leer("OtherPayment");
                 }
             }

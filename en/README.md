@@ -6,7 +6,7 @@
 
 [AP-12 · M-Con discard test](docs/ap12.md)
 
-[Deutsch](../README.md) · [server console](docs/console.md)
+[Deutsch](../README.md) · [server console](docs/console.md) · [Languages](docs/sprachen.md)
 
 [AP-10 and CSV templates](docs/ap10.md) · Co-author: OpenAI Codex
 
@@ -17,7 +17,7 @@ Simulators for bank and parcel service: Repository [ShopTest](https://github.com
 
 ## Status
 
-**Version 0.8.28. Module week 3 includes the core of the document ([Receipt](docs/belege.md)). Stage 0 ‘Fundament and internal order processing': Module Week 1 (excluding Staging and Let's Encrypt) and Module Week 2 (Seal, Number circles with payment reference, Exports, Admin actions, daily run, page `/siegel/`, Time stamp, WORM and signage service; real suppliers still open, tested against the ShopTest simulators). The connection of CRADiPa (`ppc-cradipa`, contract SD-04 to SD-09, tested against the real CRADiPa) and module week 4 catalog and prices (article with up to 10 images and a 3D view, price lists of distributors, calculation, protection rules, release) with compatibility check, lagering, availability K-07 and the page "Open Points" . From Module Week 5 of the core of the Admin API (`ppc-admin`: Passkeys, four admin levels, meetings, office network only).**
+**Version 0.8.29. Module week 3 includes the core of the document ([Receipt](docs/belege.md)). Stage 0 ‘Fundament and internal order processing': Module Week 1 (excluding Staging and Let's Encrypt) and Module Week 2 (Seal, Number circles with payment reference, Exports, Admin actions, daily run, page `/siegel/`, Time stamp, WORM and signage service; real suppliers still open, tested against the ShopTest simulators). The connection of CRADiPa (`ppc-cradipa`, contract SD-04 to SD-09, tested against the real CRADiPa) and module week 4 catalog and prices (article with up to 10 images and a 3D view, price lists of distributors, calculation, protection rules, release) with compatibility check, lagering, availability K-07 and the page "Open Points" . From Module Week 5 of the core of the Admin API (`ppc-admin`: Passkeys, four admin levels, meetings, office network only).**
 What exactly is implemented and what is missing: [docs/level-0.md](docs/stufe-0.md). Findings concerning `sedat-kern`: [docs/sedat-kern.md](docs/sedat-kern.md). Daily seal run: [docs/operational seal.md](docs/betrieb-siegel.md). Catalogue and prices: [docs/catalogue-price.md](docs/katalog-preis.md). Lager, compatibility, open points: [docs/lager-kompat.md](docs/lager-kompat.md). Admin API: [docs/admin-api.md](docs/admin-api.md).
 
 | Crate | Path | Purpose |
@@ -42,6 +42,7 @@ What exactly is implemented and what is missing: [docs/level-0.md](docs/stufe-0.
 | `ppc-lager` | `crates/ppc-lager` | Stock, Store locations, Reserves, Change, Storage policy, Availability K-07, Reorder proposal |
 | `ppc-docgen` | `crates/ppc-docgen` | Documents embedded as PDF/A-3b with Typest, E-bill ebInterface 6.1 and Factur-X, Peppol-UBL, EPC-QR, storage with Hash in the Journal and WORM ([docs/belege.md](docs/belege.md)) |
 | `ppc-admin` | `crates/ppc-admin` | Admin API: Passkey login (WebAuthn), four admin levels, meetings, Level 4, Office network only |
+| `ppc-sprache` | `crates/ppc-sprache` | English version of the messages on output ([docs/sprachen.md](docs/sprachen.md)) |
 
 | Folder | Contents |
 |---|---|
@@ -51,6 +52,7 @@ What exactly is implemented and what is missing: [docs/level-0.md](docs/stufe-0.
 | `betrieb/` | daily seal run (`siegel-taeglich.sh`) with systemd service and timer |
 | `oeffentlich/` | Transparency and CRA side, basic framework (`security.txt`), shop FAQ (`faq/`) |
 | `sicherheit/` | Assessments of security reports, audits ([procedures])](docs/sicherheitsaudit.md), [SECURITY.md](SECURITY.md)) |
+| `sprachen/` | Texts of all user interfaces per language and English messages ([docs/sprachen.md](docs/sprachen.md)) |
 | `vorlagen/` | Typest template of supporting documents (`belege/beleg.typ`) and font source Sans 3 (`schriften/`) |
 | `docs/schnittstellen/` | Contracts SD-01 to SD-03 to sign service, timestamp and WORK |
 

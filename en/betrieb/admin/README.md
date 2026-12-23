@@ -4,7 +4,7 @@
 
 Co-author: OpenAI Codex
 
-The surface is running separately https://admin.shoplab.ppc.at:19443/ and stays separate from the public shop. Only index.html, admin.js and the article template are passed to Seda. SeDat removes the prefix /api before forwarding to the local Rust API.
+The surface is running separately https://admin.shoplab.ppc.at:19443/ and stays separate from the public shop. Only index.html, sprachen.js, admin.js and the article template are passed to Seda. SeDat removes the prefix /api before forwarding to the local Rust API.
 
 Migrate an empty temporary database for the test, set up a test account with ppc-admin and create the first account and only this test instance with RP-ID admin.example.test and Origin https://admin.example.test to provide a SSH tunnel at 127.0.0.1:19865. To be used exclusively for the SHOPLAB_PROBE process variable. Run node operation/admin/test.cjs with Edge and playwright-core in node search path. Then exit tunnel and test instance and remove the disposable database.
 

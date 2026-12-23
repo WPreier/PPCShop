@@ -122,23 +122,23 @@ pub fn zahlungsreferenz(nummer: &str) -> Option<String> {
 }
 
 /// Country name for address and ebInterface.
-pub fn land_name(code: &str) -> &str {
+pub fn land_name(code: &str, s: modell::Sprache) -> &str {
     match code {
-        "AT" => "Österreich",
-        "DE" => "Deutschland",
-        "CH" => "Schweiz",
+        "AT" => s.w("Österreich", "Austria"),
+        "DE" => s.w("Deutschland", "Germany"),
+        "CH" => s.w("Schweiz", "Switzerland"),
         "LI" => "Liechtenstein",
-        "IT" => "Italien",
-        "SI" => "Slowenien",
-        "HU" => "Ungarn",
-        "SK" => "Slowakei",
-        "CZ" => "Tschechien",
-        "FR" => "Frankreich",
-        "NL" => "Niederlande",
-        "BE" => "Belgien",
-        "LU" => "Luxemburg",
-        "PL" => "Polen",
-        "HR" => "Kroatien",
+        "IT" => s.w("Italien", "Italy"),
+        "SI" => s.w("Slowenien", "Slovenia"),
+        "HU" => s.w("Ungarn", "Hungary"),
+        "SK" => s.w("Slowakei", "Slovakia"),
+        "CZ" => s.w("Tschechien", "Czechia"),
+        "FR" => s.w("Frankreich", "France"),
+        "NL" => s.w("Niederlande", "Netherlands"),
+        "BE" => s.w("Belgien", "Belgium"),
+        "LU" => s.w("Luxemburg", "Luxembourg"),
+        "PL" => s.w("Polen", "Poland"),
+        "HR" => s.w("Kroatien", "Croatia"),
         andere => andere,
     }
 }
@@ -159,16 +159,36 @@ pub fn zahlungstext(b: &Beleg, s: &Summen) -> String {
     let Some(z) = &b.zahlung else {
         return String::new();
     };
-    let d = ansicht::datum;
+    let sp = b.sprache;
+    let d = |t| ansicht::datum(t, sp);
+    let euro = |c| sp.zahl(rechnen::euro(c));
     if b.art == Art::Gutschrift {
-        return format!(
-            "Der Betrag von {} € wird bis {} erstattet.",
-            rechnen::euro(s.zahlbar),
-            d(z.faellig)
-        );
+        let (betrag, bis) = (euro(s.zahlbar), d(z.faellig));
+        return match sp {
+            modell::Sprache::De => format!("Der Betrag von {betrag} € wird bis {bis} erstattet."),
+            modell::Sprache::En => format!("The amount of {betrag} € will be refunded by {bis}."),
+        };
     }
     if s.zahlbar <= 0 {
-        return "Der Betrag ist bereits bezahlt.".into();
+        return sp
+            .w(
+                "Der Betrag ist bereits bezahlt.",
+                "The amount has already been paid.",
+            )
+            .into();
+    }
+    if sp == modell::Sprache::En {
+        return match &s.skonto {
+            None => format!("Payable by {} without deduction.", d(z.faellig)),
+            Some(sk) => format!(
+                "If you pay by {}, you receive an early payment discount of {} % ({} €). In that case please transfer {} €. Without the discount, the full amount is due by {}.",
+                d(sk.bis),
+                sp.zahl(rechnen::prozent_text(sk.prozent)),
+                euro(sk.betrag),
+                euro(sk.zahlbar),
+                d(z.faellig)
+            ),
+        };
     }
     let mut t = format!("Zahlbar bis {} ohne Abzug.", d(z.faellig));
     if let Some(sk) = &s.skonto {
@@ -176,8 +196,8 @@ pub fn zahlungstext(b: &Beleg, s: &Summen) -> String {
             "Bei Zahlung bis {} erhalten Sie {} % Skonto ({} €). Bitte überweisen Sie dann {} €. Ohne Skonto ist der volle Betrag bis {} fällig.",
             d(sk.bis),
             rechnen::prozent_text(sk.prozent),
-            rechnen::euro(sk.betrag),
-            rechnen::euro(sk.zahlbar),
+            euro(sk.betrag),
+            euro(sk.zahlbar),
             d(z.faellig)
         );
     }
@@ -279,17 +299,18 @@ fn render_document(
         .parse::<ppc_beleg::Belegnummer>()
         .map(|n| n.zahlungsreferenz_gruppiert())
         .unwrap_or_default();
+    let euro = |c| b.sprache.zahl(rechnen::euro(c));
     let mut pflicht = vec![b.nummer.clone()];
     if b.art != Art::Auftragsbestaetigung {
         pflicht.push(gruppiert);
     }
     if b.art.mit_preisen() {
-        pflicht.push(format!("{} €", rechnen::euro(summen.zahlbar)));
+        pflicht.push(format!("{} €", euro(summen.zahlbar)));
     }
     if b.art.ist_rechnung() {
-        pflicht.push(rechnen::euro(summen.netto));
-        pflicht.push(rechnen::euro(summen.brutto));
-        pflicht.extend(summen.steuern.iter().map(|t| rechnen::euro(t.betrag)));
+        pflicht.push(euro(summen.netto));
+        pflicht.push(euro(summen.brutto));
+        pflicht.extend(summen.steuern.iter().map(|t| euro(t.betrag)));
         pflicht.extend(b.verkaeufer.partei.uid.clone());
         pflicht.extend(b.kaeufer.uid.clone());
     }

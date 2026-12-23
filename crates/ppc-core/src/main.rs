@@ -31,7 +31,12 @@ fn main() -> ExitCode {
         }
         "aufgabentypen" => {
             // Chapter 48 §2.4: the table in the plan is created from the code.
-            print!("{}", ppc_aufgabe::katalog_markdown());
+            let tabelle = ppc_aufgabe::katalog_markdown();
+            if ppc_sprache::ist_englisch() {
+                print!("{}", ppc_sprache::tabelle_englisch(&tabelle));
+            } else {
+                print!("{tabelle}");
+            }
             ExitCode::SUCCESS
         }
         "migrieren"
@@ -57,13 +62,13 @@ fn main() -> ExitCode {
 
 fn mit_datenbank(befehl: &str) -> ExitCode {
     let Ok(url) = std::env::var("PPC_DATABASE_URL") else {
-        eprintln!("PPC_DATABASE_URL fehlt");
+        eprintln!("{}", ppc_sprache::text("PPC_DATABASE_URL fehlt"));
         return ExitCode::from(2);
     };
     let mut c = match verbindung::verbinden_aus_umgebung(&url) {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("{e}");
+            eprintln!("{}", ppc_sprache::text(e));
             return ExitCode::from(1);
         }
     };
@@ -134,7 +139,10 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
             .map(|k| receipt[k].as_str().unwrap_or_default());
             if fields.contains(&"") {
                 let _ = outbox::finish(&mut c, &job, outbox::Outcome::Unknown);
-                eprintln!("Mail probe requires reconciliation");
+                eprintln!(
+                    "{}",
+                    ppc_sprache::text("Mail probe requires reconciliation")
+                );
                 return ExitCode::FAILURE;
             }
             return if matches!(
@@ -154,7 +162,7 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
                 Ok(false) => break,
                 Ok(true) => {}
                 Err(e) => {
-                    eprintln!("Job probe failed: {e}");
+                    eprintln!("{}", ppc_sprache::text(format!("Job probe failed: {e}")));
                     return ExitCode::FAILURE;
                 }
             }
@@ -175,11 +183,14 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
         let mut aus = std::io::BufWriter::new(std::io::stdout().lock());
         return match ppc_db::journal::export_jsonl(&mut c, 1, &mut aus) {
             Ok(n) => {
-                eprintln!("{n} Ereignisse exportiert");
+                eprintln!(
+                    "{}",
+                    ppc_sprache::text(format!("{n} Ereignisse exportiert"))
+                );
                 ExitCode::SUCCESS
             }
             Err(e) => {
-                eprintln!("{e}");
+                eprintln!("{}", ppc_sprache::text(e));
                 ExitCode::from(1)
             }
         };
@@ -196,11 +207,11 @@ fn mit_datenbank(befehl: &str) -> ExitCode {
     };
     match ergebnis {
         Ok(t) => {
-            println!("{t}");
+            println!("{}", ppc_sprache::text(t));
             ExitCode::SUCCESS
         }
         Err(e) => {
-            eprintln!("{e}");
+            eprintln!("{}", ppc_sprache::text(e));
             ExitCode::from(1)
         }
     }
@@ -260,11 +271,11 @@ fn preise(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
         });
     match ergebnis {
         Ok(t) => {
-            println!("{t}");
+            println!("{}", ppc_sprache::text(t));
             ExitCode::SUCCESS
         }
         Err(e) => {
-            eprintln!("{e}");
+            eprintln!("{}", ppc_sprache::text(e));
             ExitCode::from(1)
         }
     }
@@ -325,11 +336,11 @@ fn belege(c: &mut ppc_db::postgres::Client, befehl: &str) -> ExitCode {
     })();
     match ergebnis {
         Ok(t) => {
-            println!("{t}");
+            println!("{}", ppc_sprache::text(t));
             ExitCode::SUCCESS
         }
         Err(e) => {
-            eprintln!("{e}");
+            eprintln!("{}", ppc_sprache::text(e));
             ExitCode::from(1)
         }
     }

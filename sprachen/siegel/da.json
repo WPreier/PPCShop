@@ -1,0 +1,13 @@
+{
+ "title": "Journalens segl",
+ "intro": "Butikkens journal forsegles hver dag. Seglet indeholder intervallet af hændelser, hashværdien af den seneste hændelse og en Merkle-rod over hashværdierne af alle bilag. Det er signeret to gange, med Ed25519 og med ML-DSA-65 (FIPS 204); begge signaturer skal være gyldige. Seglet indeholder ingen forretningsdata. Desuden bekræfter en kvalificeret tillidstjenesteudbyder efter eIDAS med et tidsstempel (RFC 3161), hvornår seglet fandtes.",
+ "verify": "Den, der har en faktura, en regnskabspakke eller en kopi af journalen, kan med open source-programmet {programm} og de offentlige nøgler bevise, at de ikke er ændret siden forseglingen:",
+ "number": "Nr.",
+ "created": "Oprettet (UTC)",
+ "events": "Hændelser",
+ "documents": "Bilag",
+ "lastHash": "Seneste hash",
+ "sealHash": "Seglets hash",
+ "key": "Nøgle",
+ "timestamp": "Tidsstempel"
+}

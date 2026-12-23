@@ -1,0 +1,13 @@
+{
+ "title": "Siegel des Journals",
+ "intro": "Jeden Tag wird das Journal des Shops versiegelt: Das Siegel enthält den Bereich der Ereignisse, den Hash des letzten Ereignisses und eine Merkle-Wurzel über die Hashes aller Belege. Es ist doppelt signiert, mit Ed25519 und mit ML-DSA-65 (FIPS 204); beide Signaturen müssen gültig sein. Das Siegel enthält keine Geschäftsdaten. Zusätzlich bestätigt ein qualifizierter Vertrauensdiensteanbieter nach eIDAS mit einem Zeitstempel (RFC 3161), wann das Siegel vorlag.",
+ "verify": "Wer eine Rechnung, ein Buchhaltungspaket oder eine Kopie des Journals hat, kann mit dem quelloffenen Prüfprogramm {programm} und den öffentlichen Schlüsseln selbst nachweisen, dass sie seit dem Siegel nicht verändert wurde:",
+ "number": "Nr.",
+ "created": "Erstellt (UTC)",
+ "events": "Ereignisse",
+ "documents": "Belege",
+ "lastHash": "Letzter Hash",
+ "sealHash": "Siegel-Hash",
+ "key": "Schlüssel",
+ "timestamp": "Zeitstempel"
+}

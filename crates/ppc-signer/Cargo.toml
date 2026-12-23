@@ -9,6 +9,7 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+ppc-sprache.workspace = true
 ppc-siegel.workspace = true
 serde.workspace = true
 serde_json.workspace = true

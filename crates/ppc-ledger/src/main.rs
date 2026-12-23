@@ -25,7 +25,7 @@ fn main() -> ExitCode {
     match r {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("{e}");
+            eprintln!("{}", ppc_sprache::text(e));
             ExitCode::from(1)
         }
     }
@@ -89,10 +89,13 @@ fn siegeln(aus: &str) -> Result<(), String> {
         Some(Path::new(aus)),
     )? {
         Some(s) => println!(
-            "Siegel {} über seq {} bis {} ({} Belege)",
-            s.siegel.nr, s.siegel.von_seq, s.siegel.bis_seq, s.siegel.anzahl_belege
+            "{}",
+            ppc_sprache::text(format!(
+                "Siegel {} über seq {} bis {} ({} Belege)",
+                s.siegel.nr, s.siegel.von_seq, s.siegel.bis_seq, s.siegel.anzahl_belege
+            ))
         ),
-        None => println!("nichts zu siegeln"),
+        None => println!("{}", ppc_sprache::text("nichts zu siegeln")),
     }
     Ok(())
 }
@@ -107,7 +110,10 @@ fn zeitstempeln(ordner: &str) -> Result<(), String> {
         agent: ppc_netz::client(&netz("PPC_TSA_CA")?)?,
     };
     let n = ppc_ledger::zeitstempeln(&mut c, &d, Some(Path::new(ordner)))?;
-    println!("{} Zeitstempel geholt", n.len());
+    println!(
+        "{}",
+        ppc_sprache::text(format!("{} Zeitstempel geholt", n.len()))
+    );
     Ok(())
 }
 
@@ -129,7 +135,10 @@ fn worm_ablegen(ordner: &str) -> Result<(), String> {
     let jetzt = jiff::Timestamp::now();
     let heute = jiff::tz::Offset::UTC.to_datetime(jetzt).date();
     let n = ppc_ledger::worm_ablegen(&mut c, &w, Path::new(ordner), pflicht, heute, jetzt)?;
-    println!("{} Siegel im WORM-Speicher abgelegt", n.len());
+    println!(
+        "{}",
+        ppc_sprache::text(format!("{} Siegel im WORM-Speicher abgelegt", n.len()))
+    );
     Ok(())
 }
 
@@ -140,7 +149,10 @@ fn export(aus: &str) -> Result<(), String> {
         ppc_ledger::veroeffentlichen(s, Path::new(aus))?;
     }
     ppc_ledger::zeitstempel_export(&mut c, Path::new(aus))?;
-    println!("{} Siegel geschrieben", alle.len());
+    println!(
+        "{}",
+        ppc_sprache::text(format!("{} Siegel geschrieben", alle.len()))
+    );
     Ok(())
 }
 
@@ -161,11 +173,20 @@ fn veroeffentlicht(datei: &str, art: &str, ziel: &str) -> Result<(), String> {
         .date();
     let v = ppc_ledger::veroeffentlicht(&mut c, s.siegel.nr, &bytes, art, ziel, heute)?;
     if v.neu {
-        println!("Siegel {} veröffentlicht: seq {}", s.siegel.nr, v.seq);
+        println!(
+            "{}",
+            ppc_sprache::text(format!(
+                "Siegel {} veröffentlicht: seq {}",
+                s.siegel.nr, v.seq
+            ))
+        );
     } else {
         println!(
-            "Siegel {} war schon als veröffentlicht gebucht (seq {})",
-            s.siegel.nr, v.seq
+            "{}",
+            ppc_sprache::text(format!(
+                "Siegel {} war schon als veröffentlicht gebucht (seq {})",
+                s.siegel.nr, v.seq
+            ))
         );
     }
     Ok(())
@@ -201,8 +222,18 @@ fn siegel_seite(ordner: &str, aus: &str) -> Result<(), String> {
             .join(format!("siegel-{nr:06}.tsr"))
             .exists()
     };
-    let html = ppc_ledger::seite::seite(&alle, &relativ, &tsr)?;
-    std::fs::write(aus, html).map_err(|e| format!("{aus}: {e}"))?;
-    println!("Seite mit {} Siegeln geschrieben", alle.len());
+    // German goes to the given file, the other languages next to it (index.en.html, ...).
+    for (sprache, html) in ppc_ledger::seite::seiten(&alle, &relativ, &tsr)? {
+        let datei = if sprache == "de" {
+            Path::new(aus).to_path_buf()
+        } else {
+            Path::new(aus).with_file_name(ppc_ledger::seite::dateiname(&sprache))
+        };
+        std::fs::write(&datei, html).map_err(|e| format!("{}: {e}", datei.display()))?;
+    }
+    println!(
+        "{}",
+        ppc_sprache::text(format!("Seite mit {} Siegeln geschrieben", alle.len()))
+    );
     Ok(())
 }

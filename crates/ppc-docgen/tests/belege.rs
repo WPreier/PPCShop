@@ -92,7 +92,7 @@ fn bel_02_alle_belegarten_entstehen_als_pdf_a3() {
         assert!(s.contains("<pdfaid:part>3</pdfaid:part>"));
         assert!(s.contains("<pdfaid:conformance>B</pdfaid:conformance>"));
         assert_eq!(a.pdf.name, format!("{}.pdf", b.nummer));
-        assert!(a.vorlage.starts_with("beleg-2@"));
+        assert!(a.vorlage.starts_with("beleg-3@"));
         if b.art.ist_rechnung() {
             assert!(s.contains("<fx:ConformanceLevel>EN 16931</fx:ConformanceLevel>"));
             assert!(s.contains("<pdfaSchema:prefix>fx</pdfaSchema:prefix>"));
@@ -444,4 +444,27 @@ fn domestic_payment_rules() {
     au.nummer = "AU-2027-000001".into();
     au.zahlung = beispiel::rechnung().zahlung;
     assert!(matches!(erzeugen(&au), Err(Fehler::Pflicht(_))));
+}
+
+#[test]
+fn englische_belege() {
+    use ppc_docgen::modell::Sprache;
+    for (de, en) in beispiel::alle().iter().zip(beispiel::alle_englisch()) {
+        // German models stay as they were: no new field, same hash.
+        assert!(!serde_json::to_string(de).unwrap().contains("sprache"));
+        let modell = serde_json::to_string(&en).unwrap();
+        assert!(modell.contains("\"sprache\":\"en\""), "{modell}");
+        assert_eq!(
+            serde_json::from_str::<Beleg>(&modell).unwrap().sprache,
+            Sprache::En
+        );
+        let (a, b) = (erzeugen(de).unwrap(), erzeugen(&en).unwrap());
+        assert_eq!(a.summen, b.summen, "{}", en.nummer);
+        for x in &b.xml {
+            let x = String::from_utf8_lossy(&x.inhalt);
+            for wort in ["Zahlbar bis", "Bei Zahlung", "Steuerfreie", "Rechnung"] {
+                assert!(!x.contains(wort), "{}: {wort}", en.nummer);
+            }
+        }
+    }
 }

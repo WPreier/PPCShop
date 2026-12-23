@@ -1,5 +1,19 @@
 # Änderungen
 
+## 0.8.29 – 2026-12-23
+
+Claude im Auftrag von Wolfgang Preier. Die Anwendung ist jetzt auch auf Englisch verfügbar und für 22 EU-Sprachen vorbereitet ([Sprachen](docs/sprachen.md)).
+
+* Texte aller Oberflächen liegen im neuen Ordner `sprachen/`. `ci/sprachen.mjs` erzeugt daraus die Dateien für Shop, Administration und Siegel-Seite und prüft die Vollständigkeit.
+* Shop: 24 Sprachen, Auswahl über `?lang=` oder die Browsersprache, ohne Speicherung im Browser. Fehlende Übersetzungen (Fehlermeldung beim Laden, Tastaturbelegung) ergänzt.
+* Siegel-Seite in 22 Sprachen, eine Datei je Sprache.
+* Administration: weitere Sprachen über eine Vorlage möglich, derzeit Deutsch und Englisch.
+* Neue Crate `ppc-sprache`: Meldungen der Programme auf Englisch mit `PPC_LANG=en`. Die Admin-API liefert zusätzlich `error` und `hint`.
+* Belege auf Englisch mit `"sprache": "en"`, Vorlage 3.
+* Journal, Hash-Vertrag und Siegel bleiben unverändert.
+* Behoben: Der Rauchtest in `ci/db-test.sh` rief noch `ppc-admin einrichten` auf, das es seit 0.8.13 nicht mehr gibt, und konnte zufällig abbrechen. GitHub führt diesen Teil nicht aus, deshalb war es nicht aufgefallen.
+* Die Übersetzungen stammen von einer KI und sind noch nicht von Muttersprachlern geprüft.
+
 ## 0.8.28 – 2026-12-21
 
 Co-author OpenAI Codex. ShopLab 0.8.28 verbindet Kundenpreise, Adressauswahl, Kreditrahmen und externen Testbestand mit Testbestellungen auf Rechnung. Eine Bestätigung und die letzten 50 Bestellungen sind pro Kontakt abrufbar. Nur österreichische Adressen, keine Fakturierung, Mail, Zahlung oder Auslieferung.

@@ -1,0 +1,13 @@
+{
+ "title": "Pečati dnevnika",
+ "intro": "Dnevnik trgovine se zapečati vsak dan. Pečat vsebuje obseg dogodkov, zgoščeno vrednost zadnjega dogodka in Merklov koren iz zgoščenih vrednosti vseh dokumentov. Podpisan je dvakrat, z Ed25519 in z ML-DSA-65 (FIPS 204); oba podpisa morata biti veljavna. Pečat ne vsebuje poslovnih podatkov. Poleg tega kvalificirani ponudnik storitev zaupanja po uredbi eIDAS s časovnim žigom (RFC 3161) potrdi, kdaj je pečat obstajal.",
+ "verify": "Kdor ima račun, računovodski paket ali kopijo dnevnika, lahko z odprtokodnim programom {programm} in javnimi ključi dokaže, da od zapečatenja niso bili spremenjeni:",
+ "number": "Št.",
+ "created": "Ustvarjeno (UTC)",
+ "events": "Dogodki",
+ "documents": "Dokumenti",
+ "lastHash": "Zadnja zgoščena vrednost",
+ "sealHash": "Zgoščena vrednost pečata",
+ "key": "Ključ",
+ "timestamp": "Časovni žig"
+}

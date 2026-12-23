@@ -3,7 +3,7 @@
 //! access point (ecosio, later `ppc-peppol`) sent to public authorities and companies in the Peppol
 //! directory (Ch. 12, BEL-07, BEL-08).
 
-use crate::modell::{Art, Beleg, Kategorie, Partei, Zahlart};
+use crate::modell::{Art, Beleg, Kategorie, Partei, Sprache, Zahlart};
 use crate::rechnen::{Summen, dezimal, menge, prozent};
 use crate::xml::Xml;
 use crate::zahlungsreferenz;
@@ -97,13 +97,13 @@ fn adresse(x: &mut Xml, tag: &str, p: &Partei) {
     x.zu();
 }
 
-fn kategorie(x: &mut Xml, tag: &str, k: Kategorie, satz: u32, grund: bool) {
+fn kategorie(x: &mut Xml, tag: &str, k: Kategorie, satz: u32, grund: Option<Sprache>) {
     x.auf(tag, &[]);
     x.text("cbc:ID", &[], k.code());
     x.text("cbc:Percent", &[], &prozent(satz));
-    if grund {
+    if let Some(sprache) = grund {
         x.text_wenn("cbc:TaxExemptionReasonCode", k.vatex());
-        x.text_wenn("cbc:TaxExemptionReason", k.vermerk());
+        x.text_wenn("cbc:TaxExemptionReason", k.vermerk(sprache));
     }
     x.auf("cac:TaxScheme", &[]);
     x.text("cbc:ID", &[], "VAT");
@@ -230,7 +230,7 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> Result<String, UblFehler> {
         x.auf("cac:PaymentTerms", &[]);
         let mut t = crate::zahlungstext(b, s);
         if gutschrift {
-            t = format!("{t} Fällig: {}.", z.faellig);
+            t = format!("{t} {}: {}.", b.sprache.w("Fällig", "Due"), z.faellig);
         }
         x.text("cbc:Note", &[], &t);
         x.zu();
@@ -246,7 +246,7 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> Result<String, UblFehler> {
             "cac:TaxCategory",
             t.steuer.kategorie,
             t.steuer.satz,
-            true,
+            Some(b.sprache),
         );
         x.zu();
     }
@@ -274,7 +274,11 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> Result<String, UblFehler> {
             x.text(
                 "cbc:Note",
                 &[],
-                &format!("Seriennummern: {}", p.seriennummern.join(", ")),
+                &format!(
+                    "{}: {}",
+                    b.sprache.w("Seriennummern", "Serial numbers"),
+                    p.seriennummern.join(", ")
+                ),
             );
         }
         x.text(
@@ -300,7 +304,7 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> Result<String, UblFehler> {
                 "cbc:AllowanceChargeReason",
                 &[],
                 if p.rabatt_grund.is_empty() {
-                    "Rabatt"
+                    b.sprache.w("Rabatt", "Discount")
                 } else {
                     &p.rabatt_grund
                 },
@@ -320,7 +324,7 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> Result<String, UblFehler> {
             "cac:ClassifiedTaxCategory",
             p.steuer.kategorie,
             p.steuer.satz,
-            false,
+            None,
         );
         x.zu();
         x.auf("cac:Price", &[]);

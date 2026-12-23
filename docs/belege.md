@@ -6,6 +6,10 @@ Modulwoche 3, Arbeitspaket AP-2 (ShopPlan Kap. 08, 12, 17, 40; Tests BEL-01, BEL
 
 Für PPCShop gelten ppcshop.at und rechnung@ppcshop.at. Testrechnungen und Gutschriften auf ShopLab verwenden die Sparkasse Baden mit der IBAN aus der privaten Datei ~/shoplab/secrets/sample-iban (0600). Bei fehlendem oder ungültigem Wert stoppt der Test. Die Datei gehört nicht ins Repository. Öffentliche Testdaten verwenden eine Muster-IBAN. Innerhalb Österreichs entfällt der BIC auch in den elektronischen Zahlungsdaten. Das Skontodatum muss zwischen Ausstellung und Fälligkeit einschließlich liegen. Auftragsbestätigungen zeigen die Auftragssumme ohne Zahlungsdaten, Zahlungsreferenz oder Bankverbindung. ShopLab-Muster enthalten keinen Zahlungs-QR-Code.
 
+## Vorlage 3 · 0.8.29 · Englische Belege
+
+Mit `"sprache": "en"` im Belegmodell erscheinen Titel, Beschriftungen, Zahlungstext, Steuerhinweise, Datum und Zahlen auf Englisch, auch in der E-Rechnung. Ohne Angabe bleibt der Beleg Deutsch und das gespeicherte Modell unverändert. Deutsche Belege sehen gleich aus wie mit Vorlage 2, nur die Kennung der Vorlage ist neu. Artikeltexte, Rabattgrund und Hinweise des Verkäufers kommen aus den Daten und werden nicht übersetzt. Welche Fassung bei einem englischen Beleg rechtlich gilt, ist noch mit der Steuerberatung zu klären.
+
 ## Ablauf
 
 1. Der Shop baut aus Auftrag, Forderung oder Lieferung ein **Belegmodell** `beleg/1` (`ppc_docgen::modell::Beleg`, JSON). Beträge sind ganze Cent, Mengen Tausendstel, Steuersätze Hundertstel-Prozent. Gleitkommazahlen gibt es nicht.
@@ -52,7 +56,7 @@ Das PDF ist **PDF/A-3b** und enthält als zugehörige Dateien (`AFRelationship /
 
 ## Datenbank (Migration 0009)
 
-* `beleg.beleg`: Nummer, Art, Kreis, Jahr, Datum, Empfänger, Netto/Steuer/Brutto/Zahlbar, Zahlungsreferenz, Bezug, Modell (jsonb), Vorlage (`beleg-2@<hash>`), Journal-Ereignis. CHECKs: Kreis passt zur Art, Jahr zur Nummer, Brutto = Netto + Steuer, Gutschrift nur mit Bezug; Trigger prüft die Zahlungsreferenz gegen `beleg.zahlungsreferenz(nummer)`.
+* `beleg.beleg`: Nummer, Art, Kreis, Jahr, Datum, Empfänger, Netto/Steuer/Brutto/Zahlbar, Zahlungsreferenz, Bezug, Modell (jsonb), Vorlage (`beleg-3@<hash>`), Journal-Ereignis. CHECKs: Kreis passt zur Art, Jahr zur Nummer, Brutto = Netto + Steuer, Gutschrift nur mit Bezug; Trigger prüft die Zahlungsreferenz gegen `beleg.zahlungsreferenz(nummer)`.
 * `beleg.datei`: Inhalt (bytea) mit `CHECK (sha256 = sha256(inhalt))`, PDF beginnt mit `%PDF-`.
 * `beleg.archiv`: WORM-Schlüssel, Version, Sperrfrist.
 * Alle drei sind **unveränderlich** (kein UPDATE, DELETE, TRUNCATE, auch nicht für `postgres`). `ppc_core` darf SELECT und INSERT, `ppc_verify` nur SELECT.
@@ -61,7 +65,7 @@ Das PDF ist **PDF/A-3b** und enthält als zugehörige Dateien (`AFRelationship /
 ## Kommandos
 
 ```sh
-cargo run -p ppc-docgen --example beispiele -- ziel/belege          # 8 Beispielbelege
+cargo run -p ppc-docgen --example beispiele -- ziel/belege          # 16 Beispielbelege (Deutsch und Englisch)
 PPC_DATABASE_URL=… cargo run -p ppc-core -- beleg-erzeugen beleg.json [beleg.pdf]
 PPC_DATABASE_URL=… PPC_WORM_ENDPUNKT=… PPC_WORM_BUCKET=… PPC_WORM_SCHLUESSEL_ID=… \
   PPC_WORM_GEHEIMNIS=datei cargo run -p ppc-core -- belege-archivieren
@@ -102,4 +106,4 @@ Alle zehn Auslegungen hat Wolfgang Preier am 16.12.2026 um 00:52 bestätigt.
 * Versand per Mail (M-Con) und Peppol-Zugangspunkt.
 * Belegnummernformat mit der Steuerberatung abstimmen.
 * Übergabe an die Buchhaltung (Kap. 12, wartet O-01).
-* Mehrsprachige Belege (derzeit Deutsch).
+* Belege in weiteren Sprachen (derzeit Deutsch und Englisch, [Sprachen](sprachen.md)).

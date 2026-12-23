@@ -36,7 +36,7 @@ fi
 # Fehlt eine Datei (Abbruch nach dem Ablegen), schreibt siegel-export sie neu;
 # existing files remain byte-equal.
 "$LEDGER" siegel-export "$REPO/siegel" >/dev/null
-# Public page /siegel/ (index.html next to the folder seal/).
+# Public page /siegel/ (index.html and index.<language>.html next to the folder siegel/).
 "$LEDGER" siegel-seite "$REPO/siegel" "$REPO/index.html" >/dev/null
 if [[ -n "${PPC_WORM_ENDPUNKT:-}" ]]; then
   "$LEDGER" worm-ablegen "$REPO/siegel"
@@ -44,8 +44,8 @@ else
   echo "Hinweis: PPC_WORM_ENDPUNKT fehlt, keine WORM-Ablage" >&2
 fi
 
-if [[ -n "$(git status --porcelain -- siegel index.html)" ]]; then
-  git add -- siegel index.html
+if [[ -n "$(git status --porcelain -- siegel 'index*.html')" ]]; then
+  git add -- siegel 'index*.html'
   git commit -q -m "Siegel $(date -u +%Y-%m-%d)"
 fi
 git push -q origin "HEAD:$ZWEIG"

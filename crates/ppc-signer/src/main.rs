@@ -25,7 +25,7 @@ fn main() -> ExitCode {
     match ergebnis {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("{e}");
+            eprintln!("{}", ppc_sprache::text(e));
             ExitCode::from(1)
         }
     }
@@ -44,7 +44,10 @@ fn erzeugen(id: &str, zweck: &str, ordner: &str) -> Result<(), String> {
     schreiben_0600(&geheim, paar.als_json_geheim().as_bytes())?;
     let oeff = serde_json::to_string_pretty(&paar.oeffentlich()?).map_err(|e| e.to_string())?;
     std::fs::write(dir.join(format!("{id}.oeffentlich.json")), oeff).map_err(|e| e.to_string())?;
-    eprintln!("Schlüssel {id} angelegt in {ordner}");
+    eprintln!(
+        "{}",
+        ppc_sprache::text(format!("Schlüssel {id} angelegt in {ordner}"))
+    );
     Ok(())
 }
 
@@ -100,8 +103,11 @@ fn dienst(adresse: &str, clients: &str, ordner: &str, geheim: &[&str]) -> Result
     }
     let d = ppc_signer::dienst::Dienst::neu(signierer, clients)?;
     eprintln!(
-        "ppc-signer {} lauscht auf {adresse}",
-        env!("CARGO_PKG_VERSION")
+        "{}",
+        ppc_sprache::text(format!(
+            "ppc-signer {} lauscht auf {adresse}",
+            env!("CARGO_PKG_VERSION")
+        ))
     );
     d.laufen(adresse)
 }

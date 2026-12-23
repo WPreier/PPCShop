@@ -1,0 +1,13 @@
+{
+ "title": "Žurnāla zīmogi",
+ "intro": "Veikala žurnāls tiek apzīmogots katru dienu. Zīmogs satur notikumu diapazonu, pēdējā notikuma jaucējvērtību un Merkles sakni no visu dokumentu jaucējvērtībām. Tas ir parakstīts divreiz, ar Ed25519 un ar ML-DSA-65 (FIPS 204); abiem parakstiem jābūt derīgiem. Zīmogs nesatur uzņēmējdarbības datus. Turklāt kvalificēts uzticamības pakalpojumu sniedzējs saskaņā ar eIDAS ar laika zīmogu (RFC 3161) apstiprina, kad zīmogs pastāvēja.",
+ "verify": "Ikviens, kam ir rēķins, grāmatvedības pakete vai žurnāla kopija, ar atvērtā koda programmu {programm} un publiskajām atslēgām var pierādīt, ka tie kopš apzīmogošanas nav mainīti:",
+ "number": "Nr.",
+ "created": "Izveidots (UTC)",
+ "events": "Notikumi",
+ "documents": "Dokumenti",
+ "lastHash": "Pēdējā jaucējvērtība",
+ "sealHash": "Zīmoga jaucējvērtība",
+ "key": "Atslēga",
+ "timestamp": "Laika zīmogs"
+}

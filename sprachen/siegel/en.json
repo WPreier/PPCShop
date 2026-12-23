@@ -1,0 +1,13 @@
+{
+ "title": "Journal seals",
+ "intro": "The shop’s journal is sealed every day. The seal contains the range of events, the hash of the last event and a Merkle root over the hashes of all documents. It is signed twice, with Ed25519 and with ML-DSA-65 (FIPS 204); both signatures must be valid. The seal contains no business data. In addition, a qualified trust service provider under eIDAS confirms with a timestamp (RFC 3161) when the seal existed.",
+ "verify": "Anyone holding an invoice, an accounting package or a copy of the journal can use the open-source program {programm} and the public keys to prove that it has not been changed since it was sealed:",
+ "number": "No.",
+ "created": "Created (UTC)",
+ "events": "Events",
+ "documents": "Documents",
+ "lastHash": "Last hash",
+ "sealHash": "Seal hash",
+ "key": "Key",
+ "timestamp": "Timestamp"
+}

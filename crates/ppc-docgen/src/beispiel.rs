@@ -325,3 +325,18 @@ pub fn alle() -> Vec<Beleg> {
     }
     v
 }
+
+/// The same documents in English, with their own numbers.
+pub fn alle_englisch() -> Vec<Beleg> {
+    alle()
+        .into_iter()
+        .map(|mut b| {
+            b.sprache = Sprache::En;
+            b.nummer = b.nummer.replacen("-0000", "-0001", 1);
+            if b.art == Art::Auftragsbestaetigung {
+                b.hinweise = vec!["Expected delivery on 14 January 2027.".into()];
+            }
+            b
+        })
+        .collect()
+}

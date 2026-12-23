@@ -1,0 +1,13 @@
+{
+ "title": "Segells del diari",
+ "intro": "El diari de la botiga se segella cada dia. El segell conté l’interval d’esdeveniments, el hash de l’últim esdeveniment i una arrel de Merkle sobre els hash de tots els documents. Està signat dues vegades, amb Ed25519 i amb ML-DSA-65 (FIPS 204); totes dues signatures han de ser vàlides. El segell no conté dades comercials. A més, un prestador qualificat de serveis de confiança segons eIDAS confirma amb un segell de temps (RFC 3161) quan existia el segell.",
+ "verify": "Qui tingui una factura, un paquet comptable o una còpia del diari pot demostrar amb el programa de codi obert {programm} i les claus públiques que no s’han modificat des del segellament:",
+ "number": "Núm.",
+ "created": "Creat (UTC)",
+ "events": "Esdeveniments",
+ "documents": "Documents",
+ "lastHash": "Últim hash",
+ "sealHash": "Hash del segell",
+ "key": "Clau",
+ "timestamp": "Segell de temps"
+}

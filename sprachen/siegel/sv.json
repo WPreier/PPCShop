@@ -1,0 +1,13 @@
+{
+ "title": "Journalens sigill",
+ "intro": "Butikens journal förseglas varje dag. Sigillet innehåller händelseintervallet, hashvärdet för den senaste händelsen och en Merkle-rot över hashvärdena för alla dokument. Det är signerat två gånger, med Ed25519 och med ML-DSA-65 (FIPS 204); båda signaturerna måste vara giltiga. Sigillet innehåller inga affärsuppgifter. Dessutom bekräftar en kvalificerad tillhandahållare av betrodda tjänster enligt eIDAS med en tidsstämpel (RFC 3161) när sigillet fanns.",
+ "verify": "Den som har en faktura, ett bokföringspaket eller en kopia av journalen kan med programmet {programm}, som har öppen källkod, och de publika nycklarna visa att de inte har ändrats sedan förseglingen:",
+ "number": "Nr",
+ "created": "Skapat (UTC)",
+ "events": "Händelser",
+ "documents": "Dokument",
+ "lastHash": "Senaste hash",
+ "sealHash": "Sigillets hash",
+ "key": "Nyckel",
+ "timestamp": "Tidsstämpel"
+}

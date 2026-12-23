@@ -129,7 +129,11 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
             x.text(
                 "ram:Content",
                 &[],
-                &format!("Seriennummern: {}", p.seriennummern.join(", ")),
+                &format!(
+                    "{}: {}",
+                    b.sprache.w("Seriennummern", "Serial numbers"),
+                    p.seriennummern.join(", ")
+                ),
             );
             x.zu();
         }
@@ -172,7 +176,7 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
                 "ram:Reason",
                 &[],
                 if p.rabatt_grund.is_empty() {
-                    "Rabatt"
+                    b.sprache.w("Rabatt", "Discount")
                 } else {
                     &p.rabatt_grund
                 },
@@ -253,7 +257,7 @@ pub fn erzeugen(b: &Beleg, s: &Summen) -> String {
         x.auf("ram:ApplicableTradeTax", &[]);
         x.text("ram:CalculatedAmount", &[], &dezimal(t.betrag));
         x.text("ram:TypeCode", &[], "VAT");
-        x.text_wenn("ram:ExemptionReason", t.steuer.kategorie.vermerk());
+        x.text_wenn("ram:ExemptionReason", t.steuer.kategorie.vermerk(b.sprache));
         x.text("ram:BasisAmount", &[], &dezimal(t.basis));
         steuer_kat(&mut x, t.steuer.kategorie, t.steuer.satz);
         x.zu();

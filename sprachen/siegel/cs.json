@@ -1,0 +1,13 @@
+{
+ "title": "Pečeti deníku",
+ "intro": "Deník obchodu se pečetí každý den. Pečeť obsahuje rozsah událostí, hash poslední události a Merkleův kořen z hashů všech dokladů. Je podepsána dvakrát, pomocí Ed25519 a ML-DSA-65 (FIPS 204); oba podpisy musí být platné. Pečeť neobsahuje žádné obchodní údaje. Kvalifikovaný poskytovatel služeb vytvářejících důvěru podle eIDAS navíc časovým razítkem (RFC 3161) potvrzuje, kdy pečeť existovala.",
+ "verify": "Kdo má fakturu, účetní balíček nebo kopii deníku, může pomocí open-source programu {programm} a veřejných klíčů prokázat, že se od zapečetění nezměnily:",
+ "number": "Č.",
+ "created": "Vytvořeno (UTC)",
+ "events": "Události",
+ "documents": "Doklady",
+ "lastHash": "Poslední hash",
+ "sealHash": "Hash pečeti",
+ "key": "Klíč",
+ "timestamp": "Časové razítko"
+}

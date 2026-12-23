@@ -1,0 +1,12 @@
+[package]
+name = "ppc-sprache"
+description = "Englische Anzeigetexte für Meldungen von PPCShop (nur Ausgabe, nie Journal oder Datenbank)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true

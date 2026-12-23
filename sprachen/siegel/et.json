@@ -1,0 +1,13 @@
+{
+ "title": "Päeviku pitserid",
+ "intro": "Poe päevik pitseeritakse iga päev. Pitser sisaldab sündmuste vahemikku, viimase sündmuse räsi ja Merkle’i juurt kõigi dokumentide räsidest. See on allkirjastatud kaks korda, Ed25519 ja ML-DSA-65 (FIPS 204) abil; mõlemad allkirjad peavad kehtima. Pitser ei sisalda äriandmeid. Lisaks kinnitab eIDASe kohane kvalifitseeritud usaldusteenuse osutaja ajatempliga (RFC 3161), millal pitser olemas oli.",
+ "verify": "Kellel on arve, raamatupidamispakett või päeviku koopia, saab avatud lähtekoodiga programmi {programm} ja avalike võtmete abil tõendada, et neid ei ole pärast pitseerimist muudetud:",
+ "number": "Nr",
+ "created": "Loodud (UTC)",
+ "events": "Sündmused",
+ "documents": "Dokumendid",
+ "lastHash": "Viimane räsi",
+ "sealHash": "Pitseri räsi",
+ "key": "Võti",
+ "timestamp": "Ajatempel"
+}

@@ -9,6 +9,7 @@ rust-version = "1.92"
 publish = false
 
 [dependencies]
+ppc-sprache.workspace = true
 ppc-db.workspace = true
 ppc-katalog.workspace = true
 ppc-lager.workspace = true

@@ -10,7 +10,7 @@ Reference: ShopPlan, chap. 06 (level 3 "Seal and external storage", "Public seal
 
 1. `ppc-ledger siegeln` seal all events since the last seal and write `siegel/siegel-NNNNNN.json`.
 2. `ppc-ledger siegel-export` Rewrite missing files (if an earlier run after dropping is aborted).
-3. `ppc-ledger siegel-seite` created `index.html`, the public side `/siegel/`.
+3. `ppc-ledger siegel-seite` creates the public page `/siegel/`: `index.html` in German and `index.<code>.html` for each further language ([Languages](sprachen.md)).
 4. New files are used as a commit to the public repository `ppcshop-siegel` and punched.
 5. Only when the commit is on the server, book `ppc-ledger veroeffentlicht` each seal the event SIEGEL_RELECT with the commit that added the file and places a line in `journal.export` ab.
 

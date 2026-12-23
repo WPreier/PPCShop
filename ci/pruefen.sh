@@ -20,6 +20,9 @@ cargo test --locked --workspace
 schritt "Testvektoren mit ppc-verify (getrennter Code)"
 cargo run --locked -q -p ppc-verify -- vektoren journal/vektoren-v1.json
 
+schritt "Sprachen der Oberflächen und Meldungen"
+node ci/sprachen.mjs
+
 schritt "Geheimnissuche"
 ci/geheimnisse.sh
 

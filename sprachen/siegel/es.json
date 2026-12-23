@@ -1,0 +1,13 @@
+{
+ "title": "Sellos del diario",
+ "intro": "El diario de la tienda se sella cada día. El sello contiene el intervalo de eventos, el hash del último evento y una raíz de Merkle sobre los hashes de todos los documentos. Está firmado dos veces, con Ed25519 y con ML-DSA-65 (FIPS 204); ambas firmas deben ser válidas. El sello no contiene datos comerciales. Además, un prestador cualificado de servicios de confianza según eIDAS confirma con un sello de tiempo (RFC 3161) cuándo existía el sello.",
+ "verify": "Quien tenga una factura, un paquete contable o una copia del diario puede demostrar con el programa de código abierto {programm} y las claves públicas que no se han modificado desde el sellado:",
+ "number": "N.º",
+ "created": "Creado (UTC)",
+ "events": "Eventos",
+ "documents": "Documentos",
+ "lastHash": "Último hash",
+ "sealHash": "Hash del sello",
+ "key": "Clave",
+ "timestamp": "Sello de tiempo"
+}

@@ -2,6 +2,20 @@
 
 # Amendments
 
+## 0.8.29 – 2026-12-23
+
+Claude on behalf of Wolfgang Preier. The application is now also available in English and prepared for 22 EU languages ([Languages](docs/sprachen.md)).
+
+* The texts of all user interfaces are in the new folder `sprachen/`. `ci/sprachen.mjs` generates the files for shop, administration and seal page from it and checks that they are complete.
+* Shop: 24 languages, chosen through `?lang=` or the browser language, without storage in the browser. Missing translations (loading error, keyboard layout) added.
+* Seal page in 22 languages, one file per language.
+* Administration: further languages are possible through a template, currently German and English.
+* New crate `ppc-sprache`: program messages in English with `PPC_LANG=en`. The admin API additionally returns `error` and `hint`.
+* Documents in English with `"sprache": "en"`, template 3.
+* Journal, hash contract and seals are unchanged.
+* Fixed: the smoke test in `ci/db-test.sh` still called `ppc-admin einrichten`, which has not existed since 0.8.13, and could abort at random. GitHub does not run this part, so it had gone unnoticed.
+* The translations were made by an AI and have not yet been reviewed by native speakers.
+
 ## 0.8.28 – 2026-12-21
 
 Co-author OpenAI Codex. ShopLab 0.8.28 connects personal pricing, address selection, credit and external test stock to invoice test orders. A confirmation and the latest 50 orders are available per contact. Austrian addresses only, no invoicing, mail, payment or dispatch.

@@ -10,6 +10,7 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+ppc-sprache.workspace = true
 hmac.workspace = true
 ppc-db.workspace = true
 ppc-siegel.workspace = true

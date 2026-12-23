@@ -6,7 +6,7 @@ const path=require('node:path');
  const proxyTest=process.env.SHOPLAB_PORTAL_PROXY==='1';
  const browser=await chromium.launch({channel:'msedge',args:proxyTest?['--host-resolver-rules=MAP shoplab.ppc.at:443 127.0.0.1:19867','--no-proxy-server']:[]});
  try {
- const p=await browser.newPage();
+ const p=await browser.newPage({locale:'de-AT'});
  const c=await p.context().newCDPSession(p);
  await c.send('WebAuthn.enable');
  await c.send('WebAuthn.addVirtualAuthenticator',{options:{protocol:'ctap2',transport:'usb',
@@ -17,7 +17,7 @@ const path=require('node:path');
  await p.route('**/*',async r=>{
    const req=r.request(),u=new URL(req.url());
    if(u.origin!==origin) return r.abort();
-   if(['/', '/admin.js'].includes(u.pathname))return r.fulfill({path:path.join(__dirname,u.pathname==='/'?'index.html':'admin.js')});
+   if(['/', '/admin.js', '/sprachen.js'].includes(u.pathname))return r.fulfill({path:path.join(__dirname,u.pathname==='/'?'index.html':u.pathname.slice(1))});
    if(!u.pathname.startsWith('/api/v1/'))return r.abort();
    const pathApi=u.pathname.slice(4)+u.search;
    const headers={'content-type':'application/json'};

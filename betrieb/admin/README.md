@@ -2,7 +2,7 @@
 
 Co-Autor: OpenAI Codex
 
-Die Oberfläche läuft separat auf https://admin.shoplab.ppc.at:19443/ und bleibt vom öffentlichen Shop getrennt. Nur index.html, admin.js und die Artikelvorlage werden an Seda übergeben. SeDat entfernt das Präfix /api vor der Weiterleitung an die lokale Rust-API.
+Die Oberfläche läuft separat auf https://admin.shoplab.ppc.at:19443/ und bleibt vom öffentlichen Shop getrennt. Nur index.html, sprachen.js, admin.js und die Artikelvorlage werden an Seda übergeben. SeDat entfernt das Präfix /api vor der Weiterleitung an die lokale Rust-API.
 
 Für den Test eine leere temporäre Datenbank migrieren, dort per ppc-admin einrichten probe Testkonto das erste Konto erstellen und nur diese Testinstanz mit RP-ID admin.example.test und Origin https://admin.example.test über einen SSH-Tunnel an 127.0.0.1:19865 bereitstellen. Einrichtungscode ausschließlich über die Prozessvariable SHOPLAB_PROBE zuführen. Mit Edge und playwright-core im Node-Suchpfad node betrieb/admin/test.cjs ausführen. Anschließend Tunnel und Testinstanz beenden und die Wegwerfdatenbank entfernen.
 

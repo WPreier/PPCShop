@@ -1,0 +1,13 @@
+{
+ "title": "Žurnalo antspaudai",
+ "intro": "Parduotuvės žurnalas antspauduojamas kiekvieną dieną. Antspaude yra įvykių intervalas, paskutinio įvykio maiša ir Merkle šaknis iš visų dokumentų maišų. Jis pasirašytas du kartus, naudojant Ed25519 ir ML-DSA-65 (FIPS 204); abu parašai turi galioti. Antspaude nėra verslo duomenų. Be to, kvalifikuotas patikimumo užtikrinimo paslaugų teikėjas pagal eIDAS laiko žyma (RFC 3161) patvirtina, kada antspaudas egzistavo.",
+ "verify": "Kas turi sąskaitą faktūrą, apskaitos paketą arba žurnalo kopiją, atvirojo kodo programa {programm} ir viešaisiais raktais gali įrodyti, kad jie po antspaudavimo nebuvo pakeisti:",
+ "number": "Nr.",
+ "created": "Sukurta (UTC)",
+ "events": "Įvykiai",
+ "documents": "Dokumentai",
+ "lastHash": "Paskutinė maiša",
+ "sealHash": "Antspaudo maiša",
+ "key": "Raktas",
+ "timestamp": "Laiko žyma"
+}

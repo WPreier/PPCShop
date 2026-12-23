@@ -8,7 +8,7 @@ Bezug: ShopPlan Kap. 06 (Ebene 3 „Siegel und externe Ablage“, „Öffentlich
 
 1. `ppc-ledger siegeln` versiegelt alle Ereignisse seit dem letzten Siegel und schreibt `siegel/siegel-NNNNNN.json`.
 2. `ppc-ledger siegel-export` schreibt fehlende Dateien nach (falls ein früherer Lauf nach dem Ablegen abgebrochen ist).
-3. `ppc-ledger siegel-seite` erzeugt `index.html`, die öffentliche Seite `/siegel/`.
+3. `ppc-ledger siegel-seite` erzeugt die öffentliche Seite `/siegel/`: `index.html` auf Deutsch und je weitere Sprache `index.<code>.html` ([Sprachen](sprachen.md)).
 4. Neue Dateien werden als Commit in das öffentliche Repository `ppcshop-siegel` gestellt und gepusht.
 5. Erst wenn der Commit beim Server liegt, bucht `ppc-ledger veroeffentlicht` je Siegel das Ereignis SIEGEL_VEROEFFENTLICHT mit dem Commit, der die Datei hinzugefügt hat, und legt eine Zeile in `journal.export` ab.
 

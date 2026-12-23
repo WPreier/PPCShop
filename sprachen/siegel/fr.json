@@ -1,0 +1,13 @@
+{
+ "title": "Sceaux du journal",
+ "intro": "Le journal de la boutique est scellé chaque jour. Le sceau contient la plage des événements, le hachage du dernier événement et une racine de Merkle sur les hachages de tous les documents. Il est signé deux fois, avec Ed25519 et avec ML-DSA-65 (FIPS 204) ; les deux signatures doivent être valides. Le sceau ne contient aucune donnée commerciale. En outre, un prestataire de services de confiance qualifié selon eIDAS confirme par un horodatage (RFC 3161) la date d’existence du sceau.",
+ "verify": "Toute personne disposant d’une facture, d’un dossier comptable ou d’une copie du journal peut prouver, avec le programme libre {programm} et les clés publiques, qu’ils n’ont pas été modifiés depuis le scellement :",
+ "number": "N°",
+ "created": "Créé (UTC)",
+ "events": "Événements",
+ "documents": "Documents",
+ "lastHash": "Dernier hachage",
+ "sealHash": "Hachage du sceau",
+ "key": "Clé",
+ "timestamp": "Horodatage"
+}

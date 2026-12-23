@@ -119,7 +119,7 @@ components:
   parameters:
     bestaetigung: {name: PPC-Bestaetigung, in: header, required: false, schema: {type: string, format: uuid}, description: Einzelbestätigung Stufe 3}
   schemas:
-    Fehler: {type: object, properties: {fehler: {type: string}}}
+    Fehler: {type: object, properties: {fehler: {type: string}, error: {type: string}, hinweis: {type: string}, hint: {type: string}}}
     Aktion:
       type: object
       required: [grund]
