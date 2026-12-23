@@ -1,0 +1,13 @@
+{
+ "title": "Vulat e ditarit",
+ "intro": "Ditari i dyqanit vuloset çdo ditë. Vula përmban gamën e ngjarjeve, hash-in e ngjarjes së fundit dhe një rrënjë Merkle mbi hash-et e të gjitha dokumenteve. Ajo nënshkruhet dy herë, me Ed25519 dhe me ML-DSA-65 (FIPS 204); të dy nënshkrimet duhet të jenë të vlefshme. Vula nuk përmban të dhëna biznesi. Përveç kësaj, një ofrues i kualifikuar i shërbimeve të besuara sipas eIDAS konfirmon me një vulë kohore (RFC 3161) se kur ekzistonte vula.",
+ "verify": "Kushdo që ka një faturë, një paketë kontabiliteti ose një kopje të ditarit mund të provojë vetë me programin me burim të hapur {programm} dhe çelësat publikë se ato nuk janë ndryshuar që nga vulosja:",
+ "number": "Nr.",
+ "created": "Krijuar (UTC)",
+ "events": "Ngjarje",
+ "documents": "Dokumente",
+ "lastHash": "Hash-i i fundit",
+ "sealHash": "Hash-i i vulës",
+ "key": "Çelësi",
+ "timestamp": "Vula kohore"
+}

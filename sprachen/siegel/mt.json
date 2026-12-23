@@ -1,0 +1,13 @@
+{
+ "title": "Siġilli tal-ġurnal",
+ "intro": "Il-ġurnal tal-ħanut jiġi ssiġillat kuljum. Is-siġill fih il-firxa tal-avvenimenti, il-hash tal-aħħar avveniment u għerq Merkle fuq il-hashes tad-dokumenti kollha. Huwa ffirmat darbtejn, b’Ed25519 u b’ML-DSA-65 (FIPS 204); iż-żewġ firem iridu jkunu validi. Is-siġill ma fih l-ebda data kummerċjali. Barra minn hekk, fornitur kwalifikat ta’ servizzi fiduċjarji skont eIDAS jikkonferma b’timbru tal-ħin (RFC 3161) meta kien jeżisti s-siġill.",
+ "verify": "Kull min għandu fattura, pakkett tal-kontabbiltà jew kopja tal-ġurnal jista’ juża l-programm b’sors miftuħ {programm} u ċ-ċwievet pubbliċi biex jipprova li ma nbidlux minn meta ġew issiġillati:",
+ "number": "Nru",
+ "created": "Maħluq (UTC)",
+ "events": "Avvenimenti",
+ "documents": "Dokumenti",
+ "lastHash": "L-aħħar hash",
+ "sealHash": "Hash tas-siġill",
+ "key": "Ċavetta",
+ "timestamp": "Timbru tal-ħin"
+}

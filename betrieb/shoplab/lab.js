@@ -17,7 +17,7 @@ const language=byId('language');
 const raw=products.map(row=>row.slice());
 for(const [id,{name}] of Object.entries(SPRACHEN))language.add(new Option(name,id));
 // Order: ?lang= in the address, browser languages, German. Nothing is stored on the device.
-const wanted=[new URLSearchParams(location.search).get('lang'),...navigator.languages].map(tag=>(tag||'').toLowerCase().split('-')[0]);
+const wanted=[new URLSearchParams(location.search).get('lang'),...navigator.languages].map(tag=>(tag||'').toLowerCase().split('-')[0]).map(tag=>({no:'nb',nn:'nb',cnr:'sr',sh:'sr'})[tag]||tag);
 language.value=wanted.find(id=>Object.hasOwn(SPRACHEN,id))||'de';
 let L;
 let dark=matchMedia('(prefers-color-scheme: dark)').matches;

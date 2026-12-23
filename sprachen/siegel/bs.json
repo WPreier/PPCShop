@@ -1,0 +1,13 @@
+{
+ "title": "Pečati dnevnika",
+ "intro": "Dnevnik prodavnice pečati se svaki dan. Pečat sadrži raspon događaja, hash posljednjeg događaja i Merkleov korijen nad hashevima svih dokumenata. Potpisan je dvaput, pomoću Ed25519 i ML-DSA-65 (FIPS 204); oba potpisa moraju biti važeća. Pečat ne sadrži poslovne podatke. Osim toga, kvalifikovani pružalac usluga povjerenja prema eIDAS-u vremenskim žigom (RFC 3161) potvrđuje kada je pečat postojao.",
+ "verify": "Ko ima račun, računovodstveni paket ili kopiju dnevnika može programom otvorenog koda {programm} i javnim ključevima sam dokazati da od pečaćenja nisu mijenjani:",
+ "number": "Br.",
+ "created": "Kreirano (UTC)",
+ "events": "Događaji",
+ "documents": "Dokumenti",
+ "lastHash": "Posljednji hash",
+ "sealHash": "Hash pečata",
+ "key": "Ključ",
+ "timestamp": "Vremenski žig"
+}

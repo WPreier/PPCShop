@@ -81,9 +81,12 @@
  const locale=extra?requested:en?'en-GB':'de-AT';
  const t=(de,english)=>en?extra?.texts[english]??english:de;
  for(const [code,{name}] of Object.entries(ADMIN_SPRACHEN)){
-   const link=document.createElement('a');link.href='?lang='+code;link.lang=code;link.textContent=name;
-   el('moreLanguages').append(' ',link);
+   const option=new Option(name,code);option.lang=code;el('language').add(option);
  }
+ el('language').value=extra||!en?requested:'en';
+ el('language').onchange=()=>{
+   const address=new URL(location.href);address.searchParams.set('lang',el('language').value);location.href=address.href;
+ };
  const templates={confirmation:t('Bestellbestätigung','Order confirmation'),invoice:t('Rechnung','Invoice'),correction:t('Korrektur','Correction'),withdrawal:t('Rücktritt','Withdrawal')};
  for(const [key,name] of Object.entries(templates))el('mailKind').add(new Option(name,key));
  let lastActivity=Date.now();
@@ -99,7 +102,7 @@
  'M-Con · Testvorlage':'M-Con · Test template','Mailtest ohne Zustellung':'Test mail without delivery',
  'Testauftrag mit Fehler starten':'Create a failing test job','Warteschlange':'Queue','Hintergrundaufträge':'Background jobs','Aktualisieren':'Refresh',
  'Offene Punkte zuerst. Unklare Zustellungen müssen vor einer Wiederholung abgeglichen werden.':'Open items first. Reconcile uncertain deliveries before retrying.',
- 'PPC · INTERN':'PPC · INTERNAL','Kontokennung':'Account ID','Mit Passkey anmelden':'Sign in with a passkey',
+ 'Administration':'Administration','PPC · INTERN':'PPC · INTERNAL','Kontokennung':'Account ID','Mit Passkey anmelden':'Sign in with a passkey',
  'Passkey einrichten':'Set up a passkey','Verwende den einmaligen Code der Serverkonsole.':'Use the one-time code from the server console.',
  'Einrichtungscode':'Enrollment code','Schlüsselname':'Key label','Passkey registrieren':'Register passkey',
  'Artikel':'Products','Konten & Passkeys':'Accounts & passkeys','Abmelden':'Sign out','Administratoren':'Administrators',

@@ -1,0 +1,13 @@
+{
+ "title": "Sigele vum Journal",
+ "intro": "All Dag gëtt de Journal vum Shop versigelt: De Sigel enthält de Beräich vun den Evenementer, den Hash vum leschten Evenement an eng Merkle-Wuerzel iwwer d’Hashes vun alle Beleeger. En ass duebel ënnerschriwwen, mat Ed25519 a mat ML-DSA-65 (FIPS 204); béid Ënnerschrëfte musse gülteg sinn. De Sigel enthält keng Geschäftsdonnéeën. Zousätzlech bestätegt e qualifizéierte Vertrauensdéngschtleeschter no eIDAS mat engem Zäitstempel (RFC 3161), wéini de Sigel virlouch.",
+ "verify": "Wien eng Rechnung, e Comptabilitéitspak oder eng Kopie vum Journal huet, kann mam Open-Source-Programm {programm} an den ëffentleche Schlëssele selwer noweisen, datt se zënter dem Sigel net verännert goufen:",
+ "number": "Nr.",
+ "created": "Erstallt (UTC)",
+ "events": "Evenementer",
+ "documents": "Beleeger",
+ "lastHash": "Leschten Hash",
+ "sealHash": "Sigel-Hash",
+ "key": "Schlëssel",
+ "timestamp": "Zäitstempel"
+}

@@ -2,6 +2,17 @@
 
 # Amendments
 
+## 0.8.31 – 2026-12-23
+
+Claude on behalf of Wolfgang Preier. All user interfaces are now available in 31 European languages ([Languages](docs/sprachen.md)).
+
+* New: Maltese, Luxembourgish, Norwegian, Icelandic, Albanian, Bosnian and Serbian in Latin script.
+* Administration: complete in all 31 languages, previously only German and English. A selection list replaces the links, and the open view is kept when the language changes.
+* Seal page: now also in Irish and Turkish.
+* The shop recognises browsers set to Norwegian (`no`, `nn`) and Montenegrin (`cnr`).
+* Programs, database, journal and seals are unchanged. Error messages from the server stay German and English.
+* The translations were made by an AI and have not yet been reviewed by native speakers.
+
 ## 0.8.30 – 2026-12-23
 
 Claude on behalf of Wolfgang Preier. The folder and files of the seals now have the same names as in the repository `ppcshop-seal`.

@@ -1,0 +1,13 @@
+{
+ "title": "Günlük mühürleri",
+ "intro": "Mağazanın günlüğü her gün mühürlenir. Mühür; olay aralığını, son olayın hash değerini ve tüm belgelerin hash değerleri üzerinden hesaplanan bir Merkle kökünü içerir. Ed25519 ve ML-DSA-65 (FIPS 204) ile iki kez imzalanır; her iki imza da geçerli olmalıdır. Mühür ticari veri içermez. Ayrıca eIDAS kapsamında nitelikli bir güven hizmeti sağlayıcısı, mührün ne zaman var olduğunu bir zaman damgasıyla (RFC 3161) onaylar.",
+ "verify": "Elinde bir fatura, muhasebe paketi veya günlüğün kopyası olan herkes, açık kaynaklı {programm} programı ve açık anahtarlarla bunların mühürlemeden beri değiştirilmediğini kendisi kanıtlayabilir:",
+ "number": "No.",
+ "created": "Oluşturuldu (UTC)",
+ "events": "Olaylar",
+ "documents": "Belgeler",
+ "lastHash": "Son hash",
+ "sealHash": "Mühür hash değeri",
+ "key": "Anahtar",
+ "timestamp": "Zaman damgası"
+}
