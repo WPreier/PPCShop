@@ -2,15 +2,16 @@
 
 # Changes
 
-## Unreleased: customers and orders on invoice (AP-5, 23.12.2026)
+## 0.8.33 – 2026-12-23
 
-Claude on behalf of Wolfgang Preier. Data model and processes without a web interface ([customers and orders](docs/kunden-auftraege.md)). The version number is assigned at the merge.
+Claude on behalf of Wolfgang Preier. Customers and orders on invoice (AP-5): data model and processes without a web interface ([customers and orders](docs/kunden-auftraege.md)).
 
 * New `ppc-kunde`: account for a company or a private person, users with role, approval right and monthly budget, addresses, customer conditions, lock and deletion request according to ch. 39.
 * New `ppc-auftrag`: checkout state with checksum, order with fixed price and reservation, order limit €1,000, approval by company and PPC, immediate acceptance, withdrawal, cancellation and deadlines.
 * Migration 0023 with the schemas `kunde`, `kunde_gesperrt` and `auftrag`, customer conditions and the number series `BE`. Rolling back is refused as soon as there are customers or orders.
 * New command `ppc-core expire-orders` (`bestellungen-ablaufen`).
 * `ppc-lager`: read and extend the reservations of a process.
+* Service files and `publish_catalog.py` now call `admin-0833` and `core-0833`. This version has not been installed on the server yet.
 * The ShopLab simulation is unchanged. Nine interpretations are waiting for confirmation.
 
 ## Documentation for 0.8.32 (23.12.2026)
