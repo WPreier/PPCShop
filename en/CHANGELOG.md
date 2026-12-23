@@ -2,9 +2,9 @@
 
 # Changes
 
-## In progress – connection to the IT ticket system (version at merge)
+## 0.8.34 – 2026-12-23
 
-Claude on behalf of Wolfgang Preier (instruction of 9.12.2026, work package AP-4). Contract and setup: [ticket system](docs/schnittstellen/ticketsystem.md).
+Claude on behalf of Wolfgang Preier (instruction of 9.12.2026, work package AP-4). Connection to the IT ticket system. Contract and setup: [ticket system](docs/schnittstellen/ticketsystem.md).
 
 * New: `ppc-core send-tickets` creates an IT ticket for every open item and closes it automatically as done once the decision is made in the shop.
 * If a ticket is closed without a decision in the shop, the shop reopens it or creates exactly one follow-up ticket.

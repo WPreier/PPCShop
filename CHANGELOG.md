@@ -1,8 +1,8 @@
 # Änderungen
 
-## In Arbeit – Anbindung an das IT-Ticketsystem (Version beim Merge)
+## 0.8.34 – 2026-12-23
 
-Claude im Auftrag von Wolfgang Preier (Vorgabe vom 9.12.2026, Arbeitspaket AP-4). Vertrag und Einrichtung: [Ticketsystem](docs/schnittstellen/ticketsystem.md).
+Claude im Auftrag von Wolfgang Preier (Vorgabe vom 9.12.2026, Arbeitspaket AP-4). Anbindung an das IT-Ticketsystem. Vertrag und Einrichtung: [Ticketsystem](docs/schnittstellen/ticketsystem.md).
 
 * Neu: `ppc-core tickets-senden` legt zu jedem offenen Punkt ein IT-Ticket an und schließt es automatisch als erledigt, sobald im Shop entschieden ist.
 * Wird ein Ticket ohne Entscheidung im Shop geschlossen, öffnet der Shop es wieder oder legt genau ein Folgeticket an.
