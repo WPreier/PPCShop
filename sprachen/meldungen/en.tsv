@@ -609,3 +609,31 @@ Kunde ist schon gesperrt	Customer is already locked
 Kunde ist nicht gesperrt	Customer is not locked
 Kunde gesperrt	Customer locked
 Löschantrag des Kunden	Deletion request of the customer
+Kundenpreis unter dem Mindestaufschlag	Customer price below the minimum surcharge
+A-05; Festpreis oder Rabatt läge unter der Untergrenze, verrechnet wird die Untergrenze	A-05; fixed price or discount would be below the lower limit, the lower limit is charged
+kondition_aendern	change_condition
+belassen	leave_as_is
+{}: Gewicht und Maße fehlen noch	{}: weight and dimensions are still missing
+Über der Höchstgrenze von {} je Bestellung: bitte mit PPC vereinbaren	Above the limit of {} per order: please arrange it with PPC
+{} auf Rechnung	{} on invoice
+Preis liegt wieder über dem Mindestaufschlag	Price is above the minimum surcharge again
+{}: Kundenpreis {} netto liegt unter dem Mindestaufschlag, verrechnet werden {}	{}: customer price {} net is below the minimum surcharge, {} is charged
+derzeit nicht bestellbar, {}	currently not available for order, {}
+Versand erst wieder ab {}	Shipping only again from {}
+Neue Benutzer lassen sich wieder ab {} anlegen	New users can be added again from {}
+{} Nachweise neu gespeichert, {} Artikel im Verkauf ohne gültigen Nachweis	{} evidence records stored, {} items on sale without valid evidence
+Artikel {} nicht veröffentlichbar: {}	Item {} cannot be published: {}
+Nachweis gültig	evidence valid
+Nachweis gültig, mit Hinweisen aus CRADiPa	evidence valid, with notes from CRADiPa
+Nachweis aus CRADiPa fehlt	evidence from CRADiPa missing
+von CRADiPa für dieses Land gesperrt	locked by CRADiPa for this country
+Nachweis abgelaufen	evidence expired
+Nachweis gehört zu einem früheren Stand des Artikels	evidence belongs to an earlier version of the item
+Artikel {} hat keine GTIN	Item {} has no GTIN
+{}: Die Akte in CRADiPa gehört zu einem anderen Produkt	{}: The file in CRADiPa belongs to another product
+nicht bestellbar, {}	cannot be ordered, {}
+Nachweis läuft in den nächsten 7 Tagen ab	evidence expires within the next 7 days
+{}: {}. Offene Bestellungen damit: {}	{}: {}. Open orders with it: {}
+{} Artikel im Verkauf sind nicht bestellbar, der Nachweis aus CRADiPa fehlt	{} items on sale cannot be ordered, the evidence from CRADiPa is missing
+Nachweis in Ordnung oder Artikel nicht mehr im Verkauf	Evidence in order or item no longer on sale
+kein Tag mit Erreichbarkeit gefunden	no day with opening hours found

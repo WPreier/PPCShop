@@ -1,5 +1,5 @@
 //! `ppc-auftrag`: orders on invoice (ShopPlan chapters 42, 47 A-05 to A-08, 53 phase 1;
-//! migration 0023).
+//! migrations 0023 and 0025).
 //!
 //! 1. [`kasse::kassenstand`] calculates what the customer sees, with a checksum.
 //! 2. [`bestellen`] calculates again in the transaction of the order. Only if the checksum is the
@@ -9,16 +9,19 @@
 //!    once and the reservations become fixed.
 //! 4. [`zurueckziehen`], [`stornieren`] and [`fristen_ablaufen`] end an order and release the stock.
 //!
+//! 5. [`versand_pruefen`] is the check before picking and handover.
+//!
 //! Every function runs in the transaction of the caller and books its events there (O-79).
 //! Role: `ppc_core`. Locks are always taken in the order account, items, journal.
 
-pub mod frist;
 pub mod kasse;
 
 use jiff::{SignedDuration, Timestamp};
 use postgres::{GenericClient, Row};
 use ppc_aufgabe::{self as aufgabe, Abschluss, Meldung, Prioritaet, Typ};
 use ppc_katalog::db::{Admin, Zeit};
+use ppc_katalog::nachweis;
+use ppc_kunde::vorgabe;
 use ppc_kunde::{self as kunde, Akteur, Konto, Rolle, admin_aktion, buchen, db};
 use ppc_lager::db as lager;
 use ppc_preis::Cent;
@@ -31,8 +34,9 @@ use kasse::{Anfrage, Besteller, Kassenstand, kassenstand};
 const FIRMENFREIGABE: SignedDuration = SignedDuration::from_hours(14 * 24);
 /// After 10 of the 14 days PPC gets a hint (chapter 48 §2.4).
 const FIRMENFREIGABE_REST: SignedDuration = SignedDuration::from_hours(4 * 24);
-/// A-08: PPC has 2 working days, urgent after 1 (O-91).
-const PPC_FREIGABE_WERKTAGE: u32 = 2;
+/// A-08: PPC has 2 working days, urgent after 1 (O-91). Only days on which PPC can be reached
+/// count (A-AUF-06).
+const PPC_FREIGABE_TAGE: u32 = 2;
 
 /// Contract state of an order (chapter 42 §6). Payment, delivery and invoice have their own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -209,7 +213,7 @@ pub fn bestellen<C: GenericClient>(
     let (status, erlischt) = if ks.umleitung("K-18") {
         (Status::WartetFirma, Some(z.jetzt + FIRMENFREIGABE))
     } else if ks.umleitung("K-19") {
-        (Status::WartetPpc, Some(ppc_frist(z)?))
+        (Status::WartetPpc, Some(ppc_frist(c, z)?))
     } else {
         (Status::Angenommen, None)
     };
@@ -222,6 +226,8 @@ pub fn bestellen<C: GenericClient>(
         "positionen": ks.positionen.iter().map(|p| json!({
             "artikelnummer": p.artikelnummer, "menge": p.menge,
             "einzel_netto_cent": p.einzel_netto.0.to_string(), "ust_bp": p.ust.0,
+            "artikel_revision": p.artikel_revision, "lieferant": p.lieferant,
+            "nachweis": p.nachweis.map(|n| n.to_string()),
         })).collect::<Vec<_>>(),
         "netto_cent": ks.netto.0.to_string(),
         "steuer_cent": ks.steuer.0.to_string(),
@@ -305,9 +311,9 @@ pub fn bestellen<C: GenericClient>(
         c.execute(
             "INSERT INTO auftrag.position (bestellung, nr, artikelnummer, bezeichnung, menge,
                  preis_version, listen_netto_cent, einzel_netto_cent, netto_cent, ust_bp,
-                 gestehung_e4, eigen, zu_beschaffen)
+                 gestehung_e4, eigen, zu_beschaffen, artikel_revision, nachweis, lieferant)
              VALUES ($1, $2::int::smallint, $3, $4, $5::bigint::int, $6, $7, $8, $9, $10::bigint::int, $11,
-                     $12::bigint::int, $13::bigint::int)",
+                     $12::bigint::int, $13::bigint::int, $14, $15, $16)",
             &[
                 &nummer,
                 &i32::try_from(i + 1).map_err(|e| e.to_string())?,
@@ -322,6 +328,9 @@ pub fn bestellen<C: GenericClient>(
                 &p.gestehung.0,
                 &eigen,
                 &rest,
+                &p.artikel_revision,
+                &p.nachweis,
+                &p.lieferant,
             ],
         )
         .map_err(db)?;
@@ -351,8 +360,8 @@ pub fn bestellen<C: GenericClient>(
     })
 }
 
-fn ppc_frist(z: &Zeit) -> Result<Timestamp, String> {
-    frist::werktage_spaeter(z.jetzt, PPC_FREIGABE_WERKTAGE)
+fn ppc_frist<C: GenericClient>(c: &mut C, z: &Zeit) -> Result<Timestamp, String> {
+    vorgabe::erreichbarkeit(c)?.spaeter(z.jetzt, PPC_FREIGABE_TAGE)
 }
 
 /// AUFTRAG_ANGENOMMEN (A-06): the contract is concluded, reservations become fixed.
@@ -462,6 +471,44 @@ fn entscheidbar(
     Ok(())
 }
 
+/// The evidence of every item is checked again: between order and approval up to 14 days pass, and
+/// a new lock counts at once (chapter 51).
+fn nachweise_pruefen<C: GenericClient>(c: &mut C, nummer: &str, z: &Zeit) -> Result<(), String> {
+    for r in c
+        .query(
+            "SELECT p.artikelnummer, b.lieferland
+               FROM auftrag.position p JOIN auftrag.bestellung b ON b.nummer = p.bestellung
+               JOIN katalog.artikel a ON a.artikelnummer = p.artikelnummer
+              WHERE p.bestellung = $1 AND a.art = 'ware' ORDER BY p.nr",
+            &[&nummer],
+        )
+        .map_err(db)?
+    {
+        let nr: String = r.get(0);
+        let s = nachweis::stand(c, &nr, r.get(1), z.jetzt)?;
+        if s.lage.sperrt() {
+            return Err(format!("{nr}: {}", s.lage.text()));
+        }
+    }
+    Ok(())
+}
+
+/// Before picking and before handover: the order is accepted, PPC ships now, and every item still
+/// has valid evidence. The shipping module (chapter 09) has to call it for both steps.
+pub fn versand_pruefen<C: GenericClient>(c: &mut C, nummer: &str, z: &Zeit) -> Result<(), String> {
+    if lesen(c, nummer)?.status != Status::Angenommen {
+        return Err(format!("Bestellung {nummer} ist nicht angenommen"));
+    }
+    let naechste = vorgabe::erreichbarkeit(c)?.naechste_oeffnung(z.jetzt)?;
+    if naechste != z.jetzt {
+        return Err(format!(
+            "Versand erst wieder ab {}",
+            vorgabe::ortszeit(naechste)?
+        ));
+    }
+    nachweise_pruefen(c, nummer, z)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn freigabe_ablegen<C: GenericClient>(
     c: &mut C,
@@ -512,6 +559,9 @@ pub fn firmenfreigabe<C: GenericClient>(
 ) -> Result<Status, String> {
     let (konto, b) = sperren(c, nummer)?;
     entscheidbar(&konto, &b, Status::WartetFirma, erteilt, z)?;
+    if erteilt {
+        nachweise_pruefen(c, nummer, z)?;
+    }
     let (wer_art, name, refs) = match wer {
         Akteur::Benutzer(id) => {
             let alle = kunde::benutzer(c, &b.kundennummer)?;
@@ -561,7 +611,7 @@ pub fn firmenfreigabe<C: GenericClient>(
     }
     // RF-11: only now does the PPC limit count. The order itself is already in the sum.
     if kasse::ueber_grenze(c, &konto, Cent(0))? {
-        let frist = ppc_frist(z)?;
+        let frist = ppc_frist(c, z)?;
         c.execute(
             "UPDATE auftrag.bestellung SET status = 'wartet_ppc', erlischt_am = $2 WHERE nummer = $1",
             &[&nummer, &frist],
@@ -587,6 +637,9 @@ pub fn ppc_freigabe<C: GenericClient>(
 ) -> Result<Status, String> {
     let (konto, b) = sperren(c, nummer)?;
     entscheidbar(&konto, &b, Status::WartetPpc, erteilt, z)?;
+    if erteilt {
+        nachweise_pruefen(c, nummer, z)?;
+    }
     let punkt = aufgabe::offener(c, Typ::BestellungFreigabe, &bezug(nummer))?;
     let admin = Admin {
         it_ticket_id: admin
@@ -757,7 +810,7 @@ pub fn fristen_ablaufen<C: GenericClient>(c: &mut C, z: &Zeit) -> Result<Vec<Str
     }
     let nummern: Vec<&str> = zeilen.iter().map(|r| r.get(0)).collect();
     artikel_sperren(c, &nummern)?;
-    let morgen = frist::werktage_spaeter(z.jetzt, 1)?;
+    let morgen = vorgabe::erreichbarkeit(c)?.spaeter(z.jetzt, 1)?;
     let mut erloschen = Vec::new();
     for nummer in nummern {
         // Read again: a decision may have come in while waiting for the lock.

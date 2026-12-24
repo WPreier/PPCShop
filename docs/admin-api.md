@@ -27,7 +27,7 @@ Stand 11.12.2026, Arbeitspaket AP-3 (Modulwoche 5, Teil a). ShopPlan Kap. 13 (Si
 
 | Stufe | Beispiele | Was der Dienst verlangt | Journal |
 |---|---|---|---|
-| 1 Lesen | `GET /v1/ich`, `/v1/konten`, `/v1/vorgaenge` | Sitzung (Passkey), Leerlauf 30 min (ShopLab optional 120 min), höchstens 12 h; oder Maschine mit Protokoll v1 | – |
+| 1 Lesen | `GET /v1/ich`, `/v1/konten`, `/v1/vorgaenge`, `/v1/offene-punkte` | Sitzung (Passkey), Leerlauf 30 min (ShopLab optional 120 min), höchstens 12 h; oder Maschine mit Protokoll v1 | – |
 | 2 Ändern | Anzeigename, Vorgang abbrechen | Sitzung | ADMIN_AKTION, Bestätigung `keine` |
 | 3 Kritisch | Konto sperren, Passkey widerrufen | **Einzelbestätigung** mit Passkey für genau diese Anfrage (Kopf `PPC-Bestaetigung`) **oder** offene **Freigabesitzung** (≤ 15 min) | ADMIN_AKTION, `passkey` bzw. `freigabesitzung` |
 | 4 Höchste | neues Konto, weiterer Passkey, Entsperren, Stufe ändern | Vorgang anlegen in der Freigabesitzung → Bestätigung am **zweiten Gerät** mit **Hardware-Schlüssel** eines Kontos der Stufe 4 → Ausführung frühestens **24 h** danach, wieder in einer Freigabesitzung | ADMIN_AKTION, `transaktionsbestaetigung` |
@@ -186,6 +186,8 @@ paths:
     post: {summary: Sitzung beenden, security: [{sitzung: []}], responses: {"200": {description: ok}}}
   /v1/konten:
     get: {summary: Konten und Passkeys (Stufe 1), security: [{sitzung: []}, {maschine: []}], responses: {"200": {description: ok}}}
+  /v1/offene-punkte:
+    get: {summary: Offene Punkte mit IT-Ticket (Stufe 1), security: [{sitzung: []}, {maschine: []}], responses: {"200": {description: "punkte: nummer, typ, bezug, satz, prioritaet, frist, admin_stufe, status, bearbeiter, ticket, ticket_link"}}}
   /v1/vorgaenge:
     get: {summary: Offene Vorgänge (Stufe 1), security: [{sitzung: []}, {maschine: []}], responses: {"200": {description: ok}}}
     post:

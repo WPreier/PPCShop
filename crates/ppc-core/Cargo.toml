@@ -12,6 +12,7 @@ publish = false
 ppc-sprache.workspace = true
 ppc-db.workspace = true
 ppc-katalog.workspace = true
+ppc-cradipa.workspace = true
 ppc-lager.workspace = true
 ppc-aufgabe.workspace = true
 ppc-auftrag.workspace = true

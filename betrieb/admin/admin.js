@@ -58,10 +58,32 @@
      await resume();
    });
  };
+ // Everything that waits for an admin, visible above every page.
+ async function warnings(){
+   const box=el('warnings'),{punkte}=await api('offene-punkte');
+   const list=box.querySelector('div');list.replaceChildren();
+   const priority={dringend:t('Dringend','Urgent'),kritisch:t('Kritisch','Critical')};
+   const pressing=punkte.filter(p=>priority[p.prioritaet]).length;
+   box.hidden=!punkte.length;
+   box.querySelector('summary').textContent=(pressing?'⚠ ':'')+t('Offene Punkte','Open tasks')+': '+punkte.length;
+   for(const p of punkte){
+     const card=add(list,'article','');
+     add(card,'b',p.nummer+(priority[p.prioritaet]?' · '+priority[p.prioritaet]:''));
+     add(card,'p',p.satz);
+     if(p.frist)add(card,'p',t('Frist ','Deadline ')+date(p.frist));
+     if(p.ticket){
+       const line=add(card,'p','Ticket ');
+       if(p.ticket_link){const link=add(line,'a',p.ticket);link.href=p.ticket_link;link.rel='noreferrer';link.target='_blank';}
+       else line.append(p.ticket);
+     }
+   }
+ }
  async function resume(){
      const me=await api('ich');el('access').hidden=true;el('session').hidden=false;canRetry=me.hoechste_stufe>=2;el('jobs').hidden=true;
      el('users').hidden=true;el('products').hidden=false;
      el('status').textContent=me.name+t(' · Stufe ',' · Level ')+me.hoechste_stufe;
+     // A failure here must not stop the page behind it.
+     await warnings().catch(()=>{});
      const view=new URLSearchParams(location.search).get('view');
      canPublish=me.hoechste_stufe>=3;
      el('customers').hidden=el('editFromList').hidden=el('manage').hidden=el('templates').hidden=el('delivery').hidden=!canRetry||!me.lab;

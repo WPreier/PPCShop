@@ -114,6 +114,7 @@ if [[ -n "${TMP:-}" ]]; then
   cargo run --locked -q -p ppc-core -- preisfristen
   cargo run --locked -q -p ppc-core -- reservierungen-ablaufen
   cargo run --locked -q -p ppc-core -- bestellungen-ablaufen
+  cargo run --locked -q -p ppc-core -- nachweise-pruefen
   cargo run --locked -q -p ppc-core -- offene-punkte
   cargo run --locked -q -p ppc-core -- aufgabentypen | grep "Mindestlager unterschritten" >/dev/null
   # Output language: PPC_LANG=en changes the messages, never the exported journal.

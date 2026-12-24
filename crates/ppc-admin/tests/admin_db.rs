@@ -764,6 +764,7 @@ fn adm01_anmeldung_stufen_ablehnung() {
     assert!(u.c.batch_execute("DELETE FROM admin.anmeldung").is_err());
     assert!(u.c.batch_execute("DELETE FROM admin.konto").is_err());
     u.c.batch_execute("RESET ROLE").unwrap();
+    assert_eq!(migration::zuruecknehmen(&mut u.c).unwrap(), 25);
     assert_eq!(migration::zuruecknehmen(&mut u.c).unwrap(), 24);
     assert_eq!(migration::zuruecknehmen(&mut u.c).unwrap(), 23);
     assert_eq!(migration::zuruecknehmen(&mut u.c).unwrap(), 22);
@@ -886,6 +887,45 @@ fn job_release_is_audited_once() {
     assert_eq!(u.mit(&token, "POST", path, &request).status, 200);
     assert_eq!(u.mit(&token, "POST", path, &request).status, 409);
     assert_eq!(u.eine::<i64>("SELECT count(*) FROM journal.admin_aktion WHERE aktion='admin.job_retry' AND grund='Corrected'"),1);
+}
+
+/// Open points with their ticket, for the warning in the admin page (A-AUF-04).
+#[test]
+fn offene_punkte_mit_ticket() {
+    let mut u = umgebung!();
+    let now = u.uhr.jetzt();
+    let code = dienst::einrichten(&mut u.c, "probe", "Test", now).unwrap();
+    let mut key = Authenticator::es256(false);
+    assert_eq!(u.registrieren(&code, &key, "Test").status, 201);
+    let token = u.anmelden("probe", &mut key);
+    let path = "/v1/offene-punkte";
+    assert_eq!(u.rufen("GET", path, &[], &Value::Null).status, 401);
+    assert_eq!(
+        u.mit(&token, "GET", path, &Value::Null).json(),
+        json!({"punkte": []})
+    );
+    let mut tx = u.c.transaction().unwrap();
+    ppc_aufgabe::melden(
+        &mut tx,
+        &ppc_aufgabe::Meldung {
+            typ: ppc_aufgabe::Typ::Mindestaufschlag,
+            bezug: "KUNDE:k-10001:ARTIKEL:A-000001".into(),
+            satz: "Preis zu niedrig".into(),
+            frist: None,
+            prioritaet: ppc_aufgabe::Prioritaet::Dringend,
+            daten: json!({}),
+        },
+        now,
+        now.to_zoned_datetime(jiff::tz::TimeZone::UTC).date(),
+    )
+    .unwrap();
+    tx.commit().unwrap();
+    let j = u.mit(&token, "GET", path, &Value::Null).json();
+    let p = &j["punkte"][0];
+    assert_eq!(p["typ"], "mindestaufschlag");
+    assert_eq!(p["prioritaet"], "dringend");
+    assert_eq!(p["satz"], "Preis zu niedrig");
+    assert_eq!(p["ticket"], Value::Null);
 }
 
 // Co-author: OpenAI Codex. Simulate time passing without a live browser.

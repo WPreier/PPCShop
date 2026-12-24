@@ -29,7 +29,7 @@ As of 11.12.2026, work package AP-3 (module week 5, part a). ShopPlan ch. 13 (se
 
 | Level | Examples | What the service requires | Journal |
 |---|---|---|---|
-| 1 Read | `GET /v1/ich`, `/v1/konten`, `/v1/vorgaenge` | Session (passkey), idle limit 30 min (ShopLab optionally 120 min), at most 12 h; or a machine with protocol v1 | – |
+| 1 Read | `GET /v1/ich`, `/v1/konten`, `/v1/vorgaenge`, `/v1/offene-punkte` | Session (passkey), idle limit 30 min (ShopLab optionally 120 min), at most 12 h; or a machine with protocol v1 | – |
 | 2 Change | Display name, cancel an operation | Session | ADMIN_AKTION, confirmation `keine` |
 | 3 Critical | Lock an account, revoke a passkey | **Individual confirmation** with a passkey for exactly this request (header `PPC-Bestaetigung`) **or** an open **approval session** (≤ 15 min) | ADMIN_AKTION, `passkey` or `freigabesitzung` |
 | 4 Highest | new account, further passkey, unlock, change level | Create the operation in an approval session → confirm on a **second device** with a **hardware key** of a level 4 account → execute **24 h** later at the earliest, again in an approval session | ADMIN_AKTION, `transaktionsbestaetigung` |
@@ -188,6 +188,8 @@ paths:
     post: {summary: Sitzung beenden, security: [{sitzung: []}], responses: {"200": {description: ok}}}
   /v1/konten:
     get: {summary: Konten und Passkeys (Stufe 1), security: [{sitzung: []}, {maschine: []}], responses: {"200": {description: ok}}}
+  /v1/offene-punkte:
+    get: {summary: Open items with IT ticket (level 1), security: [{sitzung: []}, {maschine: []}], responses: {"200": {description: "punkte: nummer, typ, bezug, satz, prioritaet, frist, admin_stufe, status, bearbeiter, ticket, ticket_link"}}}
   /v1/vorgaenge:
     get: {summary: Offene Vorgänge (Stufe 1), security: [{sitzung: []}, {maschine: []}], responses: {"200": {description: ok}}}
     post:

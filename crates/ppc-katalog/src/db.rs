@@ -248,6 +248,15 @@ pub fn status_setzen<C: GenericClient>(
                 fehlt.join(", ")
             ));
         }
+        // Chapter 44 §1: red, expired or outdated evidence stops the publication. Without any
+        // evidence the article can be shown, but the checkout refuses it.
+        let lage = crate::nachweis::stand(c, nr, crate::nachweis::LAND, z.jetzt)?.lage;
+        if lage.sperrt() && lage != crate::nachweis::Lage::Fehlt {
+            return Err(format!(
+                "Artikel {nr} nicht veröffentlichbar: {}",
+                lage.text()
+            ));
+        }
     }
     let n = c
         .execute(
@@ -263,6 +272,54 @@ pub fn status_setzen<C: GenericClient>(
         "ARTIKEL_GEAENDERT",
         &artikel_ref(nr),
         &json!({"artikelnummer": nr, "status": status}),
+        actor,
+        z.datum,
+        Vec::new(),
+        None,
+    )
+}
+
+/// Weight and outer dimensions including packaging, as the article is shipped.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Versandmasse {
+    pub gewicht_g: i32,
+    pub laenge_mm: i32,
+    pub breite_mm: i32,
+    pub hoehe_mm: i32,
+}
+
+/// Sets weight and dimensions. The checkout needs them for the limits per order.
+pub fn versandmasse_setzen<C: GenericClient>(
+    c: &mut C,
+    nr: &str,
+    m: &Versandmasse,
+    actor: &str,
+    z: &Zeit,
+) -> Result<Uuid, String> {
+    let n = c
+        .execute(
+            "UPDATE katalog.artikel SET gewicht_g = $2, laenge_mm = $3, breite_mm = $4,
+                    hoehe_mm = $5, geaendert = $6
+              WHERE artikelnummer = $1",
+            &[
+                &nr,
+                &m.gewicht_g,
+                &m.laenge_mm,
+                &m.breite_mm,
+                &m.hoehe_mm,
+                &z.jetzt,
+            ],
+        )
+        .map_err(db)?;
+    if n != 1 {
+        return Err(format!("Artikel {nr} unbekannt"));
+    }
+    buchen(
+        c,
+        "ARTIKEL_GEAENDERT",
+        &artikel_ref(nr),
+        &json!({"artikelnummer": nr, "gewicht_g": m.gewicht_g, "laenge_mm": m.laenge_mm,
+                "breite_mm": m.breite_mm, "hoehe_mm": m.hoehe_mm}),
         actor,
         z.datum,
         Vec::new(),

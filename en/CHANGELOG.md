@@ -2,6 +2,20 @@
 
 # Changes
 
+## 0.8.35 – 2026-12-24
+
+Claude on behalf of Wolfgang Preier (instructions of 23.12.2026 on the interpretations of AP-5). Description: [customers and orders](docs/kunden-auftraege.md).
+
+* New: product revision and check decision from CRADiPa per product and country. If the evidence is missing, expired or red, the item is blocked. Every order item stores revision, evidence and source.
+* New: `ppc-core check-evidence` (`nachweise-pruefen`) for the daily comparison with CRADiPa, with open items for blocked and soon expiring products.
+* New: highest limits per order (€2,000 on invoice, €5,000 online, 0.5 m³, 250 kg), more only by agreement.
+* New: opening hours Monday to Thursday 9:00 to 17:00 without public holidays in Austria, Germany and Hungary. They apply to the approval deadline, new users and shipping.
+* New: if a customer price is below the minimum surcharge, a warning and an IT ticket are created. The administration shows all open items after sign-in.
+* **Note:** goods without evidence or without weight and dimensions can no longer be ordered on invoice. The ShopLab simulation is not affected.
+* Migration 0025 with reverse script, new schema `betrieb`. A-AUF-01 to A-AUF-09, A-AUF-12 and TIC-01 to TIC-03 are confirmed, A-AUF-10, A-AUF-11, A-AUF-13 and A-AUF-14 are new.
+* Service files and `publish_catalog.py` call `admin-0835` and `core-0835`. Not installed on the ShopLab server.
+* Checks on GitHub: ShopTest and CRADiPa are private. The three jobs that need them read them with the repository secret `QUELLEN_LESEN` (read access only).
+
 ## 0.8.34 – 2026-12-23
 
 Claude on behalf of Wolfgang Preier (instruction of 9.12.2026, work package AP-4). Connection to the IT ticket system. Contract and setup: [ticket system](docs/schnittstellen/ticketsystem.md).

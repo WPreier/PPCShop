@@ -7,6 +7,8 @@
 //!
 //! Die [`TestUhr`] runs like the simulators in ShopTest only **forward**.
 
+pub mod kalender;
+
 use std::sync::Mutex;
 
 use jiff::{SignedDuration, Timestamp};

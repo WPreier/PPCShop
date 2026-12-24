@@ -407,6 +407,7 @@ fn a25_a26_ablauf_mit_schutzregel() {
 
     // Empty 0010 (admin access) and 0009 (stocks) go back first, then 0008 refuses to dismantle due
     // to the storage data.
+    assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 25);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 24);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 23);
     assert_eq!(migration::zuruecknehmen(&mut d.client).unwrap(), 22);
@@ -848,4 +849,58 @@ fn supplier_batch_key() {
         );
         tx.rollback().unwrap();
     }
+}
+
+/// SD-04: the answer of CRADiPa becomes evidence. The same answer the next day stores nothing,
+/// shortly before the end or with new rules it does.
+#[test]
+fn nachweis_aus_cradipa_uebernehmen() {
+    use ppc_cradipa::antworten::{Ampel, Produktstand};
+    use ppc_katalog::nachweis::{self, Lage};
+    let mut d = db!();
+    stammdaten(&mut d);
+    let mut vektoren: serde_json::Value = serde_json::from_str(include_str!(
+        "../../ppc-cradipa/tests/daten/cce-v0.1-vectors.json"
+    ))
+    .unwrap();
+    let mut p: Produktstand = serde_json::from_value(serde_json::json!({
+        "envelope": vektoren[0].take(),
+        "policy_decision": {"engine_id": "cradipa", "policy_pack_version": "eu-core-2026.12",
+                            "overall": "green", "findings": []},
+    }))
+    .unwrap();
+    d.als("ppc_core", |tx| {
+        let z = zeit(0);
+        db::artikel_anlegen(
+            tx,
+            &artikel("A-000001", Some("4043619838691"), "83869"),
+            "w",
+            &z,
+        )
+        .unwrap();
+        aktivieren(tx, "A-000001", "w", &z);
+        assert_eq!(
+            nachweis::zu_pruefen(tx).unwrap(),
+            [("A-000001".to_string(), "4043619838691".to_string())]
+        );
+        // One point for all articles without evidence.
+        assert_eq!(nachweis::lage_melden(tx, &z).unwrap(), 1);
+        assert_eq!(ppc_aufgabe::offene(tx).unwrap().len(), 1);
+
+        let mut nehmen =
+            |p: &Produktstand, z: &Zeit| nachweis::uebernehmen(tx, "A-000001", "AT", p, z);
+        assert!(nehmen(&p, &z).unwrap());
+        assert!(!nehmen(&p, &zeit(24)).unwrap());
+        assert!(nehmen(&p, &zeit(24 * 24)).unwrap());
+        p.policy_decision.policy_pack_version = "eu-core-2027.01".into();
+        p.policy_decision.overall = Ampel::Red;
+        assert!(nehmen(&p, &zeit(25 * 24)).unwrap());
+        p.envelope.product_identity.mpn = Some("anders".into());
+        let e = nehmen(&p, &zeit(25 * 24)).unwrap_err();
+        assert!(e.contains("anderen Produkt"), "{e}");
+
+        let s = nachweis::stand(tx, "A-000001", "AT", zeit(26 * 24).jetzt).unwrap();
+        assert_eq!(s.lage, Lage::Rot);
+    });
+    assert_eq!(anzahl(&mut d.client, "COMPLIANCE_GEPRUEFT"), 3);
 }

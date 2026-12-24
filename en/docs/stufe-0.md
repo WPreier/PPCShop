@@ -4,7 +4,7 @@
 
 [AP-10 and CSV templates](ap10.md) · Co-author: OpenAI Codex
 
-Current version 0.8.34 · [Acceptance tasks](abnahme.md) · [Languages](sprachen.md) · State per module week: section "Open in stage 0" below and ShopPlan ch. 17 "Stand der Umsetzung"
+Current version 0.8.35 · [Acceptance tasks](abnahme.md) · [Languages](sprachen.md) · State per module week: section "Open in stage 0" below and ShopPlan ch. 17 "Stand der Umsetzung"
 
 Historical starting point 0.3.0 (module week 1 without staging and Let's Encrypt; module week 2 seals, number series with 6 digits and payment reference, exports, admin actions, daily run, page /seal/, timestamps, WORM and signing service over the network against simulators; real providers open).
 

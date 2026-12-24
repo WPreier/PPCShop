@@ -61,7 +61,7 @@ Schreibende Aufrufe tragen zusätzlich `Idempotency-Key` (SD-04: CCE-Hash; SD-05
 2. Je Zielland `GET /api/v1/products/{gtin}?country=AT&date=JJJJ-MM-TT`. Antwort `{"envelope":…, "policy_decision":{engine_id, policy_pack_version, overall, findings[]}, "registry_status":…}`. Der Shop prüft, dass `envelope` genau dem gesendeten Umschlag entspricht.
 
 * Ampel `red` sperrt den Verkauf in dieses Land, `yellow` erzeugt eine Admin-Aufgabe (Kap. 48), `green` gibt frei.
-* Journal `COMPLIANCE_GEPRUEFT`: GTIN, CCE-Hash, `policy_pack_version`, Land, Ampel, Regel-IDs.
+* Journal `COMPLIANCE_GEPRUEFT`: GTIN, CCE-Hash, `policy_pack_version`, Land, Ampel, Regel-IDs. Beim Nachweis je Artikel (Migration 0025) zusätzlich Artikelnummer, Revision, Prüfzeit und Gültigkeit.
 * **CCE-Hash v1** = SHA-256 (hex) über die kompakte JSON-Darstellung des Umschlags in Schemareihenfolge, wie gesendet (Gleitkomma nach serde_json/ryu). Er steht im Journal und im Siegellog (SD-08).
 
 Abbildung Shop → CCE (Umsetzung `ppc_cradipa::abbildung`):
@@ -107,7 +107,7 @@ Abbildung Shop → CCE (Umsetzung `ppc_cradipa::abbildung`):
 
 | Typ | Referenz | Inhalt | `doc_sha256` |
 |---|---|---|---|
-| `COMPLIANCE_GEPRUEFT` | `ARTIKEL:{gtin}` | gtin, cce_hash, land, ampel (gruen/gelb/rot), regelstand, engine, regeln | CCE-Hash |
+| `COMPLIANCE_GEPRUEFT` | `ARTIKEL:{gtin}` | gtin, cce_hash, land, ampel (gruen/gelb/rot), regelstand, engine, regeln; je Artikel auch artikelnummer, revision, geprueft, gueltig_bis | CCE-Hash |
 | `VERPACKUNG_BEWERTET` | `SENDUNG:{nr}` | sendung, karton, leerraum_promille, art24_eingehalten, abweichung_begruendung | – |
 | `EPR_GEBUCHT` | `SENDUNG:{nr}` | sendung, land, material, gramm | – |
 | `EPR_MONATSBELEG` | `EPR:{JJJJ-MM}` | periode, beleg_sha256, summe_sha256 | Beleg, Summe |

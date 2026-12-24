@@ -65,7 +65,7 @@ Writing calls additionally carry `Idempotency-Key` (SD-04: CCE hash; SD-05 EPR: 
 2. For each destination country `GET /api/v1/products/{gtin}?country=AT&date=JJJJ-MM-TT`. Response `{"envelope":…, "policy_decision":{engine_id, policy_pack_version, overall, findings[]}, "registry_status":…}`. The shop checks that `envelope` equals the envelope sent.
 
 * Traffic light `red` blocks sales to this country, `yellow` creates an admin task (ch. 48), `green` releases.
-* Journal `COMPLIANCE_GEPRUEFT`: GTIN, CCE hash, `policy_pack_version`, country, traffic light, rule IDs.
+* Journal `COMPLIANCE_GEPRUEFT`: GTIN, CCE hash, `policy_pack_version`, country, traffic light, rule IDs. Evidence per product (migration 0025) adds product number, revision, time of the check and validity.
 * **CCE hash v1** = SHA-256 (hex) over the compact JSON representation of the envelope in schema order, as sent (floating point according to serde_json/ryu). It is in the journal and in the seal log (SD-08).
 
 Mapping shop → CCE (implementation `ppc_cradipa::abbildung`):
@@ -111,7 +111,7 @@ Mapping shop → CCE (implementation `ppc_cradipa::abbildung`):
 
 | Type | Reference | Contents | `doc_sha256` |
 |---|---|---|---|
-| `COMPLIANCE_GEPRUEFT` | `ARTIKEL:{gtin}` | gtin, cce_hash, land, ampel (gruen/gelb/rot), regelstand, engine, regeln | CCE hash |
+| `COMPLIANCE_GEPRUEFT` | `ARTIKEL:{gtin}` | gtin, cce_hash, land, ampel (gruen/gelb/rot), regelstand, engine, regeln; per product also artikelnummer, revision, geprueft, gueltig_bis | CCE hash |
 | `VERPACKUNG_BEWERTET` | `SENDUNG:{nr}` | sendung, karton, leerraum_promille, art24_eingehalten, abweichung_begruendung | – |
 | `EPR_GEBUCHT` | `SENDUNG:{nr}` | sendung, land, material, gramm | – |
 | `EPR_MONATSBELEG` | `EPR:{JJJJ-MM}` | periode, beleg_sha256, summe_sha256 | document, total |

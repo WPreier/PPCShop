@@ -73,7 +73,8 @@ fn gtin(g: &str) -> Result<&str, String> {
     }
 }
 
-fn ampel_text(a: Ampel) -> &'static str {
+/// Name of the traffic light in journal and catalog.
+pub fn ampel_text(a: Ampel) -> &'static str {
     match a {
         Ampel::Green => "gruen",
         Ampel::Yellow => "gelb",
@@ -124,6 +125,46 @@ pub fn compliance_geprueft(
             "regelstand": e.policy_pack_version,
             "engine": e.engine_id,
             "regeln": regeln,
+        }),
+        &[cce_hash],
+    )
+}
+
+/// Which article a decision is stored for in the shop, and how long it counts there.
+#[derive(Debug, Clone, Copy)]
+pub struct Artikelbezug<'a> {
+    pub artikelnummer: &'a str,
+    pub revision: i32,
+    pub geprueft: jiff::Timestamp,
+    pub gueltig_bis: jiff::Timestamp,
+}
+
+/// `COMPLIANCE_GEPRUEFT` for the evidence of one article (migration 0025). Same content as
+/// [`compliance_geprueft`], in addition article, revision, time of the check and validity. Every
+/// check is an event of its own, also with the same result.
+pub fn artikel_geprueft(
+    g: &str,
+    cce_hash: &str,
+    land: &str,
+    e: &Entscheidung,
+    a: &Artikelbezug<'_>,
+) -> Result<Buchung, String> {
+    let regeln: Vec<&str> = e.findings.iter().map(|f| f.rule_id.as_str()).collect();
+    buchung(
+        "COMPLIANCE_GEPRUEFT",
+        format!("ARTIKEL:{}", gtin(g)?),
+        json!({
+            "gtin": g,
+            "cce_hash": cce_hash,
+            "land": land,
+            "ampel": ampel_text(e.overall),
+            "regelstand": e.policy_pack_version,
+            "engine": e.engine_id,
+            "regeln": regeln,
+            "artikelnummer": a.artikelnummer,
+            "revision": a.revision,
+            "geprueft": a.geprueft.to_string(),
+            "gueltig_bis": a.gueltig_bis.to_string(),
         }),
         &[cce_hash],
     )
