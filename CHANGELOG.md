@@ -1,6 +1,6 @@
 # Änderungen
 
-## In Arbeit
+## 0.8.35 – 2026-12-24
 
 Claude im Auftrag von Wolfgang Preier (Vorgaben vom 23.12.2026 zu den Auslegungen von AP-5). Beschreibung: [Kunden und Aufträge](docs/kunden-auftraege.md).
 
@@ -11,6 +11,7 @@ Claude im Auftrag von Wolfgang Preier (Vorgaben vom 23.12.2026 zu den Auslegunge
 * Neu: Liegt ein Kundenpreis unter dem Mindestaufschlag, entstehen eine Warnung und ein IT-Ticket. Die Administration zeigt alle offenen Punkte nach der Anmeldung.
 * **Achtung:** Ware ohne Nachweis oder ohne Gewicht und Maße ist auf Rechnung nicht mehr bestellbar. Die ShopLab-Simulation ist davon nicht betroffen.
 * Migration 0025 mit Rückwärtsskript, neues Schema `betrieb`. A-AUF-01 bis A-AUF-09, A-AUF-12 und TIC-01 bis TIC-03 sind bestätigt, A-AUF-10, A-AUF-11, A-AUF-13 und A-AUF-14 sind neu.
+* Dienstdateien und `publish_catalog.py` rufen `admin-0835` und `core-0835` auf. Auf dem ShopLab-Server nicht eingespielt.
 * Prüfung auf GitHub: ShopTest und CRADiPa sind privat. Die drei Jobs, die sie brauchen, lesen sie mit dem Repository-Geheimnis `QUELLEN_LESEN` (nur Leserecht).
 
 ## 0.8.34 – 2026-12-23
